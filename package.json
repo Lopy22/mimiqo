@@ -1,0 +1,11 @@
+{
+  "name": "echoes",
+  "private": true,
+  "scripts": {
+    "test:contracts": "forge test --root contracts",
+    "test:engine": "npm test --prefix engine",
+    "test": "npm run test:contracts && npm run test:engine",
+    "dev": "npm run dev --prefix web",
+    "deploy:testnet": "node script/deploy-testnet.mjs"
+  }
+}

@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.28;
+
+import {Script, console2} from "forge-std/Script.sol";
+import {Bay} from "../src/Bay.sol";
+import {Distributor} from "../src/Distributor.sol";
+import {Echo} from "../src/Echo.sol";
+import {EchoWallet} from "../src/EchoWallet.sol";
+import {MontraFeeAdapter} from "../src/MontraFeeAdapter.sol";
+import {PoolPriceOracle} from "../src/oracle/PoolPriceOracle.sol";
+import {Router} from "../src/Router.sol";
+import {MockERC20} from "../src/mocks/MockERC20.sol";
+import {MockLaunchHook} from "../src/mocks/MockLaunchHook.sol";
+import {MockVenue} from "../src/mocks/MockVenue.sol";
+
+/// @notice Deploys Echoes to Elysium testnet (chain 99801) only.
+///         Reverts on every other chain, including mainnet 99901.
+///         Run through script/deploy-testnet.mjs so a missing key never reaches this broadcast.
+contract DeployTestnet is Script {
+    function run() external {
+        require(block.chainid == 99801, "Refusing to deploy: Echoes phase 1 is Elysium testnet 99801 only");
+
+        uint256 pk = vm.envUint("DEPLOYER_PRIVATE_KEY");
+        address deployer = vm.addr(pk);
+        uint256 seed = vm.envOr("SEED_HYPE_WEI", uint256(0.2 ether));
+        require(seed > 0, "seed");
+
+        vm.startBroadcast(pk);
+
+        MockERC20 echoToken = new MockERC20("Echo", "ECHO", deployer);
+        MockERC20 stable = new MockERC20("Test USD", "USDC", deployer);
+        Distributor distributor = new Distributor();
+        MockVenue venue = new MockVenue(address(distributor), deployer);
+        Echo echoNft = new Echo();
+        EchoWallet implementation = new EchoWallet();
+        PoolPriceOracle oracle = new PoolPriceOracle(address(venue), address(stable));
+        Bay bay = new Bay(
+            address(echoNft),
+            address(echoToken),
+            address(oracle),
+            address(venue),
+            address(implementation),
+            address(distributor),
+            deployer
+        );
+        echoNft.setBay(address(bay));
+        distributor.setBay(address(bay));
+        Router router = new Router(address(venue));
+        bay.setAllowedTarget(address(router), true);
+
+        MockLaunchHook hook = new MockLaunchHook();
+        MontraFeeAdapter adapter = new MontraFeeAdapter(address(distributor), address(hook), deployer);
+
+        // $ECHO pool: equal HYPE and ECHO, so 1 ECHO starts at 1 HYPE. The stable pool prices HYPE at $20.
+        echoToken.mint(deployer, 1_000_000 ether);
+        echoToken.approve(address(venue), type(uint256).max);
+        venue.list(address(echoToken), deployer, 100, 100);
+        venue.addLiquidity{value: seed}(address(echoToken), seed);
+
+        // Stable pool used by the HYPE/USD oracle. `seed` HYPE against 20 * (seed/1e18) USDC
+        // would vary the price. Keep it simple: 1 HYPE : 20 USDC when seed is 1 ether => $20.
+        // If SEED_HYPE_WEI changes, USDC liquidity scales so the price stays $20.
+        uint256 stableTokens = seed * 20;
+        stable.mint(deployer, stableTokens);
+        stable.approve(address(venue), type(uint256).max);
+        venue.list(address(stable), deployer, 0, 0);
+        venue.addLiquidity{value: seed}(address(stable), stableTokens);
+
+        // A few meme coins the engine can watch. Creator is the deployer, not a future holder.
+        _seedMeme(venue, "Kelp", "KELP", deployer, seed);
+        _seedMeme(venue, "Drift", "DRIFT", deployer, seed);
+        _seedMeme(venue, "Glass", "GLASS", deployer, seed);
+
+        vm.stopBroadcast();
+
+        console2.log("CHAIN", block.chainid);
+        console2.log("DEPLOYER", deployer);
+        console2.log("ECHO_TOKEN", address(echoToken));
+        console2.log("STABLE", address(stable));
+        console2.log("ORACLE", address(oracle));
+        console2.log("VENUE", address(venue));
+        console2.log("ECHO_NFT", address(echoNft));
+        console2.log("WALLET_IMPL", address(implementation));
+        console2.log("BAY", address(bay));
+        console2.log("DISTRIBUTOR", address(distributor));
+        console2.log("ROUTER", address(router));
+        console2.log("HOOK", address(hook));
+        console2.log("ADAPTER", address(adapter));
+    }
+
+    function _seedMeme(MockVenue venue, string memory name, string memory symbol, address creator, uint256 seed)
+        internal
+    {
+        address token = venue.launch(name, symbol, creator, 100, 100);
+        venue.mintMeme(token, creator, 1_000_000 ether);
+        MockERC20(token).approve(address(venue), type(uint256).max);
+        venue.addLiquidity{value: seed}(token, 1_000_000 ether);
+        console2.log("MEME", symbol, token);
+    }
+}

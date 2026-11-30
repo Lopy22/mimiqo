@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.28;
+
+import {Echo} from "./Echo.sol";
+import {IDistributor} from "./interfaces/IDistributor.sol";
+import {IEchoWallet} from "./interfaces/IEchoWallet.sol";
+import {IPriceOracle} from "./interfaces/IPriceOracle.sol";
+import {IVenue} from "./interfaces/IVenue.sol";
+import {IERC20} from "./interfaces/IERC20.sol";
+import {Ownable} from "./lib/Ownable.sol";
+
+/// @title Bay
+/// @notice Factory and registry. Spawns one soulbound Echo and one clone wallet per holder, ever.
+///         Kill does not look at price. The engine calls kill only after the holder sells or
+///         transfers $ECHO below $10. A price drop by itself must never call kill.
+contract Bay is Ownable {
+    /// @notice A wallet must hold at least $50 of $ECHO to be spawned. 18-decimal USD.
+    uint256 public constant MINT_USD = 50e18;
+
+    Echo public immutable echoNft;
+    IERC20 public immutable echoToken;
+    IPriceOracle public oracle;
+    IVenue public venue;
+    address public immutable walletImplementation;
+    IDistributor public immutable distributor;
+
+    address public operator;
+    bool public paused;
+
+    mapping(address holder => bool) public everSpawned;
+    mapping(address holder => address wallet) public walletOf;
+    mapping(address target => bool) public isAllowedTarget;
+
+    event OperatorSet(address indexed previousOperator, address indexed nextOperator);
+    event OracleSet(address indexed oracle);
+    event VenueSet(address indexed venue);
+    event TargetAllowed(address indexed target, bool allowed);
+    event Paused(address indexed caller);
+    event Unpaused(address indexed caller);
+    event Spawned(address indexed holder, uint256 indexed tokenId, address indexed wallet, uint256 valueUsd);
+    event Killed(address indexed holder, address indexed wallet, uint256 hypeSwept, string reason);
+
+    constructor(
+        address echoNft_,
+        address echoToken_,
+        address oracle_,
+        address venue_,
+        address walletImplementation_,
+        address distributor_,
+        address operator_
+    ) {
+        require(echoNft_ != address(0), "nft");
+        require(echoToken_ != address(0), "token");
+        require(oracle_ != address(0), "oracle");
+        require(venue_ != address(0), "venue");
+        require(walletImplementation_ != address(0), "impl");
+        require(distributor_ != address(0), "dist");
+        require(operator_ != address(0), "operator");
+        echoNft = Echo(echoNft_);
+        echoToken = IERC20(echoToken_);
+        oracle = IPriceOracle(oracle_);
+        venue = IVenue(venue_);
+        walletImplementation = walletImplementation_;
+        distributor = IDistributor(distributor_);
+        operator = operator_;
+        emit OperatorSet(address(0), operator_);
+    }
+
+    modifier onlyOperator() {
+        require(msg.sender == operator, "operator");
+        _;
+    }
+
+    function setOperator(address nextOperator) external onlyOwner {
+        require(nextOperator != address(0), "operator");
+        emit OperatorSet(operator, nextOperator);
+        operator = nextOperator;
+    }
+
+    function setOracle(address nextOracle) external onlyOwner {
+        require(nextOracle != address(0), "oracle");
+        oracle = IPriceOracle(nextOracle);
+        emit OracleSet(nextOracle);
+    }
+
+    function setVenue(address nextVenue) external onlyOwner {
+        require(nextVenue != address(0), "venue");
+        venue = IVenue(nextVenue);
+        emit VenueSet(nextVenue);
+    }
+
+    /// @notice Whitelist of contracts an Echo wallet may call. Owner only, so the hot operator key cannot add a drainer.
+    function setAllowedTarget(address target, bool allowed) external onlyOwner {
+        require(target != address(0), "target");
+        isAllowedTarget[target] = allowed;
+        emit TargetAllowed(target, allowed);
+    }
+
+    function pause() external {
+        require(msg.sender == owner || msg.sender == operator, "auth");
+        paused = true;
+        emit Paused(msg.sender);
+    }
+
+    function unpause() external onlyOwner {
+        paused = false;
+        emit Unpaused(msg.sender);
+    }
+
+    /// @notice USD value of a holder's $ECHO, using the venue spot and the HYPE/USD oracle.
+    function holderValueUsd(address holder) public view returns (uint256) {
+        uint256 balance = echoToken.balanceOf(holder);
+        if (balance == 0) return 0;
+        uint256 hypePerToken = venue.spotPriceHype(address(echoToken));
+        if (hypePerToken == 0) return 0;
+        uint256 price = oracle.hypePriceUsd();
+        uint256 hypeValue = (balance * hypePerToken) / 1e18;
+        return (hypeValue * price) / 1e18;
+    }
+
+    function predictWallet(address holder) public view returns (address predicted) {
+        bytes32 salt = bytes32(uint256(uint160(holder)));
+        bytes memory bytecode = abi.encodePacked(
+            hex"3d602d80600a3d3981f3363d3d373d3d3d363d73",
+            bytes20(walletImplementation),
+            hex"5af43d82803e903d91602b57fd5bf3"
+        );
+        bytes32 hash = keccak256(abi.encodePacked(bytes1(0xff), address(this), salt, keccak256(bytecode)));
+        predicted = address(uint160(uint256(hash)));
+    }
+
+    /// @notice The clone wallet. Same address walletOf returns.
+    function cloneOf(address holder) external view returns (address) {
+        return walletOf[holder];
+    }
+
+    /// @notice Token id of a living Echo, or 0 if that holder has none right now.
+    function echoOf(address holder) external view returns (uint256) {
+        if (walletOf[holder] == address(0)) return 0;
+        return uint256(uint160(holder));
+    }
+
+    /// @notice Mint the soulbound Echo and deploy its wallet. One per holder, ever.
+    function spawn(address holder) external onlyOperator returns (address wallet) {
+        require(!paused, "paused");
+        require(holder != address(0), "holder");
+        require(!everSpawned[holder], "once");
+        uint256 valueUsd = holderValueUsd(holder);
+        require(valueUsd >= MINT_USD, "below $50");
+
+        everSpawned[holder] = true;
+        uint256 tokenId = echoNft.mint(holder);
+        wallet = _deployClone(holder);
+        IEchoWallet(wallet).initialize(holder);
+        walletOf[holder] = wallet;
+        distributor.register(holder);
+        emit Spawned(holder, tokenId, wallet, valueUsd);
+    }
+
+    /// @notice Burn the Echo, sweep HYPE into the distributor, and recycle it.
+    ///         This function does not read price. Calling it is the engine's decision.
+    function kill(address holder, string calldata reason) external onlyOperator returns (uint256 swept) {
+        address wallet = walletOf[holder];
+        require(wallet != address(0), "no echo");
+        swept = IEchoWallet(wallet).sweep(address(distributor));
+        distributor.recycle(holder, swept);
+        echoNft.burn(uint256(uint160(holder)));
+        delete walletOf[holder];
+        emit Killed(holder, wallet, swept, reason);
+    }
+
+    function _deployClone(address holder) internal returns (address instance) {
+        bytes32 salt = bytes32(uint256(uint160(holder)));
+        address impl = walletImplementation;
+        assembly {
+            let ptr := mload(0x40)
+            mstore(ptr, 0x3d602d80600a3d3981f3363d3d373d3d3d363d73000000000000000000000000)
+            mstore(add(ptr, 0x14), shl(0x60, impl))
+            mstore(add(ptr, 0x28), 0x5af43d82803e903d91602b57fd5bf30000000000000000000000000000000000)
+            instance := create2(0, ptr, 0x37, salt)
+        }
+        require(instance != address(0), "clone");
+    }
+}
