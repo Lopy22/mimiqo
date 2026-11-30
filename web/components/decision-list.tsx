@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { kindLabel, shortAddress, type Entry, type Kind } from "@/lib/present";
 
@@ -14,21 +14,34 @@ const filters: { id: "all" | Kind; label: string }[] = [
   { id: "death", label: "Deaths" },
 ];
 
-function tone(kind: Kind): string {
-  if (kind === "copy_buy" || kind === "spawn" || kind === "claim") return "border-l-primary";
-  if (kind === "copy_sell") return "border-l-amber-400";
-  if (kind === "death") return "border-l-destructive";
-  return "border-l-muted-foreground/40";
+function code(kind: Kind): string {
+  switch (kind) {
+    case "copy_buy":
+      return "BUY";
+    case "copy_sell":
+      return "SELL";
+    case "skip":
+      return "SKIP";
+    case "spawn":
+      return "BORN";
+    case "death":
+      return "DEAD";
+    case "hold":
+      return "HOLD";
+    case "claim":
+      return "FEE";
+  }
 }
 
-function badgeVariant(kind: Kind): "default" | "secondary" | "destructive" | "outline" {
-  if (kind === "death") return "destructive";
-  if (kind === "skip" || kind === "hold") return "outline";
-  if (kind === "copy_sell") return "secondary";
-  return "default";
+function tone(kind: Kind): string {
+  if (kind === "copy_buy" || kind === "spawn" || kind === "claim") return "feed-buy";
+  if (kind === "copy_sell") return "feed-sell";
+  if (kind === "death") return "feed-dead";
+  return "feed-skip";
 }
 
 export function DecisionList({ entries, linked = true }: { entries: Entry[]; linked?: boolean }) {
+  const reduce = useReducedMotion();
   const [filter, setFilter] = useState<(typeof filters)[number]["id"]>("all");
   const shown = useMemo(
     () => (filter === "all" ? entries : entries.filter((entry) => entry.kind === filter)),
@@ -39,38 +52,41 @@ export function DecisionList({ entries, linked = true }: { entries: Entry[]; lin
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter the feed">
         {filters.map((item) => (
-          <Button
-            key={item.id}
-            type="button"
-            size="sm"
-            variant={filter === item.id ? "default" : "outline"}
-            onClick={() => setFilter(item.id)}
-            aria-pressed={filter === item.id}
-          >
+          <Button key={item.id} type="button" size="sm" variant={filter === item.id ? "default" : "outline"} onClick={() => setFilter(item.id)} aria-pressed={filter === item.id}>
             {item.label}
           </Button>
         ))}
       </div>
       {shown.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border px-4 py-8 text-sm text-muted-foreground">
-          Nothing in this pile. Try another filter, or wait for the engine to record a decision.
-        </p>
+        <p className="glass rounded-xl px-4 py-8 text-sm text-muted-foreground">Nothing in this pile. Try another filter, or wait for the engine to record a decision.</p>
       ) : (
-        <ol className="space-y-3">
-          {shown.map((entry) => (
-            <li key={entry.id} className={`rounded-xl border border-border border-l-4 bg-card px-4 py-4 ${tone(entry.kind)}`}>
+        <ol className="space-y-3" aria-live="polite">
+          {shown.map((entry, index) => (
+            <motion.li
+              key={entry.id}
+              className={`feed-card ${tone(entry.kind)}`}
+              initial={reduce ? false : { opacity: 0, x: -18 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.35, delay: Math.min(index * 0.045, 0.4), ease: [0.22, 1, 0.36, 1] }}
+            >
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant={badgeVariant(entry.kind)}>{kindLabel(entry.kind)}</Badge>
-                <span className="text-sm font-medium text-foreground">{entry.tokenSymbol}</span>
-                <span className="text-xs text-muted-foreground">
-                  {new Date(entry.at).toLocaleString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" })}{" "}
+                <span className="feed-code">{code(entry.kind)}</span>
+                <span className="text-sm font-semibold">{kindLabel(entry.kind)}</span>
+                <span className="text-sm text-[#d6ff4a]">{entry.tokenSymbol}</span>
+                <span className="ml-auto text-[11px] tracking-wide text-muted-foreground">
+                  {new Date(entry.at).toLocaleString("en-GB", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hourCycle: "h23",
+                    timeZone: "UTC",
+                  })}{" "}
                   UTC
                 </span>
               </div>
               <p className="mt-2 text-sm leading-6 text-foreground">{entry.reason}</p>
               <p className="mt-2 text-xs text-muted-foreground">
                 {linked && entry.echoWallet.startsWith("0x") ? (
-                  <Link className="underline-offset-4 hover:underline" href={`/echo/${entry.holder}`}>
+                  <Link className="underline-offset-4 hover:text-foreground hover:underline" href={`/echo/${entry.holder}`}>
                     {entry.name} · {shortAddress(entry.holder)}
                   </Link>
                 ) : (
@@ -80,7 +96,7 @@ export function DecisionList({ entries, linked = true }: { entries: Entry[]; lin
                 )}
                 {entry.amount ? <span> · {entry.amount}</span> : null}
               </p>
-            </li>
+            </motion.li>
           ))}
         </ol>
       )}

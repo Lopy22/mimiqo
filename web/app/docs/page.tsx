@@ -43,19 +43,20 @@ const sections = [
 
 export default function DocsPage() {
   return (
-    <article className="space-y-10">
+    <article className="space-y-8">
       <header className="space-y-3">
-        <p className="text-xs tracking-[0.2em] text-primary uppercase">Plain language</p>
-        <h1 className="font-heading text-4xl text-balance sm:text-5xl">How Echoes works, without the jargon.</h1>
+        <p className="text-[11px] tracking-[0.28em] text-[#3de0ff] uppercase">Plain language</p>
+        <h1 className="font-heading text-5xl leading-[0.9] text-balance sm:text-7xl">How Echoes works, without the jargon.</h1>
         <p className="max-w-2xl text-base leading-7 text-muted-foreground">
           $ECHO is the coin. An Echo is the copy-trader that follows a wallet. HYPE is the gas coin of Elysium, and the coin the Echo spends when it copies a buy.
         </p>
       </header>
-      <div className="space-y-8">
-        {sections.map((section) => (
-          <section key={section.title} className="space-y-2 border-t border-border pt-6">
-            <h2 className="font-heading text-2xl">{section.title}</h2>
-            <p className="max-w-2xl text-sm leading-7 text-muted-foreground">{section.body}</p>
+      <div className="space-y-3">
+        {sections.map((section, index) => (
+          <section key={section.title} className="glass hud-corners px-5 py-5">
+            <p className="text-[11px] tracking-[0.2em] text-[#d6ff4a]/80 uppercase">0{index + 1}</p>
+            <h2 className="font-heading mt-1 text-4xl leading-none">{section.title}</h2>
+            <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">{section.body}</p>
           </section>
         ))}
       </div>

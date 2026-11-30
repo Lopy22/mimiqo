@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const links = [
   { href: "/", label: "Feed" },
@@ -8,31 +11,37 @@ const links = [
 ];
 
 export function SiteHeader() {
+  const path = usePathname();
   return (
-    <header className="border-b border-border/80">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
+    <header className="sticky top-0 z-30 border-b border-white/10 bg-[#05070bcc] backdrop-blur-xl">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link href="/" className="flex items-center gap-3">
-          <span className="relative grid size-10 place-items-center" aria-hidden>
-            <span className="absolute size-10 rounded-full border border-primary/50" />
-            <span className="absolute size-6 rounded-full border border-primary/80" />
-            <span className="size-2 rounded-full bg-primary" />
+          <span className="relative grid size-9 place-items-center sm:size-11" aria-hidden>
+            <span className="absolute size-9 rounded-full border border-[#d6ff4a]/50 sm:size-11" />
+            <span className="absolute size-6 rounded-full border border-[#3de0ff]/70 sm:size-7" />
+            <span className="size-2.5 rounded-full bg-[#d6ff4a] shadow-[0_0_16px_#d6ff4a]" />
           </span>
           <span>
-            <span className="font-heading block text-xl leading-none tracking-tight text-foreground">Echoes</span>
-            <span className="text-xs tracking-wide text-muted-foreground">$ECHO on Elysium testnet</span>
+            <span className="font-heading block text-2xl leading-none tracking-wide sm:text-3xl">ECHOES</span>
+            <span className="text-[10px] tracking-[0.22em] text-muted-foreground uppercase sm:hidden">Testnet 99801</span>
+            <span className="hidden text-[11px] tracking-[0.22em] text-muted-foreground uppercase sm:inline">$ECHO launcher</span>
           </span>
         </Link>
-        <nav aria-label="Main" className="flex flex-wrap gap-1">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:flex-none">
+          <p className="hidden rounded-full border border-[#3de0ff]/30 bg-[#3de0ff]/10 px-3 py-1 text-[11px] tracking-[0.16em] text-[#b8f6ff] uppercase sm:block">
+            Testnet 99801
+          </p>
+          <nav aria-label="Main" className="flex max-w-full gap-1 overflow-x-auto">
+            {links.map((link) => {
+              const active = link.href === "/" ? path === "/" : path.startsWith(link.href);
+              return (
+                <Link key={link.href} href={link.href} aria-current={active ? "page" : undefined} className={active ? "nav-pill nav-pill-on" : "nav-pill"}>
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
       </div>
     </header>
   );
