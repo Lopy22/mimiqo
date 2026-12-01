@@ -38,9 +38,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Atmosphere>
         <HudBackground />
         <World />
-        <div className="relative z-10">
+        <div className="sticky top-0 z-40">
           <SiteHeader />
           <StatusTicker />
+        </div>
+        <div className="relative z-10">
           <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">{children}</main>
           <footer className="mx-auto max-w-6xl px-4 pb-10 text-xs leading-5 text-muted-foreground sm:px-6">
             Phase 1 runs on Elysium testnet (chain 99801) only. Nothing here sends a transaction to mainnet. The owner and

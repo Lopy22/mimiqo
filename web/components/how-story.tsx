@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { View } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useLayoutEffect } from "react";
 import { useReducedMotion } from "framer-motion";
 import { Group, Mesh } from "three";
 
@@ -21,10 +20,10 @@ function clamp01(value: number) {
 
 function Cam() {
   const camera = useThree((state) => state.camera);
-  useLayoutEffect(() => {
+  useFrame(() => {
     camera.position.set(0.2, 1.7, 5.4);
     camera.lookAt(0, 0.2, 0);
-  }, [camera]);
+  }, 5);
   return null;
 }
 
@@ -186,7 +185,7 @@ export function HowStory() {
     <section id="how" ref={section} className="relative h-[460vh]" aria-label="How a signal becomes an Echo">
       <div className="sticky top-16 flex h-[calc(100svh-5rem)] flex-col gap-3 lg:top-20 lg:grid lg:h-[calc(100svh-6.5rem)] lg:grid-cols-[1fr_300px]">
         <div className="panel relative h-[46svh] overflow-hidden lg:h-auto lg:min-h-0 lg:flex-1">
-          <View className="absolute inset-0">
+          <View className="absolute inset-0" index={6}>
             <color attach="background" args={["#07141c"]} />
             <StoryScene progress={progress} />
           </View>

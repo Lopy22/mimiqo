@@ -4,7 +4,6 @@ import { useMemo, useRef } from "react";
 import { useReducedMotion } from "framer-motion";
 import { View } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useLayoutEffect } from "react";
 import {
   BufferAttribute,
   BufferGeometry,
@@ -73,15 +72,13 @@ function relicPosition(ringIndex: number, slot: number, elapsed: number, target:
 
 function ChamberCam() {
   const camera = useThree((state) => state.camera);
-  useLayoutEffect(() => {
-    const perspective = camera as { fov?: number; updateProjectionMatrix?: () => void; position: { set: (x: number, y: number, z: number) => void }; lookAt: (x: number, y: number, z: number) => void };
-    if (perspective.fov) {
-      perspective.fov = 38;
-      perspective.updateProjectionMatrix?.();
-    }
-    camera.position.set(2.4, 3.5, 7.8);
-    camera.lookAt(0, 0.05, 0);
-  }, [camera]);
+  useFrame(() => {
+    const perspective = camera as { fov: number; updateProjectionMatrix: () => void; position: { set: (x: number, y: number, z: number) => void }; lookAt: (x: number, y: number, z: number) => void };
+    perspective.fov = 38;
+    perspective.position.set(2.4, 3.5, 7.8);
+    perspective.lookAt(0, 0.05, 0);
+    perspective.updateProjectionMatrix();
+  }, 7);
   return null;
 }
 
@@ -337,7 +334,7 @@ export function ResonanceChamber() {
         </ol>
       </aside>
       <div className="panel relative z-0 order-1 overflow-hidden lg:order-none lg:col-start-2 lg:row-start-1">
-        <View className="block h-[52svh] min-h-[340px] w-full lg:h-[68svh] lg:min-h-[520px]">
+        <View className="block h-[52svh] min-h-[340px] w-full lg:h-[68svh] lg:min-h-[520px]" index={8}>
           <ChamberCam />
           <color attach="background" args={["#07141c"]} />
           <fog attach="fog" args={["#07141c", 8, 18]} />

@@ -15,7 +15,7 @@ export function SiteHeader() {
   const path = usePathname();
   const { sound, setSound } = useAtmosphere();
   return (
-    <header className="sticky top-0 z-40 border-b border-[rgba(62,224,195,0.14)] bg-[#071016]/90 backdrop-blur">
+    <header className="border-b border-[rgba(62,224,195,0.14)] bg-[#071016]">
       <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:px-6">
         <Link href="/" className="flex items-center gap-3">
           <span className="grid size-8 place-items-center rounded-full border border-[#3ee0c3]/50" aria-hidden>

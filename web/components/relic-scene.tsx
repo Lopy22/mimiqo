@@ -1,11 +1,11 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { View } from "@react-three/drei";
 import { useReducedMotion } from "framer-motion";
 import { useEffect } from "react";
-import { AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, DoubleSide, ExtrudeGeometry, Group, PMREMGenerator, Shape as ThreeShape, TubeGeometry, Vector2, Vector3, type Texture } from "three";
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, DoubleSide, ExtrudeGeometry, Group, PMREMGenerator, Shape as ThreeShape, TubeGeometry, Vector2, Vector3, type PerspectiveCamera, type Texture } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 let sharedEnv: Texture | null = null;
@@ -34,15 +34,18 @@ function bytesOf(holder: string): number[] {
   return Array.from({ length: 20 }, (_, index) => Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16) || 0);
 }
 
-export function Gem({ echo, hot = false, rays = false, lite = false, framed = true }: { echo: RelicEcho; hot?: boolean; rays?: boolean; lite?: boolean; framed?: boolean }) {
+export function Gem({ echo, hot = false, rays = false, lite = false, framed = true, framePriority = 0 }: { echo: RelicEcho; hot?: boolean; rays?: boolean; lite?: boolean; framed?: boolean; framePriority?: number }) {
   const group = useRef<Group>(null);
   const camera = useThree((state) => state.camera);
   const reduce = useReducedMotion();
-  useLayoutEffect(() => {
+  useFrame(() => {
     if (!framed) return;
-    camera.position.set(0, 0.35, rays ? 4.8 : 2.85);
-    camera.lookAt(0, 0, 0);
-  }, [camera, framed, rays]);
+    const perspective = camera as PerspectiveCamera;
+    perspective.fov = 36;
+    perspective.position.set(0, 0.05, rays ? 8.4 : 8.8);
+    perspective.lookAt(0, -0.32, 0);
+    perspective.updateProjectionMatrix();
+  }, framePriority);
   const born = useRef(0);
   const bytes = useMemo(() => bytesOf(echo.holder), [echo.holder]);
   const family = bytes[4] === 1 ? 6 : bytes[4] === 2 ? 7 : bytes[4] === 3 ? 8 : bytes[0] % 6;
@@ -65,8 +68,8 @@ export function Gem({ echo, hot = false, rays = false, lite = false, framed = tr
     <group ref={group}>
       <LocalEnv />
       <ambientLight intensity={0.6} />
-      <pointLight position={[2, 3, 3]} intensity={24} color="#ffffff" />
-      <pointLight position={[-2, -1, 2]} intensity={16} color={accent} />
+      <pointLight position={[2, 3, 3]} intensity={26} color="#ffffff" />
+      <pointLight position={[-2.2, -0.4, 2]} intensity={22} color={color} />
       {rays ? <Shafts color={accent} /> : null}
       <SoftGlow color={accent} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.05, 0]}>
@@ -82,7 +85,7 @@ export function Gem({ echo, hot = false, rays = false, lite = false, framed = tr
         <meshStandardMaterial color={color} emissive={color} emissiveIntensity={2.4} metalness={0.4} roughness={0.2} />
       </mesh>
       {echo.alive ? <Body family={family} color={color} accent={accent} lite={lite} /> : <Shards color={color} accent={accent} />}
-      {echo.alive ? <Halo color={accent} tier={Math.min(6, trades)} /> : null}
+      {echo.alive ? <Halo color={color} tier={Math.min(6, trades)} /> : null}
       <Ribbon freq={4 + trades + (hot ? 3 : 0)} alive={echo.alive} hot={hot} color={accent} />
     </group>
   );
@@ -96,7 +99,7 @@ function Body({ family, color, accent, lite }: { family: number; color: string; 
         <meshStandardMaterial color={color} emissive={accent} emissiveIntensity={0.8} roughness={0.25} metalness={0.4} />
       ) : (
         <meshPhysicalMaterial
-          color={color}
+          color="#f4fffc"
           transmission={1}
           thickness={1.5}
           ior={2.4}
@@ -106,8 +109,8 @@ function Body({ family, color, accent, lite }: { family: number; color: string; 
           clearcoatRoughness={0.08}
           iridescence={1}
           iridescenceIOR={1.4}
-          attenuationColor={accent}
-          attenuationDistance={0.45}
+          attenuationColor={color}
+          attenuationDistance={0.5}
           envMapIntensity={1.6}
         />
       )}
@@ -133,7 +136,7 @@ function Spindle() {
     for (let i = 0; i <= 14; i += 1) {
       const t = i / 14;
       const radius = 0.12 + Math.sin(t * Math.PI) * 0.62 + Math.sin(t * Math.PI * 4) * 0.06;
-      pts.push(new Vector2(Math.max(0.05, radius), (t - 0.5) * 1.9));
+      pts.push(new Vector2(Math.max(0.05, radius * 0.72), (t - 0.5) * 1.35));
     }
     return pts;
   }, []);
@@ -153,8 +156,9 @@ function StarPrism() {
       else shape.lineTo(x, y);
     }
     shape.closePath();
-    const geo = new ExtrudeGeometry(shape, { depth: 0.32, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.06, bevelSegments: 2 });
-    geo.translate(0, 0, -0.16);
+    const geo = new ExtrudeGeometry(shape, { depth: 0.62, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.07, bevelSegments: 2 });
+    geo.translate(0, 0, -0.31);
+    geo.computeVertexNormals();
     return geo;
   }, []);
   return <primitive object={geometry} attach="geometry" />;
@@ -167,10 +171,12 @@ function SpiralHorn() {
         const t = index / 23;
         const angle = t * Math.PI * 3.2;
         const radius = 0.12 + t * 0.62;
-        return new Vector3(Math.cos(angle) * radius, (t - 0.5) * 1.7, Math.sin(angle) * radius);
+        return new Vector3(Math.cos(angle) * radius * 0.85, (t - 0.5) * 1.25, Math.sin(angle) * radius * 0.85);
       }),
     );
-    return new TubeGeometry(curve, 48, 0.11, 8, false);
+    const geo = new TubeGeometry(curve, 48, 0.16, 10, false);
+    geo.computeVertexNormals();
+    return geo;
   }, []);
   return <primitive object={geometry} attach="geometry" />;
 }
@@ -182,7 +188,7 @@ function Shafts({ color }: { color: string }) {
     dust.current.rotation.y = clock.elapsedTime * 0.15;
     dust.current.children.forEach((child, index) => {
       const angle = index * 0.7 + clock.elapsedTime * 0.35;
-      const radius = 1.1 + (index % 5) * 0.18;
+      const radius = 0.85 + (index % 4) * 0.12;
       child.position.set(Math.cos(angle) * radius, Math.sin(clock.elapsedTime * 0.6 + index) * 0.8, Math.sin(angle) * radius);
     });
   });
@@ -190,7 +196,7 @@ function Shafts({ color }: { color: string }) {
     <group>
       {Array.from({ length: 7 }, (_, index) => (
         <mesh key={index} rotation={[0, 0, (index / 7) * Math.PI]} position={[0, 0, -0.35]}>
-          <planeGeometry args={[0.08, 3.4]} />
+          <planeGeometry args={[0.045, 2.05]} />
           <meshBasicMaterial color={color} transparent opacity={0.16} depthWrite={false} blending={AdditiveBlending} />
         </mesh>
       ))}
@@ -214,7 +220,7 @@ function SoftGlow({ color }: { color: string }) {
   return (
     <group ref={ref}>
       <mesh position={[0, 0.05, -0.15]}>
-        <planeGeometry args={[2.1, 2.1]} />
+        <planeGeometry args={[1.7, 1.7]} />
         <shaderMaterial
           transparent
           depthWrite={false}
@@ -235,13 +241,13 @@ function Halo({ color, tier }: { color: string; tier: number }) {
   return (
     <group ref={ref} rotation={[1.05, 0.35, 0.2]}>
       <mesh>
-        <torusGeometry args={[1.12, 0.045, 16, 80]} />
+        <torusGeometry args={[0.96, 0.035, 16, 80]} />
         <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.6} metalness={0.7} roughness={0.18} />
       </mesh>
       {Array.from({ length: 4 + tier }, (_, index) => {
         const angle = (index / (4 + tier)) * Math.PI * 2;
         return (
-          <mesh key={index} position={[Math.cos(angle) * 1.12, Math.sin(angle) * 1.12, 0]}>
+          <mesh key={index} position={[Math.cos(angle) * 0.96, Math.sin(angle) * 0.96, 0]}>
             <sphereGeometry args={[0.055, 10, 10]} />
             <meshBasicMaterial color={index % 2 ? "#fff6d2" : color} />
           </mesh>
@@ -314,6 +320,8 @@ function Shards({ color, accent }: { color: string; accent: string }) {
   );
 }
 
+let nextView = 30;
+
 export function GemView({
   echo,
   hot = false,
@@ -327,9 +335,13 @@ export function GemView({
   lite?: boolean;
   className?: string;
 }) {
+  const viewIndex = useState(() => {
+    nextView += 2;
+    return nextView;
+  })[0];
   return (
-    <View className={className}>
-      <Gem echo={echo} hot={hot} rays={rays} lite={lite} />
+    <View className={className} index={viewIndex}>
+      <Gem echo={echo} hot={hot} rays={rays} lite={lite} framePriority={viewIndex - 1} />
     </View>
   );
 }

@@ -30,8 +30,8 @@ export function HomeStage() {
     <div className="space-y-20">
       <section className="hero-bleed relative left-1/2 min-h-[88svh] w-screen -translate-x-1/2 overflow-hidden">
         <HeroField />
-        <div className="relative z-10 mx-auto grid min-h-[88svh] max-w-6xl items-center gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[1.1fr_0.9fr]">
-          <div className="order-2 lg:order-1">
+        <div className="relative z-10 mx-auto grid min-h-[88svh] max-w-6xl items-center gap-10 px-4 py-10 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)] lg:px-10">
+          <div className="order-2 lg:order-1 lg:pr-6">
             <p className="font-mono text-[11px] tracking-[0.22em] text-[#3ee0c3] uppercase">Chain 99801 · the return</p>
             <h1 className="mt-4 text-5xl leading-[0.92] font-medium tracking-tight text-balance sm:text-7xl">
               {["The signal leaves.", "The Echo brings it home."].map((line) => (
@@ -65,7 +65,7 @@ export function HomeStage() {
             </motion.div>
           </div>
           {lead ? (
-            <div className="relative order-1 mx-auto h-[46svh] w-full max-w-[520px] bg-transparent sm:h-[520px] lg:order-2">
+            <div className="relative order-1 mx-auto h-[42svh] w-full max-w-[380px] bg-transparent sm:h-[460px] lg:order-2 lg:mr-6">
               <EchoSigil echo={lead} hot rays />
               <p className="absolute bottom-6 left-6 font-mono text-xs tracking-[0.16em] text-white uppercase">{lead.name} · {rankOf(lead).name}</p>
             </div>

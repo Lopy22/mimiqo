@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useLayoutEffect } from "react";
 import { useReducedMotion } from "framer-motion";
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshPhysicalMaterial, PMREMGenerator, PointsMaterial, TorusKnotGeometry, Vector3, type Texture } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -28,10 +27,10 @@ const COUNT = 5000;
 
 function Cam() {
   const camera = useThree((state) => state.camera);
-  useLayoutEffect(() => {
+  useFrame(() => {
     camera.position.set(0, 0.3, 3.5);
     camera.lookAt(0, 0, 0);
-  }, [camera]);
+  }, 17);
   return null;
 }
 
@@ -129,7 +128,7 @@ function Assembly({ onDone }: { onDone: () => void }) {
 export function AssembleRelic({ onDone }: { onDone: () => void }) {
   const [ready, setReady] = useState(false);
   return (
-    <View className="h-full w-full">
+    <View className="h-full w-full" index={18}>
       <Cam />
       <LocalEnv />
       <color attach="background" args={["#07141c"]} />

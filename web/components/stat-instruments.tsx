@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { View } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useLayoutEffect } from "react";
 import { Group, Mesh, PMREMGenerator, type Texture } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
@@ -44,12 +43,12 @@ function useCount(target: number) {
   return value;
 }
 
-function Cam() {
+function Cam({ priority }: { priority: number }) {
   const camera = useThree((state) => state.camera);
-  useLayoutEffect(() => {
+  useFrame(() => {
     camera.position.set(0, 0.15, 3.15);
     camera.lookAt(0, 0, 0);
-  }, [camera]);
+  }, priority);
   return null;
 }
 
@@ -70,18 +69,18 @@ function LiquidCore({ level }: { level: number }) {
   });
   return (
     <>
-      <Cam />
+      <Cam priority={11} />
       <LocalEnv />
       <ambientLight intensity={0.7} />
       <pointLight position={[1.2, 1.6, 2]} intensity={16} color="#ffffff" />
       <pointLight position={[-1, -0.4, 1]} intensity={8} color="#3ee0c3" />
       <mesh ref={body}>
         <sphereGeometry args={[1, 40, 32]} />
-        <meshStandardMaterial color="#1ee0c0" emissive="#3ee0c3" emissiveIntensity={1.8} roughness={0.15} metalness={0} />
+        <meshStandardMaterial color="#0b6e60" emissive="#1ec9ad" emissiveIntensity={0.35} roughness={0.25} metalness={0} />
       </mesh>
       <mesh ref={skin} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.28, 0]}>
         <circleGeometry args={[0.38, 32]} />
-        <meshBasicMaterial color="#e8fff8" transparent opacity={0.95} toneMapped={false} />
+        <meshBasicMaterial color="#b8fff2" transparent opacity={0.45} toneMapped={false} />
       </mesh>
       <mesh>
         <sphereGeometry args={[0.98, 64, 64]} />
@@ -118,7 +117,7 @@ function OrbitDial({ count }: { count: number }) {
   });
   return (
     <>
-      <Cam />
+      <Cam priority={13} />
       <ambientLight intensity={0.8} />
       <pointLight position={[0, 0, 2]} intensity={10} color="#f0b429" />
       <mesh>
@@ -184,7 +183,7 @@ function FeeVessel({ amount }: { amount: number }) {
   });
   return (
     <>
-      <Cam />
+      <Cam priority={15} />
       <LocalEnv />
       <ambientLight intensity={0.65} />
       <pointLight position={[0, 1.2, 2]} intensity={12} color="#ffffff" />
@@ -238,7 +237,7 @@ export function StatInstruments({ hype, hunting, fees }: { hype: number; hunting
   return (
     <section id="stats" className="grid gap-3 sm:grid-cols-3" aria-label="Protocol instruments">
       <article className="panel relative h-64 overflow-hidden">
-        <View className="absolute inset-0">
+        <View className="absolute inset-0" index={12}>
           <LiquidCore level={level} />
         </View>
         <div className="pointer-events-none relative z-10 p-4">
@@ -247,7 +246,7 @@ export function StatInstruments({ hype, hunting, fees }: { hype: number; hunting
         </div>
       </article>
       <article className="panel relative h-64 overflow-hidden">
-        <View className="absolute inset-0">
+        <View className="absolute inset-0" index={14}>
           <OrbitDial count={hunting} />
         </View>
         <div className="pointer-events-none relative z-10 p-4">
@@ -256,7 +255,7 @@ export function StatInstruments({ hype, hunting, fees }: { hype: number; hunting
         </div>
       </article>
       <article className="panel relative h-64 overflow-hidden">
-        <View className="absolute inset-0">
+        <View className="absolute inset-0" index={16}>
           <FeeVessel amount={fees} />
         </View>
         <div className="pointer-events-none relative z-10 p-4">
