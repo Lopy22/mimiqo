@@ -168,8 +168,23 @@
   pointer-events: none;
   position: absolute;
   inset: 0;
-  z-index: 2;
-  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 20%), rgba(255, 255, 255, 0.22), transparent 46%);
+  z-index: 6;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(
+    from var(--ang, 30deg),
+    transparent 0deg,
+    transparent 36deg,
+    color-mix(in srgb, var(--tier, #3ee0c3) 70%, white) 58deg,
+    #ffffff 78deg,
+    color-mix(in srgb, var(--tier, #3ee0c3) 55%, transparent) 108deg,
+    transparent 140deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
   mix-blend-mode: screen;
 }
 .resonate {
@@ -603,6 +618,9 @@
 }
 .feed-flash {
   animation: feed-flash 1.2s ease;
+}
+.feed-live {
+  box-shadow: 0 0 0 1px rgba(62, 224, 195, 0.7), 0 0 28px rgba(62, 224, 195, 0.38);
 }
 @keyframes feed-flash {
   0% { background: rgba(214, 255, 74, 0.28); }

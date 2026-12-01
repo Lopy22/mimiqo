@@ -5,7 +5,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { View } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { AdditiveBlending, CanvasTexture, DoubleSide, Group, type PerspectiveCamera } from "three";
+import { AdditiveBlending, CanvasTexture, Color, DoubleSide, Group, type PerspectiveCamera } from "three";
 import { Gem } from "@/components/relic-scene";
 import type { Winner } from "@/lib/present";
 
@@ -52,14 +52,27 @@ function CardCam() {
 
 const CONE_VERT = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
 const CONE_FRAG = `
+uniform vec3 uColor;
 varying vec2 vUv;
 void main(){
-  float rise = pow(vUv.y, 0.55);
-  float edge = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.55, vUv.x);
-  float alpha = rise * (0.16 + edge * 0.38);
-  gl_FragColor = vec4(1.0, 0.94, 0.72, alpha);
+  float rise = pow(vUv.y, 0.42);
+  float edge = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.28, vUv.x);
+  float alpha = rise * (0.34 + edge * 0.7);
+  vec3 col = mix(uColor, vec3(1.0, 0.97, 0.9), rise * 0.65);
+  gl_FragColor = vec4(col, alpha);
 }
 `;
+
+function coneColor(rank: number) {
+  if (rank === 1) return "#f0b429";
+  if (rank === 2) return "#ff5ad1";
+  return "#7aa2ff";
+}
+
+function familyOf(holder: string) {
+  const byte = Number.parseInt(holder.replace(/^0x/i, "").slice(0, 2), 16) || 0;
+  return byte % 6;
+}
 
 function Embers() {
   const reduce = useReducedMotion();
@@ -123,6 +136,15 @@ function RankMark({ rank, y }: { rank: number; y: number }) {
   );
 }
 
+function ReflectShape({ family }: { family: number }) {
+  if (family === 0) return <icosahedronGeometry args={[0.9, 0]} />;
+  if (family === 1) return <octahedronGeometry args={[1, 0]} />;
+  if (family === 2) return <torusGeometry args={[0.62, 0.22, 12, 24]} />;
+  if (family === 3) return <coneGeometry args={[0.7, 1.4, 6]} />;
+  if (family === 4) return <dodecahedronGeometry args={[0.85, 0]} />;
+  return <torusKnotGeometry args={[0.48, 0.16, 64, 8]} />;
+}
+
 function Pedestal({ winner }: { winner: Winner }) {
   const height = HEIGHT[winner.rank] ?? 0.7;
   const x = X[winner.rank] ?? 0;
@@ -138,8 +160,16 @@ function Pedestal({ winner }: { winner: Winner }) {
       </mesh>
       <RankMark rank={winner.rank} y={height * 0.48} />
       <mesh position={[0, height + 1.55, 0]} renderOrder={2}>
-        <cylinderGeometry args={[0.04, 0.55, 2.2, 24, 1, true]} />
-        <shaderMaterial transparent depthWrite={false} blending={AdditiveBlending} side={DoubleSide} vertexShader={CONE_VERT} fragmentShader={CONE_FRAG} />
+        <cylinderGeometry args={[0.05, 0.62, 2.35, 28, 1, true]} />
+        <shaderMaterial
+          transparent
+          depthWrite={false}
+          blending={AdditiveBlending}
+          side={DoubleSide}
+          vertexShader={CONE_VERT}
+          fragmentShader={CONE_FRAG}
+          uniforms={{ uColor: { value: new Color(coneColor(winner.rank)) } }}
+        />
       </mesh>
       <spotLight position={[0, height + 3.4, 0.2]} angle={0.32} penumbra={0.85} intensity={12} color="#fff6d2" distance={9} />
       <group position={[0, height + 0.78, 0]} scale={0.64}>
@@ -160,10 +190,18 @@ function Stage({ winners }: { winners: Winner[] }) {
           const height = HEIGHT[winner.rank] ?? 0.7;
           const x = X[winner.rank] ?? 0;
           return (
-            <mesh key={winner.holder} position={[x, height / 2, 0]}>
-              <cylinderGeometry args={[0.62, 0.72, height, 24]} />
-              <meshBasicMaterial color="#3ee0c3" transparent opacity={0.28} />
-            </mesh>
+            <group key={winner.holder}>
+              <mesh position={[x, height / 2, 0]}>
+                <cylinderGeometry args={[0.62, 0.72, height, 24]} />
+                <meshBasicMaterial color="#8fd9cf" transparent opacity={0.34} />
+              </mesh>
+              <group position={[x, height + 0.78, 0]} scale={0.55}>
+                <mesh>
+                  <ReflectShape family={familyOf(winner.holder)} />
+                  <meshBasicMaterial color={coneColor(winner.rank)} transparent opacity={0.42} />
+                </mesh>
+              </group>
+            </group>
           );
         })}
       </group>

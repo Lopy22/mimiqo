@@ -96,7 +96,7 @@ export function DecisionList({ holder, linked = true }: { holder?: string; linke
                   style={{ background: color, boxShadow: `0 0 12px ${color}` }}
                   aria-hidden
                 />
-                <div className={`panel flex items-start gap-3 p-3 ${fresh ? "feed-flash" : ""}`}>
+                <div className={`panel flex items-start gap-3 p-3 ${fresh ? "feed-flash feed-live" : ""}`}>
                   <div className="h-14 w-14 shrink-0 overflow-hidden">
                     <EchoSigil echo={{ holder: entry.holder, alive: entry.kind !== "death", tradeCount: 2, dayPnlHype: entry.kind === "death" ? "0" : "2" }} lite className="h-14 w-14" />
                   </div>

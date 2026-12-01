@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { Comms } from "@/components/comms";
@@ -16,15 +16,18 @@ import type { EchoProfile } from "@/lib/present";
 const STUDIES: EchoProfile[] = [
   { holder: "0x5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c", name: "Fifth", echoWallet: "—", alive: true, spawnedAt: "0", hypeBalance: "3.20 HYPE", echoValueUsd: "80", positions: [], dayPnlHype: "9.40 HYPE", tradeCount: 8, percentLabel: "18%", summary: "" },
   { holder: "0x7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e", name: "Seventh", echoWallet: "—", alive: true, spawnedAt: "0", hypeBalance: "0.40 HYPE", echoValueUsd: "12", positions: [], dayPnlHype: "0.20 HYPE", tradeCount: 1, percentLabel: "2%", summary: "" },
+  { holder: "0xb0b0b0b001b0b0b0b0b0b0b0b0b0b0b0b0b0b0", name: "Ninth", echoWallet: "—", alive: true, spawnedAt: "0", hypeBalance: "2.40 HYPE", echoValueUsd: "60", positions: [], dayPnlHype: "2.80 HYPE", tradeCount: 4, percentLabel: "22%", summary: "" },
+  { holder: "0xd0d0d0d002d0d0d0d0d0d0d0d0d0d0d0d0d0d0", name: "Tenth", echoWallet: "—", alive: true, spawnedAt: "0", hypeBalance: "1.10 HYPE", echoValueUsd: "28", positions: [], dayPnlHype: "1.40 HYPE", tradeCount: 3, percentLabel: "16%", summary: "" },
+  { holder: "0xe0e0e0e003e0e0e0e0e0e0e0e0e0e0e0e0e0e0", name: "Eleventh", echoWallet: "—", alive: true, spawnedAt: "0", hypeBalance: "0.80 HYPE", echoValueUsd: "20", positions: [], dayPnlHype: "0.60 HYPE", tradeCount: 2, percentLabel: "9%", summary: "" },
 ];
 
 export function HomeStage() {
   const live = useLive();
   const reduce = useReducedMotion();
   const lead = live.book.echoes.find((echo) => echo.alive) ?? live.book.echoes[0];
-  const vault = [...live.book.echoes, ...STUDIES].slice(0, 6);
+  const vault = [...live.book.echoes, ...STUDIES].slice(0, 9);
   return (
-    <div className="space-y-16">
+    <div className="space-y-20">
       <section className="hero-bleed relative left-1/2 min-h-[88svh] w-screen -translate-x-1/2 overflow-hidden">
         <HeroField />
         <div className="relative z-10 mx-auto grid min-h-[88svh] max-w-6xl items-center gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[1.1fr_0.9fr]">
@@ -69,13 +72,20 @@ export function HomeStage() {
           ) : null}
         </div>
       </section>
-      <ResonanceChamber />
-      <StatInstruments hype={live.hypeCopied} hunting={live.living} fees={live.fees} />
-      <Comms />
+      <Reveal>
+        <ResonanceChamber />
+      </Reveal>
+      <Reveal>
+        <StatInstruments hype={live.hypeCopied} hunting={live.living} fees={live.fees} />
+      </Reveal>
+      <Reveal>
+        <Comms />
+      </Reveal>
+      <Reveal>
       <section id="vault" className="space-y-4">
         <div className="flex items-end justify-between gap-3">
           <h2 className="text-3xl font-medium tracking-tight">The vault</h2>
-          <p className="font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">Six seeds, six relics</p>
+          <p className="font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">Nine seeds, nine relics</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {vault.map((echo) => (
@@ -83,11 +93,23 @@ export function HomeStage() {
           ))}
         </div>
       </section>
+      </Reveal>
+      <Reveal>
       <section className="space-y-4">
         <h2 className="text-3xl font-medium tracking-tight">Returns</h2>
         <DecisionList />
       </section>
+      </Reveal>
     </div>
+  );
+}
+
+function Reveal({ children }: { children: ReactNode }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div initial={reduce ? false : { opacity: 0, y: 36 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-8% 0px" }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
+      {children}
+    </motion.div>
   );
 }
 
@@ -145,6 +167,27 @@ function HeroField() {
       }
       ctx.stroke();
       ctx.shadowBlur = 0;
+      for (let i = 0; i < 48; i += 1) {
+        const drift = ((now / 40 + i * 37) % height);
+        const x = (i * 97 + Math.sin(now / 900 + i) * 24) % width;
+        const y = height - drift;
+        ctx.fillStyle = i % 3 === 0 ? "rgba(240,180,41,0.75)" : "rgba(215,255,246,0.65)";
+        ctx.beginPath();
+        ctx.arc(x, y, i % 5 === 0 ? 1.8 : 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.save();
+      ctx.translate(width * 0.72, height * 0.42);
+      ctx.rotate(-0.4);
+      for (let i = 0; i < 5; i += 1) {
+        const shaft = ctx.createLinearGradient(-30, -height, 30, height);
+        shaft.addColorStop(0, "transparent");
+        shaft.addColorStop(0.45, i % 2 ? "rgba(240,180,41,0.08)" : "rgba(62,224,195,0.1)");
+        shaft.addColorStop(1, "transparent");
+        ctx.fillStyle = shaft;
+        ctx.fillRect(-18 + i * 22, -height, 14, height * 2);
+      }
+      ctx.restore();
       if (!reduce) frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);

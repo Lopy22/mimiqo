@@ -5,7 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { View } from "@react-three/drei";
 import { useReducedMotion } from "framer-motion";
 import { useEffect } from "react";
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, PMREMGenerator, type Texture } from "three";
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, DoubleSide, ExtrudeGeometry, Group, PMREMGenerator, Shape as ThreeShape, TubeGeometry, Vector2, Vector3, type Texture } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 let sharedEnv: Texture | null = null;
@@ -45,7 +45,7 @@ export function Gem({ echo, hot = false, rays = false, lite = false, framed = tr
   }, [camera, framed, rays]);
   const born = useRef(0);
   const bytes = useMemo(() => bytesOf(echo.holder), [echo.holder]);
-  const family = bytes[0] % 6;
+  const family = bytes[4] === 1 ? 6 : bytes[4] === 2 ? 7 : bytes[4] === 3 ? 8 : bytes[0] % 6;
   const rank = rankOf({ ...echo, dayPnlHype: echo.dayPnlHype ?? "0" } as EchoProfile);
   const color = echo.alive ? rank.color : "#ff6a5a";
   const accent = PALETTES[bytes[2] % PALETTES.length] ?? "#f0b429";
@@ -67,14 +67,7 @@ export function Gem({ echo, hot = false, rays = false, lite = false, framed = tr
       <ambientLight intensity={0.6} />
       <pointLight position={[2, 3, 3]} intensity={24} color="#ffffff" />
       <pointLight position={[-2, -1, 2]} intensity={16} color={accent} />
-      {rays
-        ? Array.from({ length: 8 }, (_, index) => (
-            <mesh key={index} rotation={[0, 0, (index / 8) * Math.PI]} position={[0, 0, -0.2]}>
-              <planeGeometry args={[0.03, 2.2]} />
-              <meshBasicMaterial color={accent} transparent opacity={0.22} depthWrite={false} />
-            </mesh>
-          ))
-        : null}
+      {rays ? <Shafts color={accent} /> : null}
       <SoftGlow color={accent} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.05, 0]}>
         <circleGeometry args={[0.72, 48]} />
@@ -128,7 +121,89 @@ function Shape({ family }: { family: number }) {
   if (family === 2) return <torusGeometry args={[0.7, 0.26, 20, 48]} />;
   if (family === 3) return <coneGeometry args={[0.82, 1.7, 6]} />;
   if (family === 4) return <dodecahedronGeometry args={[0.92, 0]} />;
+  if (family === 6) return <Spindle />;
+  if (family === 7) return <StarPrism />;
+  if (family === 8) return <SpiralHorn />;
   return <torusKnotGeometry args={[0.58, 0.18, 90, 12]} />;
+}
+
+function Spindle() {
+  const points = useMemo(() => {
+    const pts: Vector2[] = [];
+    for (let i = 0; i <= 14; i += 1) {
+      const t = i / 14;
+      const radius = 0.12 + Math.sin(t * Math.PI) * 0.62 + Math.sin(t * Math.PI * 4) * 0.06;
+      pts.push(new Vector2(Math.max(0.05, radius), (t - 0.5) * 1.9));
+    }
+    return pts;
+  }, []);
+  return <latheGeometry args={[points, 28]} />;
+}
+
+function StarPrism() {
+  const geometry = useMemo(() => {
+    const shape = new ThreeShape();
+    const spikes = 6;
+    for (let i = 0; i < spikes * 2; i += 1) {
+      const radius = i % 2 ? 0.95 : 0.38;
+      const angle = (i / (spikes * 2)) * Math.PI * 2;
+      const x = Math.cos(angle) * radius;
+      const y = Math.sin(angle) * radius;
+      if (i === 0) shape.moveTo(x, y);
+      else shape.lineTo(x, y);
+    }
+    shape.closePath();
+    const geo = new ExtrudeGeometry(shape, { depth: 0.32, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.06, bevelSegments: 2 });
+    geo.translate(0, 0, -0.16);
+    return geo;
+  }, []);
+  return <primitive object={geometry} attach="geometry" />;
+}
+
+function SpiralHorn() {
+  const geometry = useMemo(() => {
+    const curve = new CatmullRomCurve3(
+      Array.from({ length: 24 }, (_, index) => {
+        const t = index / 23;
+        const angle = t * Math.PI * 3.2;
+        const radius = 0.12 + t * 0.62;
+        return new Vector3(Math.cos(angle) * radius, (t - 0.5) * 1.7, Math.sin(angle) * radius);
+      }),
+    );
+    return new TubeGeometry(curve, 48, 0.11, 8, false);
+  }, []);
+  return <primitive object={geometry} attach="geometry" />;
+}
+
+function Shafts({ color }: { color: string }) {
+  const dust = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    if (!dust.current) return;
+    dust.current.rotation.y = clock.elapsedTime * 0.15;
+    dust.current.children.forEach((child, index) => {
+      const angle = index * 0.7 + clock.elapsedTime * 0.35;
+      const radius = 1.1 + (index % 5) * 0.18;
+      child.position.set(Math.cos(angle) * radius, Math.sin(clock.elapsedTime * 0.6 + index) * 0.8, Math.sin(angle) * radius);
+    });
+  });
+  return (
+    <group>
+      {Array.from({ length: 7 }, (_, index) => (
+        <mesh key={index} rotation={[0, 0, (index / 7) * Math.PI]} position={[0, 0, -0.35]}>
+          <planeGeometry args={[0.08, 3.4]} />
+          <meshBasicMaterial color={color} transparent opacity={0.16} depthWrite={false} blending={AdditiveBlending} />
+        </mesh>
+      ))}
+      <group ref={dust}>
+        {Array.from({ length: 36 }, (_, index) => (
+          <mesh key={index}>
+            <sphereGeometry args={[0.025, 6, 6]} />
+            <meshBasicMaterial color={index % 2 ? "#fff6c8" : color} transparent opacity={0.85} toneMapped={false} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
 }
 
 function SoftGlow({ color }: { color: string }) {

@@ -176,41 +176,47 @@ function MiniShape({ family }: { family: number }) {
   return <octahedronGeometry args={[0.85, 1]} />;
 }
 
-const SWEEP_VERT = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
-const SWEEP_FRAG = `
-varying vec2 vUv;
+const FAN_VERT = "attribute float aFade; varying float vFade; void main(){ vFade = aFade; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
+const FAN_FRAG = `
+varying float vFade;
 void main(){
-  vec2 p = vUv * 2.0 - 1.0;
-  float r = length(p);
-  if (r > 1.0) discard;
-  float ang = atan(p.y, p.x);
-  float inWedge = smoothstep(-2.15, -0.08, ang) * (1.0 - smoothstep(0.0, 0.32, ang));
-  float head = 1.0 - smoothstep(0.0, 0.4, abs(ang));
-  float radial = smoothstep(1.0, 0.08, r) * smoothstep(0.02, 0.1, r);
-  float alpha = inWedge * radial * (0.38 + head * 0.95);
-  vec3 col = mix(vec3(0.04, 0.42, 0.36), vec3(0.9, 1.0, 0.96), head);
-  gl_FragColor = vec4(col, alpha);
+  vec3 col = mix(vec3(0.03, 0.22, 0.2), vec3(0.88, 1.0, 0.96), vFade);
+  gl_FragColor = vec4(col, 0.16 + vFade * 0.84);
 }
 `;
 
 function Sweep({ reduce }: { reduce: boolean | null }) {
   const ref = useRef<Group>(null);
+  const geometry = useMemo(() => {
+    const radius = 2.02;
+    const arc = 1.35;
+    const steps = 40;
+    const positions = new Float32Array((steps + 2) * 3);
+    const fade = new Float32Array(steps + 2);
+    fade[0] = 0.12;
+    for (let i = 0; i <= steps; i += 1) {
+      const t = i / steps;
+      const angle = -arc + t * arc;
+      const index = i + 1;
+      positions[index * 3] = Math.cos(angle) * radius;
+      positions[index * 3 + 2] = Math.sin(angle) * radius;
+      fade[index] = t * t;
+    }
+    const geo = new BufferGeometry();
+    geo.setAttribute("position", new BufferAttribute(positions, 3));
+    geo.setAttribute("aFade", new BufferAttribute(fade, 1));
+    const index: number[] = [];
+    for (let i = 0; i < steps; i += 1) index.push(0, i + 1, i + 2);
+    geo.setIndex(index);
+    return geo;
+  }, []);
   useFrame(({ clock }) => {
-    if (ref.current) ref.current.rotation.y = reduce ? 0.6 : clock.elapsedTime * 0.62;
+    if (ref.current) ref.current.rotation.y = reduce ? 0.6 : clock.elapsedTime * 0.55;
   });
   return (
-    <group ref={ref} rotation={[0.18, 0, 0.04]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[2.05, 80]} />
-        <shaderMaterial transparent depthWrite={false} side={DoubleSide} vertexShader={SWEEP_VERT} fragmentShader={SWEEP_FRAG} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, -0.15]} position={[0, 0.03, 0]}>
-        <circleGeometry args={[2.05, 48, 0, 0.85]} />
-        <meshBasicMaterial color="#d8fff6" transparent opacity={0.28} depthWrite={false} side={DoubleSide} toneMapped={false} />
-      </mesh>
-      <mesh position={[1.15, 0.05, 0]} rotation={[0, 0, 0.15]}>
-        <planeGeometry args={[0.06, 2.05]} />
-        <meshBasicMaterial color="#ffffff" transparent opacity={0.75} depthWrite={false} side={DoubleSide} toneMapped={false} />
+    <group ref={ref} rotation={[0.22, 0, 0.06]}>
+      <mesh geometry={geometry}>
+        <shaderMaterial transparent depthWrite={false} side={DoubleSide} vertexShader={FAN_VERT} fragmentShader={FAN_FRAG} />
       </mesh>
     </group>
   );
@@ -311,8 +317,8 @@ export function ResonanceChamber() {
     { label: "Daily three", token: "HYPE", value: Math.max(0.4, fees * 0.1 + living * 0.08), max: 3, color: "#7aa2ff" },
   ];
   return (
-    <section id="chamber" className="grid gap-3 lg:grid-cols-[220px_1fr_210px]" aria-label="Resonance chamber">
-      <aside className="panel flex max-h-[640px] flex-col gap-3 overflow-hidden p-4">
+    <section id="chamber" className="grid gap-3 lg:grid-cols-[220px_minmax(0,1fr)_210px]" aria-label="Resonance chamber">
+      <aside className="panel relative z-30 order-2 flex max-h-[420px] flex-col gap-3 overflow-hidden p-4 lg:order-none lg:col-start-1 lg:row-start-1 lg:max-h-[640px]">
         <p className="font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">Live returns</p>
         <ol className="space-y-2 overflow-auto">
           {log.map((entry) => {
@@ -330,8 +336,8 @@ export function ResonanceChamber() {
           })}
         </ol>
       </aside>
-      <div className="panel overflow-hidden">
-        <View className="block h-[58svh] min-h-[420px] w-full lg:h-[68svh] lg:min-h-[520px]">
+      <div className="panel relative z-0 order-1 overflow-hidden lg:order-none lg:col-start-2 lg:row-start-1">
+        <View className="block h-[52svh] min-h-[340px] w-full lg:h-[68svh] lg:min-h-[520px]">
           <ChamberCam />
           <color attach="background" args={["#07141c"]} />
           <fog attach="fog" args={["#07141c", 8, 18]} />
@@ -341,7 +347,7 @@ export function ResonanceChamber() {
           {sample ? "Preview, not the chain. " : ""}Twelve relics on four tilted rings. A sweep leaves an afterglow. A beam runs out and the motes run back.
         </p>
       </div>
-      <aside className="panel flex flex-col gap-3 p-4">
+      <aside className="panel relative z-30 order-3 flex flex-col gap-3 p-4 lg:order-none lg:col-start-3 lg:row-start-1">
         <p className="font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">Token pools</p>
         <div className="grid grid-cols-3 gap-2">
           {pools.map((pool) => (

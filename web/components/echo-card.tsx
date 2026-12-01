@@ -18,6 +18,8 @@ export function EchoCard({ echo }: { echo: EchoProfile }) {
     const box = event.currentTarget.getBoundingClientRect();
     const nx = (event.clientX - box.left) / box.width - 0.5;
     const ny = (event.clientY - box.top) / box.height - 0.5;
+    const angle = Math.atan2(ny, nx) * (180 / Math.PI);
+    event.currentTarget.style.setProperty("--ang", `${angle + 110}deg`);
     setSpot({ x: (nx + 0.5) * 100, y: (ny + 0.5) * 100 });
     event.currentTarget.style.transform = `rotateY(${nx * 16}deg) rotateX(${-ny * 12}deg) translateY(-10px)`;
     setHot(true);

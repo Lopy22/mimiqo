@@ -57,14 +57,14 @@ function LiquidCore({ level }: { level: number }) {
   const body = useRef<Mesh>(null);
   const skin = useRef<Mesh>(null);
   useFrame((_, delta) => {
-    const fill = Math.max(0.18, Math.min(0.92, level));
+    const fill = Math.max(0.35, Math.min(0.7, level));
     if (body.current) {
       const next = body.current.scale.y + (fill - body.current.scale.y) * Math.min(1, delta * 2.2);
-      body.current.scale.set(0.5, next * 0.62, 0.5);
-      body.current.position.y = -0.7 + next * 0.32;
+      body.current.scale.set(0.4, next * 0.46, 0.4);
+      body.current.position.y = -0.48 + next * 0.18;
     }
     if (skin.current) {
-      const y = -0.55 + Math.max(0.18, Math.min(0.92, level)) * 0.42 + 0.34;
+      const y = -0.48 + Math.max(0.35, Math.min(0.7, level)) * 0.22;
       skin.current.position.y += (y - skin.current.position.y) * Math.min(1, delta * 2.2);
     }
   });
@@ -76,26 +76,26 @@ function LiquidCore({ level }: { level: number }) {
       <pointLight position={[1.2, 1.6, 2]} intensity={16} color="#ffffff" />
       <pointLight position={[-1, -0.4, 1]} intensity={8} color="#3ee0c3" />
       <mesh ref={body}>
-        <sphereGeometry args={[0.72, 40, 32]} />
-        <meshStandardMaterial color="#14786c" emissive="#3ee0c3" emissiveIntensity={0.35} roughness={0.08} metalness={0.02} />
+        <sphereGeometry args={[1, 40, 32]} />
+        <meshStandardMaterial color="#1ee0c0" emissive="#3ee0c3" emissiveIntensity={1.8} roughness={0.15} metalness={0} />
       </mesh>
-      <mesh ref={skin} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.1, 0]}>
-        <circleGeometry args={[0.48, 32]} />
-        <meshBasicMaterial color="#d7fff6" transparent opacity={0.9} toneMapped={false} />
+      <mesh ref={skin} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.28, 0]}>
+        <circleGeometry args={[0.38, 32]} />
+        <meshBasicMaterial color="#e8fff8" transparent opacity={0.95} toneMapped={false} />
       </mesh>
       <mesh>
-        <sphereGeometry args={[1.02, 64, 64]} />
+        <sphereGeometry args={[0.98, 64, 64]} />
         <meshPhysicalMaterial
-          color="#e7fff8"
+          color="#f4fffc"
           transmission={1}
-          thickness={2.4}
+          thickness={2.8}
           roughness={0.02}
-          ior={1.5}
+          ior={1.52}
           clearcoat={1}
-          clearcoatRoughness={0.04}
-          attenuationColor="#3ee0c3"
-          attenuationDistance={0.9}
-          envMapIntensity={1.4}
+          clearcoatRoughness={0.03}
+          attenuationColor="#d7fff6"
+          attenuationDistance={3.2}
+          envMapIntensity={1.5}
         />
       </mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]}>

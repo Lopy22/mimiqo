@@ -79,11 +79,11 @@ function Assembly({ onDone }: { onDone: () => void }) {
       end[i * 3] = point.x;
       end[i * 3 + 1] = point.y;
       end[i * 3 + 2] = point.z;
-      const angle = (i * 2.399);
-      const radius = 1.35 + (i % 23) * 0.045;
-      start[i * 3] = Math.cos(angle) * radius;
-      start[i * 3 + 1] = ((i * 17) % 100) / 28 - 1.8;
-      start[i * 3 + 2] = Math.sin(angle * 0.73) * radius;
+      const spin = (i / COUNT) * Math.PI * 2 * 5;
+      const arm = 0.25 + (i / COUNT) * 1.7;
+      start[i * 3] = Math.cos(spin) * arm;
+      start[i * 3 + 1] = (i / COUNT - 0.5) * 2.4;
+      start[i * 3 + 2] = Math.sin(spin) * arm;
     }
     return { start, end };
   }, [knot]);
@@ -94,7 +94,7 @@ function Assembly({ onDone }: { onDone: () => void }) {
   }, [sampled.start]);
 
   useFrame((_, delta) => {
-    const rate = reduce ? 1 : Math.min(delta, 0.05) * 0.55;
+    const rate = reduce ? 1 : Math.min(delta, 0.05) * 1.15;
     progress.current = Math.min(1, progress.current + rate);
     const t = progress.current * progress.current * (3 - 2 * progress.current);
     const array = points.attributes.position.array as Float32Array;
@@ -117,7 +117,7 @@ function Assembly({ onDone }: { onDone: () => void }) {
   return (
     <group ref={spin}>
       <points geometry={points} material={mote} />
-      <mesh ref={shell} geometry={knot} material={glass} scale={0.001} />
+      <mesh ref={shell} geometry={knot} material={glass} />
       <mesh rotation={[1.05, 0.3, 0.15]}>
         <torusGeometry args={[1.15, 0.02, 10, 64]} />
         <meshBasicMaterial color="#f0b429" transparent opacity={0.85} toneMapped={false} />
