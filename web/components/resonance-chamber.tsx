@@ -10,7 +10,6 @@ import {
   BufferGeometry,
   Color,
   DoubleSide,
-  EdgesGeometry,
   Euler,
   Group,
   Mesh,
@@ -19,8 +18,8 @@ import {
   Vector3,
   type Texture,
 } from "three";
-import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { Body, Shards, relicOf } from "@/components/relic-scene";
 import { useLive } from "@/components/live-provider";
 import type { Entry } from "@/lib/present";
 
@@ -30,8 +29,6 @@ const RINGS = [
   { id: "outer", r: 2.75, y: 0.08, tilt: [0.36, -0.06, 0.1] as [number, number, number], speed: 0.16, color: "#ffd56a", count: 3 },
   { id: "far", r: 3.5, y: 0.0, tilt: [-0.16, 0.08, 0.12] as [number, number, number], speed: -0.1, color: "#d6ff4a", count: 3 },
 ];
-
-const TIERS = ["#e0a070", "#d5deea", "#ffd56a", "#d6ff4a", "#9be7ff", "#ffe38a"];
 
 const SEEDS = [
   "0xa11a11a11a11a11a11a11a11a11a11a11a11a11a",
@@ -48,15 +45,28 @@ const SEEDS = [
   "0x6cc6cc6cc6cc6cc6cc6cc6cc6cc6cc6cc6cc6cc6",
 ];
 
-type Mini = { holder: string; family: number; color: string; dead: boolean };
+const SHOWCASE = [
+  { holder: SEEDS[1], pnl: "5.2" },
+  { holder: SEEDS[3], pnl: "1.4" },
+  { holder: SEEDS[2], pnl: "3.1" },
+  { holder: SEEDS[4], pnl: "0.7" },
+  { holder: SEEDS[5], pnl: "0.15" },
+  { holder: SEEDS[0], pnl: "9.1" },
+  { holder: SEEDS[7], pnl: "4.6" },
+  { holder: SEEDS[6], pnl: "8.4" },
+  { holder: SEEDS[8], pnl: "2.7" },
+  { holder: SEEDS[9], pnl: "0", dead: true },
+  { holder: SEEDS[10], pnl: "1.8" },
+  { holder: SEEDS[11], pnl: "0.5" },
+];
+
+type Mini = { holder: string; family: number; color: string; accent: string; dead: boolean };
 
 function minis(): Mini[] {
-  return SEEDS.map((holder, index) => ({
-    holder,
-    family: index % 6,
-    color: index === 9 ? "#ff4d6a" : TIERS[index % TIERS.length],
-    dead: index === 9,
-  }));
+  return SHOWCASE.map((item) => {
+    const look = relicOf({ holder: item.holder, alive: !item.dead, dayPnlHype: item.pnl });
+    return { holder: item.holder, family: look.family, color: look.color, accent: look.accent, dead: Boolean(item.dead) };
+  });
 }
 
 function slotOf(index: number): { ring: number; slot: number } {
@@ -88,11 +98,15 @@ function ChamberCam() {
     perspective.aspect = aspect;
     const vertical = (32 * Math.PI) / 180;
     const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * aspect);
-    const half = 4.15 / 0.88;
-    const dist = Math.max(half / Math.tan(vertical / 2), half / Math.tan(horizontal / 2));
     const elev = (28 * Math.PI) / 180;
+    const radius = 3.55;
+    const fill = aspect < 1.2 ? 0.88 : 0.85;
+    const distW = (radius / fill) / Math.tan(horizontal / 2);
+    const discH = radius * Math.sin(elev) + 1.1;
+    const distH = (discH / fill) / Math.tan(vertical / 2);
+    const dist = Math.max(distW, distH);
     perspective.position.set(0, Math.sin(elev) * dist, Math.cos(elev) * dist);
-    perspective.lookAt(0, 0.02, 0);
+    perspective.lookAt(0, 0.28, 0.05);
     perspective.updateProjectionMatrix();
   }, 7);
   return null;
@@ -174,51 +188,17 @@ function OrbitRing({ ringIndex, relics, reduce }: { ringIndex: number; relics: M
   );
 }
 
-function splinterRand(index: number, salt: number) {
-  const value = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453;
-  return value - Math.floor(value);
-}
-
-const SPLINTERS: { geo: BufferGeometry; edges: EdgesGeometry }[] = Array.from({ length: 9 }, (_, index) => {
-  const points: Vector3[] = [];
-  for (let corner = 0; corner < 6; corner += 1) {
-    points.push(new Vector3((splinterRand(index, corner) - 0.5) * 0.62, (splinterRand(index, corner + 3) - 0.5) * 0.34, (splinterRand(index, corner + 6) - 0.5) * 0.46));
-  }
-  const geo = new ConvexGeometry(points);
-  return { geo, edges: new EdgesGeometry(geo, 16) };
-});
-
 function MiniRelic({ relic }: { relic: Mini }) {
   const ref = useRef<Group>(null);
   const glow = useMemo(() => new Color(relic.color), [relic.color]);
   useFrame((_, delta) => {
-    if (ref.current && !relic.dead) ref.current.rotation.y += delta * 0.8;
+    if (ref.current && !relic.dead) ref.current.rotation.y += delta * 0.45;
   });
   return (
-    <group ref={ref} scale={0.55}>
-      {relic.dead ? <FallenPile /> : (
-        <mesh>
-          <MiniShape family={relic.family} />
-          <meshPhysicalMaterial
-            color="#f4fffc"
-            transmission={1}
-            thickness={1.15}
-            ior={2.2}
-            roughness={0.12}
-            metalness={0}
-            clearcoat={0.45}
-            clearcoatRoughness={0.22}
-            specularIntensity={0.22}
-            iridescence={0.55}
-            iridescenceIOR={1.3}
-            attenuationColor={relic.color}
-            attenuationDistance={0.42}
-            emissive={relic.color}
-            emissiveIntensity={0.16}
-            envMapIntensity={1.05}
-          />
-        </mesh>
-      )}
+    <group ref={ref} scale={0.46}>
+      <pointLight position={[1.5, 2.1, 1.8]} intensity={8} distance={2.4} decay={2} color="#fffaf6" />
+      <pointLight position={[-1.4, -0.2, 1.2]} intensity={6} distance={2.2} decay={2} color={relic.color} />
+      {relic.dead ? <group scale={0.55}><Shards color={relic.color} accent={relic.accent} /></group> : <Body family={relic.family} color={relic.color} accent={relic.accent} lite={false} />}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.62, 0]}>
         <circleGeometry args={[1.05, 28]} />
         <shaderMaterial
@@ -232,54 +212,6 @@ function MiniRelic({ relic }: { relic: Mini }) {
       </mesh>
     </group>
   );
-}
-
-function FallenPile() {
-  return (
-    <group>
-      <pointLight position={[0.1, 0.35, 0.3]} intensity={1.8} distance={2.2} decay={2} color="#ffb0a4" />
-      {SPLINTERS.map(({ geo, edges }, index) => (
-        <group
-          key={index}
-          position={[(index - 4) * 0.16, (index % 3) * 0.06, ((index % 2) - 0.5) * 0.22]}
-          rotation={[index * 0.7, index * 0.45, index * 0.25]}
-        >
-          <mesh geometry={geo}>
-            <meshPhysicalMaterial
-              color="#f4fffc"
-              transmission={0.86}
-              ior={1.55}
-              roughness={0.06}
-              clearcoat={1}
-              clearcoatRoughness={0.08}
-              iridescence={0.4}
-              iridescenceIOR={1.3}
-              attenuationColor={index % 3 === 0 ? "#ffc2ad" : "#d7fff4"}
-              attenuationDistance={0.42}
-              thickness={0.4}
-              envMapIntensity={1.3}
-              emissive={index % 3 === 0 ? "#ffb089" : "#c8fff0"}
-              emissiveIntensity={0.08}
-              transparent
-              opacity={0.82}
-            />
-          </mesh>
-          <lineSegments geometry={edges}>
-            <lineBasicMaterial color={index % 3 === 0 ? "#ffd0c4" : "#fffaf4"} transparent opacity={0.55} />
-          </lineSegments>
-        </group>
-      ))}
-    </group>
-  );
-}
-
-function MiniShape({ family }: { family: number }) {
-  if (family === 0) return <icosahedronGeometry args={[0.78, 1]} />;
-  if (family === 1) return <torusKnotGeometry args={[0.5, 0.16, 64, 10]} />;
-  if (family === 2) return <torusGeometry args={[0.62, 0.22, 16, 32]} />;
-  if (family === 3) return <dodecahedronGeometry args={[0.82, 0]} />;
-  if (family === 4) return <coneGeometry args={[0.7, 1.35, 5]} />;
-  return <icosahedronGeometry args={[0.72, 1]} />;
 }
 
 const FAN_VERT = "attribute float aFade; varying float vFade; void main(){ vFade = aFade; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
@@ -457,11 +389,11 @@ export function ResonanceChamber() {
         </ol>
       </aside>
       <div className="panel relative z-0 order-1 overflow-hidden min-[960px]:order-none min-[960px]:col-start-2 min-[960px]:row-start-1">
-        <div data-stage="chamber-view" className="aspect-[4/3] w-full min-[960px]:aspect-auto min-[960px]:h-[68svh] min-[960px]:min-h-[520px]">
+        <div data-stage="chamber-view" className="aspect-square w-full min-[960px]:aspect-auto min-[960px]:h-[64svh] min-[960px]:min-h-[480px]">
         <View className="block h-full w-full" index={8}>
           <ChamberCam />
           <color attach="background" args={["#07141c"]} />
-          <fog attach="fog" args={["#07141c", 18, 46]} />
+          <fog attach="fog" args={["#07141c", 28, 70]} />
           <ChamberScene />
         </View>
         </div>

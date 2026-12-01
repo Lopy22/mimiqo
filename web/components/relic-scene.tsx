@@ -170,7 +170,27 @@ function FitDebug({ center, radius }: { center: Vector3; radius: number }) {
   );
 }
 
-function Body({ family, color, accent, lite }: { family: number; color: string; accent: string; lite: boolean }) {
+export function relicOf(echo: RelicEcho & { dayPnlHype?: string }): { family: number; color: string; accent: string } {
+  const bytes = bytesOf(echo.holder);
+  const family = bytes[4] === 1 ? 6 : bytes[4] === 2 ? 7 : bytes[4] === 3 ? 8 : bytes[0] % 6;
+  const rank = rankOf({
+    holder: echo.holder,
+    name: "",
+    echoWallet: "",
+    alive: echo.alive,
+    spawnedAt: "0",
+    hypeBalance: "0",
+    echoValueUsd: "0",
+    positions: [],
+    dayPnlHype: echo.dayPnlHype ?? "0",
+    tradeCount: 1,
+    percentLabel: "0%",
+    summary: "",
+  });
+  return { family, color: echo.alive ? rank.color : "#ff6a5a", accent: PALETTES[bytes[2] % PALETTES.length] ?? "#f0b429" };
+}
+
+export function Body({ family, color, accent, lite }: { family: number; color: string; accent: string; lite: boolean }) {
   return (
     <mesh>
       <Shape family={family} />
@@ -374,7 +394,7 @@ function Ribbon({ freq, alive, hot, color }: { freq: number; alive: boolean; hot
   );
 }
 
-function Shards({ color, accent }: { color: string; accent: string }) {
+export function Shards({ color, accent }: { color: string; accent: string }) {
   const ref = useRef<Group>(null);
   useFrame(({ clock }) => {
     const node = ref.current;
