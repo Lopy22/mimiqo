@@ -1,30 +1,34 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useReducedMotion } from "framer-motion";
 import { View } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
+  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   DoubleSide,
   Euler,
   Group,
   Mesh,
+  PMREMGenerator,
   Points,
   Vector3,
+  type Texture,
 } from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { useLive } from "@/components/live-provider";
 import type { Entry } from "@/lib/present";
 
 const RINGS = [
-  { id: "inner", r: 0.92, y: 0.08, tilt: [0.48, 0.08, 0.12] as [number, number, number], speed: 0.38, color: "#3ee0c3", count: 3 },
-  { id: "mid", r: 1.32, y: -0.04, tilt: [-0.38, 0.16, -0.1] as [number, number, number], speed: -0.26, color: "#b8fff2", count: 3 },
-  { id: "outer", r: 1.7, y: 0.12, tilt: [0.62, -0.08, 0.14] as [number, number, number], speed: 0.18, color: "#f0b429", count: 3 },
-  { id: "far", r: 2.05, y: -0.02, tilt: [-0.22, 0.12, 0.16] as [number, number, number], speed: -0.12, color: "#7aa2ff", count: 3 },
+  { id: "inner", r: 1.15, y: 0.05, tilt: [0.42, 0.06, 0.1] as [number, number, number], speed: 0.32, color: "#3ee0c3", count: 3 },
+  { id: "mid", r: 1.95, y: 0.02, tilt: [-0.28, 0.12, -0.08] as [number, number, number], speed: -0.22, color: "#9be7ff", count: 3 },
+  { id: "outer", r: 2.75, y: 0.08, tilt: [0.36, -0.06, 0.1] as [number, number, number], speed: 0.16, color: "#ffd56a", count: 3 },
+  { id: "far", r: 3.5, y: 0.0, tilt: [-0.16, 0.08, 0.12] as [number, number, number], speed: -0.1, color: "#d6ff4a", count: 3 },
 ];
 
-const PALETTE = ["#3ee0c3", "#f0b429", "#ff5ad1", "#7aa2ff", "#ff7a45", "#e7ff6a", "#c9a6ff", "#5ce1ff"];
+const TIERS = ["#e0a070", "#d5deea", "#ffd56a", "#d6ff4a", "#9be7ff", "#ffe38a"];
 
 const SEEDS = [
   "0xa11a11a11a11a11a11a11a11a11a11a11a11a11a",
@@ -47,7 +51,7 @@ function minis(): Mini[] {
   return SEEDS.map((holder, index) => ({
     holder,
     family: index % 6,
-    color: PALETTE[index % PALETTE.length] ?? "#3ee0c3",
+    color: index === 9 ? "#ff4d6a" : TIERS[index % TIERS.length],
     dead: index === 9,
   }));
 }
@@ -74,45 +78,58 @@ function ChamberCam() {
   const camera = useThree((state) => state.camera);
   useFrame(() => {
     const perspective = camera as { fov: number; aspect: number; updateProjectionMatrix: () => void; position: { set: (x: number, y: number, z: number) => void }; lookAt: (x: number, y: number, z: number) => void };
-    const node = document.querySelector("[data-stage='chamber']");
+    const node = document.querySelector("[data-stage='chamber-view']");
     const rect = node?.getBoundingClientRect();
     const aspect = Math.max(0.4, (rect?.width || 1) / Math.max(1, rect?.height || 1));
     perspective.fov = 32;
     perspective.aspect = aspect;
     const vertical = (32 * Math.PI) / 180;
     const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * aspect);
-    const half = 2.45 / 0.82;
+    const half = 3.55 / 0.8;
     const dist = Math.max(half / Math.tan(vertical / 2), half / Math.tan(horizontal / 2));
-    perspective.position.set(dist * 0.22, dist * 0.28, dist);
-    perspective.lookAt(0, 0.12, 0);
+    perspective.position.set(0.2, dist * 0.72, dist * 0.48);
+    perspective.lookAt(0, 0.05, 0);
     perspective.updateProjectionMatrix();
   }, 7);
+  return null;
+}
+
+let sharedEnv: Texture | null = null;
+
+function LocalEnv() {
+  const { gl, scene } = useThree();
+  useEffect(() => {
+    if (!sharedEnv) {
+      const pmrem = new PMREMGenerator(gl);
+      sharedEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+    }
+    scene.environment = sharedEnv;
+  }, [gl, scene]);
   return null;
 }
 
 function Core() {
   const pulse = useRef<Mesh>(null);
   useFrame(({ clock }) => {
-    const s = 1 + Math.sin(clock.elapsedTime * 2.4) * 0.08;
+    const s = 1 + Math.sin(clock.elapsedTime * 2.2) * 0.06;
     pulse.current?.scale.setScalar(s);
   });
   return (
     <group>
       <mesh>
-        <icosahedronGeometry args={[0.22, 1]} />
-        <meshStandardMaterial color="#e7fff8" emissive="#3ee0c3" emissiveIntensity={2.8} roughness={0.18} />
-      </mesh>
-      <mesh>
-        <icosahedronGeometry args={[0.42, 1]} />
-        <meshPhysicalMaterial color="#f4fffc" transmission={1} thickness={0.8} roughness={0.05} ior={1.6} attenuationColor="#3ee0c3" attenuationDistance={0.4} clearcoat={1} />
+        <sphereGeometry args={[0.22, 32, 32]} />
+        <meshStandardMaterial color="#e7fff8" emissive="#7dffe8" emissiveIntensity={1.3} roughness={0.35} />
       </mesh>
       <mesh ref={pulse}>
-        <sphereGeometry args={[0.62, 28, 28]} />
-        <meshBasicMaterial color="#3ee0c3" transparent opacity={0.12} depthWrite={false} />
+        <sphereGeometry args={[0.46, 48, 48]} />
+        <meshPhysicalMaterial color="#f4fffc" transmission={1} thickness={1.4} roughness={0.04} ior={1.6} clearcoat={1} attenuationColor="#3ee0c3" attenuationDistance={0.35} emissive="#3ee0c3" emissiveIntensity={0.35} envMapIntensity={1.4} />
       </mesh>
-      <pointLight intensity={36} distance={9} color="#d7fff6" />
-      <pointLight position={[2.2, 1.6, 1.4]} intensity={16} color="#f0b429" />
-      <pointLight position={[-2, -0.4, 1.2]} intensity={10} color="#7aa2ff" />
+      <mesh>
+        <sphereGeometry args={[0.62, 24, 24]} />
+        <meshBasicMaterial color="#3ee0c3" transparent opacity={0.1} depthWrite={false} blending={AdditiveBlending} />
+      </mesh>
+      <pointLight intensity={8} distance={6} color="#d7fff6" />
     </group>
   );
 }
@@ -126,12 +143,8 @@ function OrbitRing({ ringIndex, relics, reduce }: { ringIndex: number; relics: M
   return (
     <group position={[0, ring.y, 0]} rotation={ring.tilt}>
       <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[ring.r, 0.016, 12, 140]} />
-        <meshBasicMaterial color={ring.color} toneMapped={false} />
-      </mesh>
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[ring.r, 0.05, 10, 80]} />
-        <meshBasicMaterial color={ring.color} transparent opacity={0.22} depthWrite={false} toneMapped={false} />
+        <torusGeometry args={[ring.r, 0.014, 12, 160]} />
+        <meshPhysicalMaterial color="#f4fffc" transmission={1} thickness={0.2} roughness={0.08} ior={1.45} emissive={ring.color} emissiveIntensity={0.85} attenuationColor={ring.color} attenuationDistance={0.4} />
       </mesh>
       <group ref={spin}>
         {relics.map((relic, slot) => {
@@ -153,7 +166,7 @@ function MiniRelic({ relic }: { relic: Mini }) {
     if (ref.current) ref.current.rotation.y += delta * 0.8;
   });
   return (
-    <group ref={ref} scale={0.22}>
+    <group ref={ref} scale={0.55}>
       {relic.dead ? (
         <group>
           {Array.from({ length: 6 }, (_, index) => (
@@ -166,7 +179,7 @@ function MiniRelic({ relic }: { relic: Mini }) {
       ) : (
         <mesh>
           <MiniShape family={relic.family} />
-          <meshPhysicalMaterial color="#f4fffc" transmission={1} thickness={0.7} roughness={0.06} ior={1.6} clearcoat={1} attenuationColor={relic.color} attenuationDistance={0.35} emissive={relic.color} emissiveIntensity={0.35} />
+          <meshPhysicalMaterial color="#f4fffc" transmission={1} thickness={1.5} ior={2.4} roughness={0.04} metalness={0} clearcoat={1} clearcoatRoughness={0.08} iridescence={1} iridescenceIOR={1.4} attenuationColor={relic.color} attenuationDistance={0.5} envMapIntensity={1.6} />
         </mesh>
       )}
       <mesh rotation={[1.1, 0.2, 0]}>
@@ -178,20 +191,20 @@ function MiniRelic({ relic }: { relic: Mini }) {
 }
 
 function MiniShape({ family }: { family: number }) {
-  if (family === 0) return <icosahedronGeometry args={[0.9, 0]} />;
-  if (family === 1) return <octahedronGeometry args={[1, 0]} />;
-  if (family === 2) return <torusGeometry args={[0.62, 0.24, 12, 24]} />;
+  if (family === 0) return <icosahedronGeometry args={[0.78, 1]} />;
+  if (family === 1) return <torusKnotGeometry args={[0.5, 0.16, 64, 10]} />;
+  if (family === 2) return <torusGeometry args={[0.62, 0.22, 16, 32]} />;
   if (family === 3) return <dodecahedronGeometry args={[0.82, 0]} />;
-  if (family === 4) return <torusKnotGeometry args={[0.48, 0.16, 48, 8]} />;
-  return <octahedronGeometry args={[0.85, 1]} />;
+  if (family === 4) return <coneGeometry args={[0.7, 1.35, 5]} />;
+  return <icosahedronGeometry args={[0.72, 1]} />;
 }
 
 const FAN_VERT = "attribute float aFade; varying float vFade; void main(){ vFade = aFade; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
 const FAN_FRAG = `
 varying float vFade;
 void main(){
-  vec3 col = mix(vec3(0.03, 0.22, 0.2), vec3(0.88, 1.0, 0.96), vFade);
-  gl_FragColor = vec4(col, 0.16 + vFade * 0.84);
+  float alpha = vFade * vFade * 0.55;
+  gl_FragColor = vec4(0.35, 1.0, 0.9, alpha);
 }
 `;
 
@@ -224,9 +237,12 @@ function Sweep({ reduce }: { reduce: boolean | null }) {
     if (ref.current) ref.current.rotation.y = reduce ? 0.6 : clock.elapsedTime * 0.55;
   });
   return (
-    <group ref={ref} rotation={[0.22, 0, 0.06]}>
+    <group ref={ref} rotation={[0.18, 0, 0.04]}>
+      <mesh geometry={geometry} rotation={[0, -0.45, 0]}>
+        <shaderMaterial transparent depthWrite={false} side={DoubleSide} blending={AdditiveBlending} vertexShader={FAN_VERT} fragmentShader={FAN_FRAG} />
+      </mesh>
       <mesh geometry={geometry}>
-        <shaderMaterial transparent depthWrite={false} side={DoubleSide} vertexShader={FAN_VERT} fragmentShader={FAN_FRAG} />
+        <shaderMaterial transparent depthWrite={false} side={DoubleSide} blending={AdditiveBlending} vertexShader={FAN_VERT} fragmentShader={FAN_FRAG} />
       </mesh>
     </group>
   );
@@ -270,7 +286,7 @@ function Beams({ reduce }: { reduce: boolean | null }) {
     <group>
       <mesh ref={line}>
         <cylinderGeometry args={[0.012, 0.012, 1, 6]} />
-        <meshBasicMaterial color="#fff6c8" transparent opacity={0.85} toneMapped={false} />
+        <meshBasicMaterial color="#9dfff0" transparent opacity={0.45} toneMapped={false} />
       </mesh>
       <points ref={points} geometry={geometry}>
         <pointsMaterial color="#f0b429" size={0.055} sizeAttenuation transparent toneMapped={false} />
@@ -285,11 +301,17 @@ function ChamberScene() {
   let cursor = 0;
   return (
     <>
-      <ambientLight intensity={0.62} />
-      <pointLight position={[0, 3.2, 2]} intensity={18} color="#ffffff" />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.15, 0]}>
-        <circleGeometry args={[2.6, 48]} />
-        <meshStandardMaterial color="#10181e" metalness={0.9} roughness={0.28} envMapIntensity={1.1} />
+      <LocalEnv />
+      <ambientLight intensity={0.55} />
+      <pointLight position={[0, 4.2, 2.4]} intensity={14} color="#ffffff" distance={16} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.35, 0]}>
+        <circleGeometry args={[8, 64]} />
+        <shaderMaterial
+          transparent
+          depthWrite={false}
+          vertexShader="varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
+          fragmentShader="varying vec2 vUv; void main(){ float d = distance(vUv, vec2(0.5)) * 2.0; float fade = smoothstep(1.0, 0.15, d); float gloss = pow(smoothstep(0.85, 0.0, d), 1.6); vec3 col = vec3(0.03, 0.045, 0.05) + vec3(0.05, 0.08, 0.075) * gloss; gl_FragColor = vec4(col, fade * 0.85); }"
+        />
       </mesh>
       <Sweep reduce={reduce} />
       <Core />
@@ -332,9 +354,9 @@ export function ResonanceChamber() {
     { label: "Daily three", token: "HYPE", value: Math.max(0.4, fees * 0.1 + living * 0.08), max: 3, color: "#7aa2ff" },
   ];
   return (
-    <section id="chamber" className="grid gap-3 lg:grid-cols-[220px_minmax(0,1fr)_210px]" aria-label="Resonance chamber">
-      <aside className="panel relative z-30 order-2 flex max-h-[420px] flex-col gap-3 overflow-hidden p-4 lg:order-none lg:col-start-1 lg:row-start-1 lg:max-h-[640px]">
-        <p className="font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">Live returns</p>
+    <section id="chamber" className="grid scroll-mt-36 gap-3 lg:grid-cols-[220px_minmax(0,1fr)_210px]" aria-label="Resonance chamber">
+      <aside className="panel relative z-30 order-2 flex max-h-[420px] flex-col gap-3 overflow-hidden p-4 pt-5 lg:order-none lg:col-start-1 lg:row-start-1 lg:max-h-[640px]">
+        <p className="shrink-0 font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">Live returns</p>
         <ol className="space-y-2 overflow-auto">
           {log.map((entry) => {
             const fresh = pulse?.id === entry.id;
@@ -351,19 +373,21 @@ export function ResonanceChamber() {
           })}
         </ol>
       </aside>
-      <div data-stage="chamber" className="panel relative z-0 order-1 overflow-hidden lg:order-none lg:col-start-2 lg:row-start-1">
-        <View className="block h-[52svh] min-h-[340px] w-full lg:h-[68svh] lg:min-h-[520px]" index={8}>
+      <div className="panel relative z-0 order-1 overflow-hidden lg:order-none lg:col-start-2 lg:row-start-1">
+        <div data-stage="chamber-view" className="h-[52svh] min-h-[340px] w-full lg:h-[68svh] lg:min-h-[520px]">
+        <View className="block h-full w-full" index={8}>
           <ChamberCam />
           <color attach="background" args={["#07141c"]} />
-          <fog attach="fog" args={["#07141c", 8, 18]} />
+          <fog attach="fog" args={["#07141c", 18, 46]} />
           <ChamberScene />
         </View>
+        </div>
         <p className="border-t border-[rgba(62,224,195,0.15)] px-4 py-2 font-mono text-[11px] tracking-wide text-[#9fb8b2]">
           {sample ? "Preview, not the chain. " : ""}Twelve relics on four tilted rings. A sweep leaves an afterglow. A beam runs out and the motes run back.
         </p>
       </div>
-      <aside className="panel relative z-30 order-3 flex flex-col gap-3 p-4 lg:order-none lg:col-start-3 lg:row-start-1">
-        <p className="font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">Token pools</p>
+      <aside className="panel relative z-30 order-3 flex flex-col gap-3 p-4 pt-5 lg:order-none lg:col-start-3 lg:row-start-1">
+        <p className="shrink-0 font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">Token pools</p>
         <div className="grid grid-cols-3 gap-2">
           {pools.map((pool) => (
             <Gauge key={pool.label} {...pool} />
