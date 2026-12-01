@@ -21,8 +21,8 @@ function clamp01(value: number) {
 function Cam() {
   const camera = useThree((state) => state.camera);
   useFrame(() => {
-    camera.position.set(0.2, 1.7, 5.4);
-    camera.lookAt(0, 0.2, 0);
+    camera.position.set(0.15, 1.15, 4.15);
+    camera.lookAt(0.15, 0.1, 0);
   }, 5);
   return null;
 }
@@ -53,7 +53,7 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
     }
     if (signal.current) {
       signal.current.position.x = -0.2 + outT * 2.6;
-      signal.current.scale.setScalar(0.12 + (1 - backT) * 0.12);
+      signal.current.scale.setScalar(0.22 + (1 - backT) * 0.16);
       signal.current.visible = outT > 0.02 && backT < 0.95;
     }
     if (returning.current) {
@@ -105,8 +105,8 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
       </group>
       <group ref={relic}>
         <mesh>
-          <torusKnotGeometry args={[0.42, 0.14, 80, 12]} />
-          <meshStandardMaterial color="#3ee0c3" emissive="#3ee0c3" emissiveIntensity={0.7} metalness={0.4} roughness={0.2} />
+          <torusKnotGeometry args={[0.58, 0.18, 90, 12]} />
+          <meshPhysicalMaterial color="#f4fffc" transmission={1} thickness={1.2} roughness={0.05} ior={2.2} clearcoat={1} attenuationColor="#3ee0c3" attenuationDistance={0.6} />
         </mesh>
         <mesh rotation={[1.1, 0.2, 0]}>
           <torusGeometry args={[0.85, 0.02, 8, 40]} />
@@ -197,7 +197,7 @@ export function HowStory() {
           {STEPS.map((item, index) => (
             <li key={item.title} className={`min-w-[210px] rounded-xl border px-4 py-3 lg:min-w-0 ${index === step ? "border-[#3ee0c3] bg-[#102824]" : "border-[rgba(62,224,195,0.12)] opacity-45"}`}>
               <p className="font-mono text-[10px] tracking-[0.16em] text-[#f0b429] uppercase">0{index + 1}</p>
-              <h2 className="mt-1 text-lg font-medium tracking-tight">{item.title}</h2>
+              <h2 className={`mt-1 font-medium tracking-tight ${index === step ? "text-2xl text-[#e7f6f2]" : "text-lg"}`}>{item.title}</h2>
               <p className={`text-sm leading-5 text-[#b7cdc6] ${index === step ? "block" : "hidden sm:block"}`}>{item.body}</p>
             </li>
           ))}

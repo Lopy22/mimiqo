@@ -620,8 +620,9 @@
   animation: feed-flash 1.2s ease;
 }
 .feed-live {
-  box-shadow: 0 0 0 1px rgba(62, 224, 195, 0.85), 0 0 32px rgba(62, 224, 195, 0.55);
-  background: #102824;
+  border-left: 4px solid #3ee0c3;
+  box-shadow: 0 0 0 1px #3ee0c3, 0 0 36px rgba(62, 224, 195, 0.72);
+  background: linear-gradient(90deg, rgba(62, 224, 195, 0.28), #102824 46%);
 }
 @keyframes feed-flash {
   0% { background: rgba(214, 255, 74, 0.28); }

@@ -65,7 +65,7 @@ export function HomeStage() {
             </motion.div>
           </div>
           {lead ? (
-            <div className="relative order-1 mx-auto h-[42svh] w-full max-w-[380px] bg-transparent sm:h-[460px] lg:order-2 lg:mr-6">
+            <div className="relative order-1 mx-auto h-[58svh] w-full max-w-[440px] bg-transparent sm:h-[520px] lg:order-2 lg:mr-4">
               <EchoSigil echo={lead} hot rays />
               <p className="absolute bottom-6 left-6 font-mono text-xs tracking-[0.16em] text-white uppercase">{lead.name} · {rankOf(lead).name}</p>
             </div>

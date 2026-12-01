@@ -92,8 +92,8 @@ export function DecisionList({ holder, linked = true }: { holder?: string; linke
                   <p className="mb-2 font-mono text-[10px] tracking-[0.18em] text-[#f0b429] uppercase">{stamp} UTC</p>
                 ) : null}
                 <span
-                  className="absolute top-5 -left-[29px] h-3.5 w-3.5 rounded-full border-2 border-[#07141c]"
-                  style={{ background: color, boxShadow: `0 0 12px ${color}` }}
+                  className={`absolute top-5 -left-[29px] rounded-full border-2 border-[#07141c] ${fresh ? "h-5 w-5" : "h-3.5 w-3.5"}`}
+                  style={{ background: color, boxShadow: fresh ? `0 0 18px 4px ${color}` : `0 0 12px ${color}` }}
                   aria-hidden
                 />
                 <div className={`panel flex items-start gap-3 p-3 ${fresh ? "feed-flash feed-live" : ""}`}>

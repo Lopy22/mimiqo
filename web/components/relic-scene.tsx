@@ -5,7 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { View } from "@react-three/drei";
 import { useReducedMotion } from "framer-motion";
 import { useEffect } from "react";
-import { AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, DoubleSide, ExtrudeGeometry, Group, PMREMGenerator, Shape as ThreeShape, TubeGeometry, Vector2, Vector3, type PerspectiveCamera, type Texture } from "three";
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, DoubleSide, Euler, ExtrudeGeometry, Group, Matrix4, PMREMGenerator, Shape as ThreeShape, TubeGeometry, Vector2, Vector3, type PerspectiveCamera, type Texture } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 let sharedEnv: Texture | null = null;
@@ -34,16 +34,63 @@ function bytesOf(holder: string): number[] {
   return Array.from({ length: 20 }, (_, index) => Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16) || 0);
 }
 
+const HALO_EULER = new Euler(1.05, 0.35, 0.2);
+const HALO_MATRIX = new Matrix4().makeRotationFromEuler(HALO_EULER);
+
+function relicSphere(rays: boolean) {
+  const pts: Vector3[] = [];
+  for (let i = 0; i < 16; i += 1) {
+    const angle = (i / 16) * Math.PI * 2;
+    pts.push(new Vector3(Math.cos(angle) * 0.72, -1.05, Math.sin(angle) * 0.72));
+    const ring = new Vector3(Math.cos(angle) * 0.995, Math.sin(angle) * 0.995, 0).applyMatrix4(HALO_MATRIX);
+    const mote = new Vector3(Math.cos(angle) * 1.015, Math.sin(angle) * 1.015, 0).applyMatrix4(HALO_MATRIX);
+    pts.push(ring, mote);
+  }
+  pts.push(new Vector3(0, 0.9, 0), new Vector3(0, -0.9, 0), new Vector3(0.9, 0, 0), new Vector3(0.85, 0.85, 0));
+  if (rays) {
+    for (let i = 0; i < 7; i += 1) {
+      const angle = (i / 7) * Math.PI;
+      pts.push(new Vector3(Math.cos(angle) * 1.02, Math.sin(angle) * 1.02, -0.35));
+    }
+  }
+  const center = new Vector3();
+  for (const point of pts) center.add(point);
+  center.multiplyScalar(1 / pts.length);
+  let radius = 0;
+  for (const point of pts) radius = Math.max(radius, point.distanceTo(center));
+  radius *= 1.06;
+  return { center, radius };
+}
+
+function useRelicDebug() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    setOn(new URLSearchParams(window.location.search).has("relicDebug"));
+  }, []);
+  return on;
+}
+
 export function Gem({ echo, hot = false, rays = false, lite = false, framed = true, framePriority = 0 }: { echo: RelicEcho; hot?: boolean; rays?: boolean; lite?: boolean; framed?: boolean; framePriority?: number }) {
   const group = useRef<Group>(null);
   const camera = useThree((state) => state.camera);
+  const size = useThree((state) => state.size);
   const reduce = useReducedMotion();
+  const debug = useRelicDebug();
+  const bounds = useMemo(() => relicSphere(rays), [rays]);
+  const maxScale = (echo.alive ? 1 : 0.7) * (hot ? 1.08 : 1) * (lite ? 0.85 : 1);
   useFrame(() => {
     if (!framed) return;
     const perspective = camera as PerspectiveCamera;
     perspective.fov = 36;
-    perspective.position.set(0, 0.05, rays ? 8.4 : 8.8);
-    perspective.lookAt(0, -0.32, 0);
+    const vertical = (36 * Math.PI) / 180;
+    const aspect = size.width / Math.max(1, size.height);
+    const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * aspect);
+    const fill = rays ? 0.75 : 0.8;
+    const span = rays ? Math.min(fill * vertical, 0.9 * horizontal) : fill * (size.width < size.height ? horizontal : vertical);
+    const dist = (bounds.radius * maxScale) / Math.sin(span / 2);
+    const center = bounds.center.clone().multiplyScalar(maxScale);
+    perspective.position.set(center.x, center.y, center.z + dist);
+    perspective.lookAt(center);
     perspective.updateProjectionMatrix();
   }, framePriority);
   const born = useRef(0);
@@ -65,6 +112,7 @@ export function Gem({ echo, hot = false, rays = false, lite = false, framed = tr
   });
 
   return (
+    <>
     <group ref={group}>
       <LocalEnv />
       <ambientLight intensity={0.6} />
@@ -87,6 +135,37 @@ export function Gem({ echo, hot = false, rays = false, lite = false, framed = tr
       {echo.alive ? <Body family={family} color={color} accent={accent} lite={lite} /> : <Shards color={color} accent={accent} />}
       {echo.alive ? <Halo color={color} tier={Math.min(6, trades)} /> : null}
       <Ribbon freq={4 + trades + (hot ? 3 : 0)} alive={echo.alive} hot={hot} color={accent} />
+    </group>
+    {debug && framed ? <FitDebug center={bounds.center.clone().multiplyScalar(maxScale)} radius={bounds.radius * maxScale} /> : null}
+    </>
+  );
+}
+
+function FitDebug({ center, radius }: { center: Vector3; radius: number }) {
+  const frame = useRef<Group>(null);
+  const size = useThree((state) => state.size);
+  useFrame(({ camera }) => {
+    const node = frame.current;
+    const perspective = camera as PerspectiveCamera;
+    if (!node) return;
+    const dist = perspective.position.distanceTo(center);
+    const halfH = Math.tan(((perspective.fov * Math.PI) / 180) / 2) * dist;
+    const halfW = halfH * (size.width / Math.max(1, size.height));
+    node.position.copy(center);
+    node.scale.set(halfW * 2, halfH * 2, 1);
+  });
+  return (
+    <group>
+      <mesh position={center}>
+        <sphereGeometry args={[radius, 24, 16]} />
+        <meshBasicMaterial color="#ff4dff" wireframe />
+      </mesh>
+      <group ref={frame}>
+        <mesh>
+          <planeGeometry args={[1, 1]} />
+          <meshBasicMaterial color="#39ffce" wireframe />
+        </mesh>
+      </group>
     </group>
   );
 }
@@ -119,7 +198,7 @@ function Body({ family, color, accent, lite }: { family: number; color: string; 
 }
 
 function Shape({ family }: { family: number }) {
-  if (family === 0) return <icosahedronGeometry args={[1, 0]} />;
+  if (family === 0) return <icosahedronGeometry args={[0.78, 2]} />;
   if (family === 1) return <octahedronGeometry args={[1.05, 0]} />;
   if (family === 2) return <torusGeometry args={[0.7, 0.26, 20, 48]} />;
   if (family === 3) return <coneGeometry args={[0.82, 1.7, 6]} />;

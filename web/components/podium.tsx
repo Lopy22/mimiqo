@@ -28,11 +28,17 @@ function untilMidnight(now: number): { clock: string; fraction: number } {
 
 function Cam() {
   const camera = useThree((state) => state.camera);
+  const size = useThree((state) => state.size);
   useFrame(() => {
     const perspective = camera as PerspectiveCamera;
     perspective.fov = 34;
-    perspective.position.set(0, 3.15, 9.6);
-    perspective.lookAt(0, 1.2, 0);
+    const vertical = (34 * Math.PI) / 180;
+    const aspect = size.width / Math.max(1, size.height);
+    const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * aspect);
+    const halfWidth = 3.15;
+    const dist = halfWidth / Math.sin((0.86 * horizontal) / 2);
+    perspective.position.set(0, 2.55, Math.max(8.4, dist));
+    perspective.lookAt(0, 1.15, 0);
     perspective.updateProjectionMatrix();
   }, 50);
   return null;
