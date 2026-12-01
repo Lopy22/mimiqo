@@ -1,0 +1,120 @@
+# Mimiqo architecture
+
+Phase 1 is Elysium **testnet**, chain id **99801**.
+
+- RPC: `https://testnet-rpc.elysium.kinetiq.xyz`
+- Explorer: `https://testnet.elysium.kinetiq.xyz`
+- Mainnet chain id **99901** is refused by the deploy script and by the engine before any transaction.
+
+Montra is the intended mainnet launchpad (Uniswap v4 hook). It is not deployed on testnet, so testnet uses `MockVenue`. Venue calls go through one interface, `IVenue`, so a later phase can point the router at Montra and Uniswap v4 without rewriting the Mimiq wallet. HYPE/USD is `IPriceOracle`. Testnet deploy uses `PoolPriceOracle` over a practice stablecoin pool. Tests also use `MockPriceOracle` when they need to move the price by hand. Ascend, or any other pool, can implement the same oracle interface later.
+
+Mainnet addresses, recorded and **not called**:
+
+| Piece | Address |
+| --- | --- |
+| Router | `0xc6e9a8e1a99023b67067b8a3605403b8d7b3a157` |
+| Factory | `0x38d3ef3a06d18fa3286fb5deafe611be725fcd15` |
+| LaunchHook | `0x6b1216a40b65c83e9c9e18a562c446697b8cf8ec` |
+| Lens | `0xb4c202910c40c3a83f6c55683460790aaec487d4` |
+
+`MontraFeeAdapter.claimCreatorFees(poolId)` calls `LaunchHook.claim(poolId, adapter)` and then `Distributor.deposit()`. Tests run that against `MockLaunchHook` only. The engine's calldata builder throws if the hook is the mainnet address above.
+
+```mermaid
+flowchart LR
+  holder[Holder wallet]
+  bay[Bay]
+  nft[Mimiq NFT]
+  wallet[Mimiq wallet clone]
+  router[Router]
+  venue[Venue]
+  dist[Distributor]
+  engine[Engine]
+
+  holder -->|holds $MIMQ| bay
+  engine -->|spawn / kill / trade| bay
+  bay -->|mint or burn| nft
+  bay -->|CREATE2 clone| wallet
+  engine -->|execute| wallet
+  wallet -->|buy / sell, minOut| router
+  router --> venue
+  venue -->|fees| dist
+  dist -->|claim| wallet
+  bay -->|sweep on death| dist
+```
+
+## Contracts
+
+### Mimiq NFT
+
+Soulbound ERC-721. ERC-5192 `locked` is always true. `transferFrom`, both `safeTransferFrom` overloads, `approve`, and `setApprovalForAll` revert with `Soulbound`. The first token id is the holder address. A later life uses a different id, so its seed and mask are new. A burned id stays dead. `seedOf`, `traitsOf`, and `svgOf` are pure functions of the id. `tokenURI` is on-chain SVG, base64 JSON. Only Bay mints and burns. A wallet has at most one living Mimiq. After death, $50 mints a new one.
+
+### Mimiq wallet
+
+EIP-1167 minimal proxy. The first clone's salt is the holder, so `predictWallet` matches that address. A later life gets a new clone with a different salt. The dead clone stays deployed and cannot be reinitialized, so its trades and approvals do not move to the new Mimiq.
+
+- `execute(target, value, data)` — operator only, target must be on Bay's whitelist, and the clone must still be the living wallet.
+- `approveToken` — operator only, spender must be whitelisted.
+- `sweep` — Bay only. Sends the whole HYPE balance. Used inside `kill`.
+- `holder()` — the wallet the Mimiq belongs to.
+
+The hot operator key cannot add whitelist targets. Only the owner can. Pause blocks spawn and `execute`. `kill` still works so a paused system can wind down.
+
+### Bay
+
+Factory and registry.
+
+- `spawn(holder)` — operator, not paused, never spawned before, `holderValueUsd >= $50`.
+- `kill(holder, reason)` — operator. Does **not** read price. Sweeps HYPE, asks the distributor to recycle, burns the NFT.
+- `walletOf`, `cloneOf` (same address), `echoOf` (token id, or 0).
+- `setOperator`, `pause` / `unpause`.
+
+`holderValueUsd` is balance × $MIMQ spot in HYPE × HYPE/USD.
+
+### Router
+
+`buy(token, amount, minOut)` and `sell(token, amount, minOut)` revert with `minOut` unless the quote and the fill are both at least `minOut`. `quoteBuy` / `quoteSell` are the same math the venue uses. `setVenue` lets the owner point at a different adapter later.
+
+### Distributor
+
+`TREASURY_BPS` is the constant **5000**. `deposit()` emits `FeesDeposited(total, toEchoes, toTreasury, liveCount)`.
+
+Accounting is per living Mimiq (reward-per-share). `pending` and `accrue` read the claimable amount. `claim` pays the Mimiq wallet, not the caller.
+
+`recycle` runs on death. The dead Mimiq is removed first, then its unclaimed rewards plus the swept HYPE are credited to whoever is still alive. If nobody is left, that HYPE joins the treasury. This is not a 50/50 deposit.
+
+`winnerShareBps` defaults to **1000** (10% of the treasury balance). It is a parameter: `setWinnerShareBps` is owner-only. `payWinners` sends an equal slice of that share to one, two, or three living Mimiq wallets.
+
+`emergencyWithdraw(to, amount)` is callable by the owner **or** the Bay operator. It emits `EmergencyWithdraw(caller, to, amount)`. It can take treasury HYPE and, if asked for more, HYPE owed to Mimiqs. That insolvency is the point of the hatch. After a withdrawal that eats into Mimiq funds, later claims can revert until the shortfall is repaired.
+
+### Practice venue
+
+`MockVenue` is a constant-product pool. It stores `creator` and `createdAt`, a normal fee and a current buy fee, and pays fees to the distributor. Buys and sells emit `Swap`. The token emits ERC-20 `Transfer`. The engine treats a transfer as a trade only when that token was swapped, or the counterparty is the router or the venue. `tx.from` on a Uniswap v4-style swap is the router, so the holder is taken from the transfer, not from the swap sender.
+
+## Engine
+
+Node, TypeScript. It polls `eth_getLogs` over HTTP. The public websocket returns 401, so it is not used. A page at the node's ~10k log cap is split by block range, and queries are filtered by address.
+
+Pure modules, all unit-tested:
+
+| Module | Rule |
+| --- | --- |
+| `decisions.ts` / `sizing.ts` | 20% of HYPE, $1 minimum, 2% liquidity cap, 5 minute age, liquidity floor, creator ban, buy-fee above normal, one buy per coin, proportional sell, $MIMQ included |
+| `death.ts` | Kill only after a balance decrease that leaves value under $10. Exact $10 stays. Price-only moves stay. |
+| `gas.ts` | Spend up to 5% of observed `FeesDeposited` totals. The next wei is refused. Skips do not spend gas. |
+| `winners.ts` | Alive, profit, at least one trade. Sort by day trading PnL, then percent gain, then older Mimiq. CSV export. |
+| `detect.ts` | Transfers plus `tx.from`. Router-originated swaps attribute to the holder. |
+| `venues.ts` | Keeper calldata for the fee adapter. Refuses chain 99901 and the mainnet hook. |
+
+Day trading PnL is realized profit on sells that day (average cost, so older bags are costed correctly) plus the mark-to-market of coins bought that day and still held. Fee claims are not profit.
+
+The process defaults to watch-only. `ENGINE_EXECUTE=1` plus `OPERATOR_PRIVATE_KEY` is required before it will send, and it re-reads `eth_chainId` and refuses anything other than 99801.
+
+Latency target is 1–3 seconds. Blocks are about 100ms. The poll interval is 1 second because the websocket is unavailable.
+
+## Website
+
+Next.js. The feed, My Mimiq, `/mimiq/<wallet>`, winners with a CSV download, and a plain-language guide. With no `web/data/live.json`, the pages show a labeled sample day in the same sentence shape the engine writes.
+
+## Trust
+
+The operator key can spawn, kill, trade through whitelisted targets, pause, pay winners, and emergency-withdraw. It cannot widen the whitelist or change the winner percentage. The owner can. Kill does not check price, so a bad operator can kill a Mimiq that should live. The engine is what enforces the $10 rule, and its tests lock that rule.
