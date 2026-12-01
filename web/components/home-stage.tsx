@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { Comms } from "@/components/comms";
@@ -106,10 +106,48 @@ export function HomeStage() {
 
 function Reveal({ children }: { children: ReactNode }) {
   const reduce = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || reduce) {
+      setShown(true);
+      return;
+    }
+    const visible = () => {
+      const box = node.getBoundingClientRect();
+      return box.top < window.innerHeight * 0.96 && box.bottom > 24;
+    };
+    if (visible()) {
+      setShown(true);
+      return;
+    }
+    setShown(false);
+    const show = () => {
+      if (visible()) setShown(true);
+    };
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setShown(true);
+    }, { threshold: 0.01 });
+    observer.observe(node);
+    window.addEventListener("scroll", show, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", show);
+    };
+  }, [reduce]);
   return (
-    <motion.div initial={reduce ? false : { opacity: 0, y: 36 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-8% 0px" }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
+    <div
+      ref={ref}
+      data-revealed={shown ? "true" : "false"}
+      style={{
+        opacity: shown ? 1 : 0,
+        transform: shown ? "none" : "translateY(16px)",
+        transition: reduce ? "none" : "transform 0.4s ease",
+      }}
+    >
       {children}
-    </motion.div>
+    </div>
   );
 }
 

@@ -25,13 +25,13 @@ import { useLive } from "@/components/live-provider";
 import type { Entry } from "@/lib/present";
 
 const RINGS = [
-  { id: "inner", r: 1.12, y: 0.02, tilt: [0.18, 0, 0] as [number, number, number], speed: 0.28, color: "#3ee0c3", count: 3 },
-  { id: "mid", r: 1.82, y: 0.0, tilt: [-0.14, 0, 0] as [number, number, number], speed: -0.18, color: "#9be7ff", count: 3 },
-  { id: "outer", r: 2.52, y: 0.02, tilt: [0.1, 0, 0] as [number, number, number], speed: 0.14, color: "#ffd56a", count: 3 },
-  { id: "far", r: 3.18, y: 0.0, tilt: [-0.07, 0, 0] as [number, number, number], speed: -0.08, color: "#d6ff4a", count: 3 },
+  { id: "inner", r: 1.15, y: 0.05, tilt: [0.42, 0.06, 0.1] as [number, number, number], speed: 0.32, color: "#3ee0c3", count: 3 },
+  { id: "mid", r: 1.95, y: 0.02, tilt: [-0.28, 0.12, -0.08] as [number, number, number], speed: -0.22, color: "#9be7ff", count: 3 },
+  { id: "outer", r: 2.75, y: 0.08, tilt: [0.36, -0.06, 0.1] as [number, number, number], speed: 0.16, color: "#ffd56a", count: 3 },
+  { id: "far", r: 3.5, y: 0.0, tilt: [-0.16, 0.08, 0.12] as [number, number, number], speed: -0.1, color: "#d6ff4a", count: 3 },
 ];
 
-const TIERS = ["#e8a06a", "#7ec8ff", "#f0b429", "#c6f25a", "#5ee0d0", "#ffd27a"];
+const TIERS = ["#e0a070", "#d5deea", "#ffd56a", "#d6ff4a", "#9be7ff", "#ffe38a"];
 
 const SEEDS = [
   "0xa11a11a11a11a11a11a11a11a11a11a11a11a11a",
@@ -83,15 +83,16 @@ function ChamberCam() {
     const perspective = camera as { fov: number; aspect: number; updateProjectionMatrix: () => void; position: { set: (x: number, y: number, z: number) => void }; lookAt: (x: number, y: number, z: number) => void };
     const node = document.querySelector("[data-stage='chamber-view']");
     const rect = node?.getBoundingClientRect();
-    const aspect = Math.max(0.55, (rect?.width || 1) / Math.max(1, rect?.height || 1));
-    perspective.fov = 30;
+    const aspect = Math.max(0.45, (rect?.width || 1) / Math.max(1, rect?.height || 1));
+    perspective.fov = 32;
     perspective.aspect = aspect;
-    const vertical = (30 * Math.PI) / 180;
+    const vertical = (32 * Math.PI) / 180;
     const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * aspect);
-    const half = 3.65 / 0.88;
+    const half = 4.15 / 0.88;
     const dist = Math.max(half / Math.tan(vertical / 2), half / Math.tan(horizontal / 2));
-    perspective.position.set(0, dist * 0.96, dist * 0.26);
-    perspective.lookAt(0, 0, 0);
+    const elev = (28 * Math.PI) / 180;
+    perspective.position.set(0, Math.sin(elev) * dist, Math.cos(elev) * dist);
+    perspective.lookAt(0, 0.02, 0);
     perspective.updateProjectionMatrix();
   }, 7);
   return null;
@@ -121,26 +122,26 @@ function Core() {
   return (
     <group>
       <mesh>
-        <sphereGeometry args={[0.13, 32, 32]} />
-        <meshStandardMaterial color="#0e4f46" emissive="#1ec9ad" emissiveIntensity={0.95} roughness={0.4} />
+        <sphereGeometry args={[0.15, 32, 32]} />
+        <meshStandardMaterial color="#0e4f46" emissive="#1aa892" emissiveIntensity={0.72} roughness={0.42} />
       </mesh>
       <mesh ref={pulse}>
-        <sphereGeometry args={[0.4, 64, 64]} />
+        <sphereGeometry args={[0.42, 64, 64]} />
         <meshPhysicalMaterial
           color="#f7fffc"
           transmission={1}
-          thickness={0.55}
-          roughness={0.08}
+          thickness={0.62}
+          roughness={0.04}
           metalness={0}
-          ior={1.7}
+          ior={1.55}
           clearcoat={1}
-          clearcoatRoughness={0.12}
-          specularIntensity={0.4}
-          iridescence={0.8}
-          iridescenceIOR={1.3}
-          attenuationColor="#bfffea"
-          attenuationDistance={0.9}
-          envMapIntensity={0.75}
+          clearcoatRoughness={0.08}
+          specularIntensity={0.35}
+          iridescence={0.4}
+          iridescenceIOR={1.25}
+          attenuationColor="#b7fff0"
+          attenuationDistance={1.1}
+          envMapIntensity={1.05}
         />
       </mesh>
     </group>
@@ -156,8 +157,8 @@ function OrbitRing({ ringIndex, relics, reduce }: { ringIndex: number; relics: M
   return (
     <group position={[0, ring.y, 0]} rotation={ring.tilt}>
       <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[ring.r, 0.006, 8, 160]} />
-        <meshBasicMaterial color={ring.color} transparent opacity={0.18} toneMapped={false} />
+        <torusGeometry args={[ring.r, 0.012, 12, 140]} />
+        <meshPhysicalMaterial color="#f4fffc" transmission={1} thickness={0.2} roughness={0.08} ior={1.45} emissive={ring.color} emissiveIntensity={0.28} attenuationColor={ring.color} attenuationDistance={0.5} />
       </mesh>
       <group ref={spin}>
         {relics.map((relic, slot) => {
@@ -194,33 +195,29 @@ function MiniRelic({ relic }: { relic: Mini }) {
     if (ref.current && !relic.dead) ref.current.rotation.y += delta * 0.8;
   });
   return (
-    <group ref={ref} scale={0.52}>
+    <group ref={ref} scale={0.55}>
       {relic.dead ? <FallenPile /> : (
-        <group>
-          <mesh scale={0.7}>
-            <MiniShape family={relic.family} />
-            <meshStandardMaterial color={relic.color} emissive={relic.color} emissiveIntensity={0.7} roughness={0.6} />
-          </mesh>
-          <mesh>
-            <MiniShape family={relic.family} />
-            <meshPhysicalMaterial
-              color="#f7fffc"
-              transmission={1}
-              thickness={0.85}
-              ior={1.65}
-              roughness={0.28}
-              metalness={0}
-              clearcoat={0.25}
-              clearcoatRoughness={0.4}
-              specularIntensity={0.05}
-              iridescence={0.45}
-              iridescenceIOR={1.25}
-              attenuationColor={relic.color}
-              attenuationDistance={0.2}
-              envMapIntensity={0.35}
-            />
-          </mesh>
-        </group>
+        <mesh>
+          <MiniShape family={relic.family} />
+          <meshPhysicalMaterial
+            color="#f4fffc"
+            transmission={1}
+            thickness={1.15}
+            ior={2.2}
+            roughness={0.12}
+            metalness={0}
+            clearcoat={0.45}
+            clearcoatRoughness={0.22}
+            specularIntensity={0.22}
+            iridescence={0.55}
+            iridescenceIOR={1.3}
+            attenuationColor={relic.color}
+            attenuationDistance={0.42}
+            emissive={relic.color}
+            emissiveIntensity={0.16}
+            envMapIntensity={1.05}
+          />
+        </mesh>
       )}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.62, 0]}>
         <circleGeometry args={[1.05, 28]} />
@@ -230,7 +227,7 @@ function MiniRelic({ relic }: { relic: Mini }) {
           blending={AdditiveBlending}
           uniforms={{ uColor: { value: glow } }}
           vertexShader="varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
-          fragmentShader="varying vec2 vUv; uniform vec3 uColor; void main(){ vec2 p = vUv * 2.0 - 1.0; float d = dot(p, p); float a = smoothstep(1.0, 0.05, d); gl_FragColor = vec4(uColor, a * a * 0.42); }"
+          fragmentShader="varying vec2 vUv; uniform vec3 uColor; void main(){ vec2 p = vUv * 2.0 - 1.0; float d = dot(p, p); float a = smoothstep(1.0, 0.05, d); gl_FragColor = vec4(uColor * 0.72, a * a * 0.34); }"
         />
       </mesh>
     </group>
@@ -277,12 +274,12 @@ function FallenPile() {
 }
 
 function MiniShape({ family }: { family: number }) {
-  if (family === 0) return <icosahedronGeometry args={[0.72, 2]} />;
-  if (family === 1) return <torusKnotGeometry args={[0.46, 0.15, 80, 12]} />;
-  if (family === 2) return <torusGeometry args={[0.58, 0.2, 20, 40]} />;
-  if (family === 3) return <dodecahedronGeometry args={[0.76, 0]} />;
-  if (family === 4) return <coneGeometry args={[0.64, 1.2, 6]} />;
-  return <icosahedronGeometry args={[0.68, 2]} />;
+  if (family === 0) return <icosahedronGeometry args={[0.78, 1]} />;
+  if (family === 1) return <torusKnotGeometry args={[0.5, 0.16, 64, 10]} />;
+  if (family === 2) return <torusGeometry args={[0.62, 0.22, 16, 32]} />;
+  if (family === 3) return <dodecahedronGeometry args={[0.82, 0]} />;
+  if (family === 4) return <coneGeometry args={[0.7, 1.35, 5]} />;
+  return <icosahedronGeometry args={[0.72, 1]} />;
 }
 
 const FAN_VERT = "attribute float aFade; varying float vFade; void main(){ vFade = aFade; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
@@ -291,8 +288,8 @@ varying float vFade;
 void main(){
   float body = smoothstep(0.02, 0.22, vFade) * pow(vFade, 1.35);
   float head = smoothstep(0.72, 1.0, vFade);
-  float alpha = body * 0.4 + head * 0.22;
-  vec3 col = mix(vec3(0.22, 0.72, 0.66), vec3(0.72, 1.0, 0.94), head);
+  float alpha = body * 0.62 + head * 0.34;
+  vec3 col = mix(vec3(0.22, 0.62, 0.58), vec3(0.5, 0.78, 0.72), head);
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -326,10 +323,7 @@ function Sweep({ reduce }: { reduce: boolean | null }) {
     if (ref.current) ref.current.rotation.y = reduce ? 0.6 : clock.elapsedTime * 0.55;
   });
   return (
-    <group ref={ref} position={[0, 0.22, 0]}>
-      <mesh geometry={geometry} rotation={[0, -0.55, 0]} scale={1.05}>
-        <shaderMaterial transparent depthWrite={false} side={DoubleSide} blending={AdditiveBlending} vertexShader={FAN_VERT} fragmentShader={FAN_FRAG} opacity={0.45} />
-      </mesh>
+    <group ref={ref} position={[0, 0.16, 0]} rotation={[0.22, 0, 0.04]}>
       <mesh geometry={geometry}>
         <shaderMaterial transparent depthWrite={false} side={DoubleSide} blending={AdditiveBlending} vertexShader={FAN_VERT} fragmentShader={FAN_FRAG} />
       </mesh>
@@ -391,11 +385,8 @@ function ChamberScene() {
   return (
     <>
       <LocalEnv />
-      <ambientLight intensity={0.5} />
-      <hemisphereLight args={["#f7fffc", "#102028", 0.85]} />
-      <pointLight position={[0.2, 2.4, 1.8]} intensity={12} color="#fffaf6" decay={2} />
-      <pointLight position={[2.4, 1.1, 0.2]} intensity={7} color="#fff1c9" decay={2} />
-      <pointLight position={[-2.4, 1.1, 0.2]} intensity={7} color="#d8fff6" decay={2} />
+      <ambientLight intensity={0.55} />
+      <pointLight position={[1.1, 2.6, 2.6]} intensity={16} color="#fffaf6" decay={2} distance={12} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.35, 0]}>
         <circleGeometry args={[8, 64]} />
         <shaderMaterial
@@ -466,7 +457,7 @@ export function ResonanceChamber() {
         </ol>
       </aside>
       <div className="panel relative z-0 order-1 overflow-hidden min-[960px]:order-none min-[960px]:col-start-2 min-[960px]:row-start-1">
-        <div data-stage="chamber-view" className="aspect-[4/3] w-full min-[960px]:aspect-auto min-[960px]:h-[58svh] min-[960px]:min-h-[440px]">
+        <div data-stage="chamber-view" className="aspect-[4/3] w-full min-[960px]:aspect-auto min-[960px]:h-[68svh] min-[960px]:min-h-[520px]">
         <View className="block h-full w-full" index={8}>
           <ChamberCam />
           <color attach="background" args={["#07141c"]} />
