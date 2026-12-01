@@ -602,7 +602,7 @@
   to { transform: translateY(320px); opacity: 0; }
 }
 .feed-flash {
-  animation: feed-flash 0.45s ease;
+  animation: feed-flash 1.2s ease;
 }
 @keyframes feed-flash {
   0% { background: rgba(214, 255, 74, 0.28); }

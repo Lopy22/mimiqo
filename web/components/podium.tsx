@@ -1,19 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { View } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useLayoutEffect } from "react";
-import { Group, Vector3 } from "three";
+import { AdditiveBlending, CanvasTexture, DoubleSide, Group, type PerspectiveCamera } from "three";
 import { Gem } from "@/components/relic-scene";
 import type { Winner } from "@/lib/present";
 
 const place = ["", "1st", "2nd", "3rd"];
 const ORDER = [2, 1, 3];
-const HEIGHT: Record<number, number> = { 1: 1.35, 2: 0.9, 3: 0.62 };
-const X: Record<number, number> = { 2: -1.75, 1: 0, 3: 1.75 };
+const HEIGHT: Record<number, number> = { 1: 1.28, 2: 0.86, 3: 0.58 };
+const X: Record<number, number> = { 2: -2.15, 1: 0, 3: 2.15 };
 
 function untilMidnight(now: number): { clock: string; fraction: number } {
   const date = new Date(now);
@@ -29,40 +28,97 @@ function untilMidnight(now: number): { clock: string; fraction: number } {
 
 function Cam() {
   const camera = useThree((state) => state.camera);
-  useLayoutEffect(() => {
-    camera.position.set(0, 2.35, 6.4);
-    camera.lookAt(0, 0.7, 0);
-  }, [camera]);
+  useFrame(() => {
+    const perspective = camera as PerspectiveCamera;
+    perspective.fov = 34;
+    perspective.position.set(0, 3.15, 9.6);
+    perspective.lookAt(0, 1.2, 0);
+    perspective.updateProjectionMatrix();
+  }, 50);
   return null;
 }
 
-function Sparks() {
+function CardCam() {
+  const camera = useThree((state) => state.camera);
+  useFrame(() => {
+    const perspective = camera as PerspectiveCamera;
+    perspective.fov = 50;
+    perspective.position.set(0, 0.35, 2.85);
+    perspective.lookAt(0, 0, 0);
+    perspective.updateProjectionMatrix();
+  }, 0);
+  return null;
+}
+
+const CONE_VERT = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
+const CONE_FRAG = `
+varying vec2 vUv;
+void main(){
+  float rise = pow(vUv.y, 0.55);
+  float edge = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.55, vUv.x);
+  float alpha = rise * (0.16 + edge * 0.38);
+  gl_FragColor = vec4(1.0, 0.94, 0.72, alpha);
+}
+`;
+
+function Embers() {
   const reduce = useReducedMotion();
   const group = useRef<Group>(null);
-  const dirs = useMemo(() => Array.from({ length: 70 }, (_, index) => {
-    const angle = (index / 70) * Math.PI * 2;
-    const lift = 0.4 + (index % 7) * 0.18;
-    return new Vector3(Math.cos(angle) * (0.6 + (index % 5) * 0.25), lift, Math.sin(angle) * (0.6 + (index % 4) * 0.2));
-  }), []);
+  const count = 60;
   useFrame(({ clock }) => {
     const node = group.current;
     if (!node) return;
-    const t = reduce ? 1 : Math.min(1, clock.elapsedTime / 1.6);
+    const time = reduce ? 0.4 : clock.elapsedTime;
     node.children.forEach((child, index) => {
-      const dir = dirs[index];
-      child.position.set(dir.x * t * 1.7, 1.35 + dir.y * t * 1.3, dir.z * t * 1.7);
-      const linger = index < 18 ? 0.45 : 0.001;
-      child.scale.setScalar(Math.max(linger, 1 - t));
+      const t = (time * 0.16 + index / count) % 1;
+      const base = [-2.15, 0, 2.15][index % 3] ?? 0;
+      const ang = index * 2.41 + time * 0.22;
+      const spread = 0.12 + t * 0.62;
+      child.position.set(base + Math.cos(ang) * spread, 0.05 + t * 3.6, Math.sin(ang) * spread * 0.65);
+      child.scale.setScalar(0.25 + Math.sin(t * Math.PI) * 0.85);
     });
   });
   return (
     <group ref={group}>
-      {dirs.map((_, index) => (
+      {Array.from({ length: count }, (_, index) => (
         <mesh key={index}>
-          <sphereGeometry args={[0.045, 6, 6]} />
-          <meshBasicMaterial color={index % 2 ? "#fff6c8" : "#3ee0c3"} toneMapped={false} />
+          <sphereGeometry args={[0.035, 6, 6]} />
+          <meshBasicMaterial color={index % 3 === 0 ? "#3ee0c3" : "#fff1b0"} transparent opacity={0.9} toneMapped={false} />
         </mesh>
       ))}
+    </group>
+  );
+}
+
+function RankMark({ rank, y }: { rank: number; y: number }) {
+  const [map, setMap] = useState<CanvasTexture | null>(null);
+  useEffect(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, 256, 256);
+    ctx.fillStyle = rank === 1 ? "#f0b429" : "#9dfff0";
+    ctx.font = "600 148px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(rank), 128, 138);
+    const texture = new CanvasTexture(canvas);
+    texture.needsUpdate = true;
+    setMap(texture);
+    return () => texture.dispose();
+  }, [rank]);
+  return (
+    <group position={[0, y, 0.76]}>
+      <mesh>
+        <circleGeometry args={[0.16, 28]} />
+        <meshStandardMaterial color="#070d11" metalness={0.7} roughness={0.4} />
+      </mesh>
+      <mesh position={[0, 0, 0.012]}>
+        <planeGeometry args={[0.22, 0.22]} />
+        <meshBasicMaterial map={map ?? undefined} color={rank === 1 ? "#f0b429" : "#d7fff6"} transparent toneMapped={false} />
+      </mesh>
     </group>
   );
 }
@@ -76,17 +132,18 @@ function Pedestal({ winner }: { winner: Winner }) {
         <cylinderGeometry args={[0.62, 0.72, height, 28]} />
         <meshStandardMaterial color="#9aa6b2" metalness={0.88} roughness={0.32} />
       </mesh>
-      <mesh position={[0, height - 0.04, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.64, 0.025, 8, 40]} />
+      <mesh position={[0, height - 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.66, 0.02, 8, 40]} />
         <meshBasicMaterial color={winner.rank === 1 ? "#f0b429" : "#3ee0c3"} toneMapped={false} />
       </mesh>
-      <mesh position={[0, height + 1.15, 0]}>
-        <cylinderGeometry args={[0.04, 0.42, 1.5, 16, 1, true]} />
-        <meshBasicMaterial color="#fff6d0" transparent opacity={0.14} side={2} depthWrite={false} />
+      <RankMark rank={winner.rank} y={height * 0.48} />
+      <mesh position={[0, height + 1.55, 0]} renderOrder={2}>
+        <cylinderGeometry args={[0.04, 0.55, 2.2, 24, 1, true]} />
+        <shaderMaterial transparent depthWrite={false} blending={AdditiveBlending} side={DoubleSide} vertexShader={CONE_VERT} fragmentShader={CONE_FRAG} />
       </mesh>
-      <spotLight position={[0, height + 3.2, 0.4]} angle={0.38} penumbra={0.7} intensity={30} color="#fff8e8" distance={8} />
-      <group position={[0, height + 0.2, 0]} scale={0.38}>
-        <Gem echo={{ holder: winner.holder, alive: true, dayPnlHype: winner.dayPnlHype, tradeCount: winner.tradeCount }} framed={false} lite />
+      <spotLight position={[0, height + 3.4, 0.2]} angle={0.32} penumbra={0.85} intensity={12} color="#fff6d2" distance={9} />
+      <group position={[0, height + 0.78, 0]} scale={0.64}>
+        <Gem echo={{ holder: winner.holder, alive: true, dayPnlHype: winner.dayPnlHype, tradeCount: winner.tradeCount }} framed={false} />
       </group>
     </group>
   );
@@ -98,18 +155,30 @@ function Stage({ winners }: { winners: Winner[] }) {
       <Cam />
       <color attach="background" args={["#07141c"]} />
       <ambientLight intensity={0.45} />
+      <group position={[0, -0.001, 0]} scale={[1, -1, 1]}>
+        {winners.map((winner) => {
+          const height = HEIGHT[winner.rank] ?? 0.7;
+          const x = X[winner.rank] ?? 0;
+          return (
+            <mesh key={winner.holder} position={[x, height / 2, 0]}>
+              <cylinderGeometry args={[0.62, 0.72, height, 24]} />
+              <meshBasicMaterial color="#3ee0c3" transparent opacity={0.28} />
+            </mesh>
+          );
+        })}
+      </group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
-        <circleGeometry args={[3.4, 48]} />
-        <meshStandardMaterial color="#121a20" metalness={0.7} roughness={0.45} />
+        <circleGeometry args={[8, 64]} />
+        <meshStandardMaterial color="#041018" metalness={1} roughness={0.08} transparent opacity={0.38} envMapIntensity={1.6} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
-        <ringGeometry args={[2.6, 2.68, 64]} />
-        <meshBasicMaterial color="#3ee0c3" transparent opacity={0.7} toneMapped={false} />
+        <ringGeometry args={[3.15, 3.22, 80]} />
+        <meshBasicMaterial color="#3ee0c3" transparent opacity={0.55} toneMapped={false} />
       </mesh>
       {winners.map((winner) => (
         <Pedestal key={winner.holder} winner={winner} />
       ))}
-      <Sparks />
+      <Embers />
     </>
   );
 }
@@ -139,8 +208,8 @@ export function Podium({ winners }: { winners: Winner[] }) {
 
   return (
     <div className="panel px-3 py-5 sm:px-5">
-      <div id="podium" className="relative h-[460px] overflow-hidden">
-        <View className="absolute inset-0">
+      <div id="podium" className="relative h-[560px] overflow-hidden sm:h-[640px]">
+        <View className="absolute inset-0" index={60}>
           <Stage winners={shown} />
         </View>
         <div className="pointer-events-none absolute inset-x-0 bottom-16 grid grid-cols-3 text-center">
@@ -180,8 +249,9 @@ export function Podium({ winners }: { winners: Winner[] }) {
           >
             <Link href={`/echo/${winner.holder}`} className="grid grid-cols-[4.5rem_1fr] items-center gap-3 border border-[rgba(62,224,195,0.16)] bg-[#071016] p-2 sm:grid-cols-[6rem_1fr_auto]">
               <span className="aspect-square overflow-hidden">
-                <View className="h-full w-full">
-                  <Gem echo={{ holder: winner.holder, alive: true, dayPnlHype: winner.dayPnlHype, tradeCount: winner.tradeCount }} lite />
+                <View className="h-full w-full" index={2}>
+                  <CardCam />
+                  <Gem echo={{ holder: winner.holder, alive: true, dayPnlHype: winner.dayPnlHype, tradeCount: winner.tradeCount }} lite framed={false} />
                 </View>
               </span>
               <span>

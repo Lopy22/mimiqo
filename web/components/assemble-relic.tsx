@@ -1,12 +1,28 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect } from "react";
 import { useReducedMotion } from "framer-motion";
-import { BufferAttribute, BufferGeometry, Group, Mesh, MeshPhysicalMaterial, TorusKnotGeometry, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshPhysicalMaterial, PMREMGenerator, PointsMaterial, TorusKnotGeometry, Vector3, type Texture } from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.js";
+
+let sharedEnv: Texture | null = null;
+
+function LocalEnv() {
+  const { gl, scene } = useThree();
+  useEffect(() => {
+    if (!sharedEnv) {
+      const pmrem = new PMREMGenerator(gl);
+      sharedEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+    }
+    scene.environment = sharedEnv;
+  }, [gl, scene]);
+  return null;
+}
 
 const COUNT = 5000;
 
@@ -24,7 +40,34 @@ function Assembly({ onDone }: { onDone: () => void }) {
   const progress = useRef(reduce ? 1 : 0);
   const reported = useRef(false);
   const spin = useRef<Group>(null);
-  const glass = useRef<MeshPhysicalMaterial>(null);
+  const glass = useMemo(() => new MeshPhysicalMaterial({
+    color: "#d7fff6",
+    transmission: 1,
+    thickness: 1.5,
+    roughness: 0.04,
+    metalness: 0,
+    ior: 2.4,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08,
+    iridescence: 1,
+    iridescenceIOR: 1.4,
+    attenuationColor: "#3ee0c3",
+    attenuationDistance: 0.45,
+    envMapIntensity: 1.6,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  }), []);
+  const mote = useMemo(() => new PointsMaterial({
+    color: "#b8fff2",
+    size: 0.012,
+    sizeAttenuation: true,
+    transparent: true,
+    opacity: 0.95,
+    toneMapped: false,
+    depthWrite: false,
+  }), []);
+  const shell = useRef<Mesh>(null);
   const knot = useMemo(() => new TorusKnotGeometry(0.62, 0.2, 140, 16), []);
   const sampled = useMemo(() => {
     const sampler = new MeshSurfaceSampler(new Mesh(knot)).build();
@@ -51,7 +94,7 @@ function Assembly({ onDone }: { onDone: () => void }) {
   }, [sampled.start]);
 
   useFrame((_, delta) => {
-    const rate = reduce ? 1 : delta * 0.34;
+    const rate = reduce ? 1 : Math.min(delta, 0.05) * 0.55;
     progress.current = Math.min(1, progress.current + rate);
     const t = progress.current * progress.current * (3 - 2 * progress.current);
     const array = points.attributes.position.array as Float32Array;
@@ -60,7 +103,11 @@ function Assembly({ onDone }: { onDone: () => void }) {
     }
     points.attributes.position.needsUpdate = true;
     if (spin.current) spin.current.rotation.y += reduce ? 0 : delta * 0.35;
-    if (glass.current) glass.current.opacity = Math.max(0, (t - 0.62) / 0.38);
+    const reveal = Math.min(1, Math.max(0, (t - 0.55) / 0.35));
+    mote.opacity = 1 - reveal;
+    glass.opacity = reveal;
+    glass.depthWrite = reveal > 0.72;
+    if (shell.current) shell.current.scale.setScalar(reveal > 0.04 ? 1 : 0.001);
     if (t > 0.97 && !reported.current) {
       reported.current = true;
       onDone();
@@ -69,24 +116,8 @@ function Assembly({ onDone }: { onDone: () => void }) {
 
   return (
     <group ref={spin}>
-      <points geometry={points}>
-        <pointsMaterial color="#b8fff2" size={0.022} sizeAttenuation transparent opacity={0.95} toneMapped={false} depthWrite={false} />
-      </points>
-      <mesh geometry={knot}>
-        <meshPhysicalMaterial
-          ref={glass}
-          color="#3ee0c3"
-          transmission={1}
-          thickness={1.2}
-          roughness={0.05}
-          ior={2.2}
-          iridescence={1}
-          iridescenceIOR={1.3}
-          transparent
-          opacity={0}
-          depthWrite={false}
-        />
-      </mesh>
+      <points geometry={points} material={mote} />
+      <mesh ref={shell} geometry={knot} material={glass} scale={0.001} />
       <mesh rotation={[1.05, 0.3, 0.15]}>
         <torusGeometry args={[1.15, 0.02, 10, 64]} />
         <meshBasicMaterial color="#f0b429" transparent opacity={0.85} toneMapped={false} />
@@ -100,9 +131,11 @@ export function AssembleRelic({ onDone }: { onDone: () => void }) {
   return (
     <View className="h-full w-full">
       <Cam />
+      <LocalEnv />
       <color attach="background" args={["#07141c"]} />
-      <ambientLight intensity={0.8} />
-      <pointLight position={[2, 2, 2]} intensity={18} />
+      <ambientLight intensity={0.7} />
+      <pointLight position={[2, 2, 2]} intensity={18} color="#ffffff" />
+      <pointLight position={[-2, -1, 1]} intensity={10} color="#f0b429" />
       <Assembly
         onDone={() => {
           if (!ready) {

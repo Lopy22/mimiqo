@@ -184,8 +184,8 @@ export function HowStory() {
 
   return (
     <section id="how" ref={section} className="relative h-[460vh]" aria-label="How a signal becomes an Echo">
-      <div className="sticky top-20 grid h-[calc(100svh-6.5rem)] gap-4 lg:grid-cols-[1fr_300px]">
-        <div className="panel relative overflow-hidden">
+      <div className="sticky top-16 flex h-[calc(100svh-5rem)] flex-col gap-3 lg:top-20 lg:grid lg:h-[calc(100svh-6.5rem)] lg:grid-cols-[1fr_300px]">
+        <div className="panel relative h-[46svh] overflow-hidden lg:h-auto lg:min-h-0 lg:flex-1">
           <View className="absolute inset-0">
             <color attach="background" args={["#07141c"]} />
             <StoryScene progress={progress} />
@@ -194,9 +194,9 @@ export function HowStory() {
             Step {step + 1} of 5 · {Math.round(shown * 100)}%
           </p>
         </div>
-        <ol className="flex flex-col justify-center gap-2">
+        <ol className="flex gap-2 overflow-x-auto lg:flex-col lg:justify-center lg:overflow-visible">
           {STEPS.map((item, index) => (
-            <li key={item.title} className={`rounded-xl border px-4 py-3 ${index === step ? "border-[#3ee0c3] bg-[#102824]" : "border-[rgba(62,224,195,0.12)] opacity-45"}`}>
+            <li key={item.title} className={`min-w-[210px] rounded-xl border px-4 py-3 lg:min-w-0 ${index === step ? "border-[#3ee0c3] bg-[#102824]" : "border-[rgba(62,224,195,0.12)] opacity-45"}`}>
               <p className="font-mono text-[10px] tracking-[0.16em] text-[#f0b429] uppercase">0{index + 1}</p>
               <h2 className="mt-1 text-lg font-medium tracking-tight">{item.title}</h2>
               <p className={`text-sm leading-5 text-[#b7cdc6] ${index === step ? "block" : "hidden sm:block"}`}>{item.body}</p>

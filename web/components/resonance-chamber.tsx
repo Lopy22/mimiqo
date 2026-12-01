@@ -8,7 +8,6 @@ import { useLayoutEffect } from "react";
 import {
   BufferAttribute,
   BufferGeometry,
-  Color,
   DoubleSide,
   Euler,
   Group,
@@ -17,13 +16,13 @@ import {
   Vector3,
 } from "three";
 import { useLive } from "@/components/live-provider";
-import { kindLabel, type Entry } from "@/lib/present";
+import type { Entry } from "@/lib/present";
 
 const RINGS = [
-  { id: "inner", r: 1.05, y: 0.12, tilt: [0.72, 0.15, 0.22] as [number, number, number], speed: 0.38, color: "#3ee0c3", count: 3 },
-  { id: "mid", r: 1.58, y: -0.08, tilt: [-0.55, 0.35, -0.18] as [number, number, number], speed: -0.26, color: "#b8fff2", count: 3 },
-  { id: "outer", r: 2.12, y: 0.2, tilt: [1.02, -0.2, 0.28] as [number, number, number], speed: 0.18, color: "#f0b429", count: 3 },
-  { id: "far", r: 2.62, y: -0.02, tilt: [-0.32, 0.62, 0.48] as [number, number, number], speed: -0.12, color: "#7aa2ff", count: 3 },
+  { id: "inner", r: 0.92, y: 0.08, tilt: [0.48, 0.08, 0.12] as [number, number, number], speed: 0.38, color: "#3ee0c3", count: 3 },
+  { id: "mid", r: 1.32, y: -0.04, tilt: [-0.38, 0.16, -0.1] as [number, number, number], speed: -0.26, color: "#b8fff2", count: 3 },
+  { id: "outer", r: 1.7, y: 0.12, tilt: [0.62, -0.08, 0.14] as [number, number, number], speed: 0.18, color: "#f0b429", count: 3 },
+  { id: "far", r: 2.05, y: -0.02, tilt: [-0.22, 0.12, 0.16] as [number, number, number], speed: -0.12, color: "#7aa2ff", count: 3 },
 ];
 
 const PALETTE = ["#3ee0c3", "#f0b429", "#ff5ad1", "#7aa2ff", "#ff7a45", "#e7ff6a", "#c9a6ff", "#5ce1ff"];
@@ -75,7 +74,12 @@ function relicPosition(ringIndex: number, slot: number, elapsed: number, target:
 function ChamberCam() {
   const camera = useThree((state) => state.camera);
   useLayoutEffect(() => {
-    camera.position.set(4.4, 3.15, 6.5);
+    const perspective = camera as { fov?: number; updateProjectionMatrix?: () => void; position: { set: (x: number, y: number, z: number) => void }; lookAt: (x: number, y: number, z: number) => void };
+    if (perspective.fov) {
+      perspective.fov = 38;
+      perspective.updateProjectionMatrix?.();
+    }
+    camera.position.set(2.4, 3.5, 7.8);
     camera.lookAt(0, 0.05, 0);
   }, [camera]);
   return null;
@@ -180,11 +184,11 @@ void main(){
   float r = length(p);
   if (r > 1.0) discard;
   float ang = atan(p.y, p.x);
-  float inWedge = smoothstep(-1.45, -0.15, ang) * (1.0 - smoothstep(0.02, 0.22, ang));
-  float head = 1.0 - smoothstep(0.0, 0.55, abs(ang));
-  float radial = smoothstep(1.0, 0.15, r) * smoothstep(0.02, 0.12, r);
-  float alpha = inWedge * radial * (0.1 + head * 0.62);
-  vec3 col = mix(vec3(0.05, 0.28, 0.25), vec3(0.78, 1.0, 0.94), head);
+  float inWedge = smoothstep(-2.15, -0.08, ang) * (1.0 - smoothstep(0.0, 0.32, ang));
+  float head = 1.0 - smoothstep(0.0, 0.4, abs(ang));
+  float radial = smoothstep(1.0, 0.08, r) * smoothstep(0.02, 0.1, r);
+  float alpha = inWedge * radial * (0.38 + head * 0.95);
+  vec3 col = mix(vec3(0.04, 0.42, 0.36), vec3(0.9, 1.0, 0.96), head);
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -195,10 +199,18 @@ function Sweep({ reduce }: { reduce: boolean | null }) {
     if (ref.current) ref.current.rotation.y = reduce ? 0.6 : clock.elapsedTime * 0.62;
   });
   return (
-    <group ref={ref} rotation={[0.42, 0, 0.12]}>
+    <group ref={ref} rotation={[0.18, 0, 0.04]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[2.85, 72]} />
+        <circleGeometry args={[2.05, 80]} />
         <shaderMaterial transparent depthWrite={false} side={DoubleSide} vertexShader={SWEEP_VERT} fragmentShader={SWEEP_FRAG} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, -0.15]} position={[0, 0.03, 0]}>
+        <circleGeometry args={[2.05, 48, 0, 0.85]} />
+        <meshBasicMaterial color="#d8fff6" transparent opacity={0.28} depthWrite={false} side={DoubleSide} toneMapped={false} />
+      </mesh>
+      <mesh position={[1.15, 0.05, 0]} rotation={[0, 0, 0.15]}>
+        <planeGeometry args={[0.06, 2.05]} />
+        <meshBasicMaterial color="#ffffff" transparent opacity={0.75} depthWrite={false} side={DoubleSide} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -280,6 +292,16 @@ function codeOf(kind: Entry["kind"]): string {
   return "HOLD";
 }
 
+function brief(entry: Entry): string {
+  if (entry.kind === "copy_buy") return `Bought ${entry.tokenSymbol}`;
+  if (entry.kind === "copy_sell") return `Sold ${entry.tokenSymbol}`;
+  if (entry.kind === "skip") return `Skipped ${entry.tokenSymbol}`;
+  if (entry.kind === "death") return "Core cracked";
+  if (entry.kind === "spawn") return "Echo minted";
+  if (entry.kind === "claim") return "Fees claimed";
+  return "Holding";
+}
+
 export function ResonanceChamber() {
   const { events, pulse, sample, hypeCopied, fees, living } = useLive();
   const log = events.slice(0, 7);
@@ -302,14 +324,14 @@ export function ResonanceChamber() {
                   {fresh ? <span className="ml-2 text-[#f0b429]">NOW</span> : null}
                 </p>
                 <p className="text-sm text-[#e7f6f2]">{entry.name}</p>
-                <p className="line-clamp-2 text-[11px] leading-4 text-[#8aa39c]">{kindLabel(entry.kind)}. {entry.reason}</p>
+                <p className="text-[12px] leading-4 text-[#d7fff6]">{brief(entry)}</p>
               </li>
             );
           })}
         </ol>
       </aside>
       <div className="panel overflow-hidden">
-        <View className="block h-[68svh] min-h-[520px] w-full">
+        <View className="block h-[58svh] min-h-[420px] w-full lg:h-[68svh] lg:min-h-[520px]">
           <ChamberCam />
           <color attach="background" args={["#07141c"]} />
           <fog attach="fog" args={["#07141c", 8, 18]} />

@@ -5,7 +5,23 @@ import { useReducedMotion } from "framer-motion";
 import { View } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect } from "react";
-import { Group, Mesh } from "three";
+import { Group, Mesh, PMREMGenerator, type Texture } from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+
+let sharedEnv: Texture | null = null;
+
+function LocalEnv() {
+  const { gl, scene } = useThree();
+  useEffect(() => {
+    if (!sharedEnv) {
+      const pmrem = new PMREMGenerator(gl);
+      sharedEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+    }
+    scene.environment = sharedEnv;
+  }, [gl, scene]);
+  return null;
+}
 
 function useCount(target: number) {
   const reduce = useReducedMotion();
@@ -44,39 +60,42 @@ function LiquidCore({ level }: { level: number }) {
     const fill = Math.max(0.18, Math.min(0.92, level));
     if (body.current) {
       const next = body.current.scale.y + (fill - body.current.scale.y) * Math.min(1, delta * 2.2);
-      body.current.scale.set(0.62, next * 0.95, 0.62);
-      body.current.position.y = -0.72 + next * 0.72;
+      body.current.scale.set(0.5, next * 0.62, 0.5);
+      body.current.position.y = -0.7 + next * 0.32;
     }
     if (skin.current) {
-      const y = -0.72 + Math.max(0.18, Math.min(0.92, level)) * 0.72 + 0.46;
+      const y = -0.55 + Math.max(0.18, Math.min(0.92, level)) * 0.42 + 0.34;
       skin.current.position.y += (y - skin.current.position.y) * Math.min(1, delta * 2.2);
     }
   });
   return (
     <>
       <Cam />
+      <LocalEnv />
       <ambientLight intensity={0.7} />
       <pointLight position={[1.2, 1.6, 2]} intensity={16} color="#ffffff" />
       <pointLight position={[-1, -0.4, 1]} intensity={8} color="#3ee0c3" />
       <mesh ref={body}>
-        <sphereGeometry args={[1, 40, 32]} />
-        <meshStandardMaterial color="#0e6e62" emissive="#3ee0c3" emissiveIntensity={0.7} roughness={0.15} metalness={0.05} />
+        <sphereGeometry args={[0.72, 40, 32]} />
+        <meshStandardMaterial color="#14786c" emissive="#3ee0c3" emissiveIntensity={0.35} roughness={0.08} metalness={0.02} />
       </mesh>
       <mesh ref={skin} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.1, 0]}>
-        <circleGeometry args={[0.6, 32]} />
-        <meshBasicMaterial color="#d7fff6" transparent opacity={0.85} toneMapped={false} />
+        <circleGeometry args={[0.48, 32]} />
+        <meshBasicMaterial color="#d7fff6" transparent opacity={0.9} toneMapped={false} />
       </mesh>
       <mesh>
-        <sphereGeometry args={[0.84, 48, 48]} />
+        <sphereGeometry args={[1.02, 64, 64]} />
         <meshPhysicalMaterial
           color="#e7fff8"
           transmission={1}
-          thickness={0.7}
-          roughness={0.04}
-          ior={1.45}
-          transparent
-          opacity={1}
+          thickness={2.4}
+          roughness={0.02}
+          ior={1.5}
           clearcoat={1}
+          clearcoatRoughness={0.04}
+          attenuationColor="#3ee0c3"
+          attenuationDistance={0.9}
+          envMapIntensity={1.4}
         />
       </mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]}>
@@ -156,29 +175,48 @@ function FeeVessel({ amount }: { amount: number }) {
       const settled = index / group.children.length < pile && phase > 0.82;
       const angle = index * 2.399;
       const radius = settled ? 0.08 + (index % 5) * 0.06 : 0.05 + (index % 4) * 0.04;
-      child.position.set(
-        Math.cos(angle) * radius,
-        settled ? -0.55 + (index % 6) * 0.06 : 1.05 - phase * 1.7,
-        Math.sin(angle) * radius,
+        child.position.set(
+        Math.cos(angle) * radius * 0.7,
+        settled ? -0.28 + (index % 5) * 0.045 : 1.15 - phase * 1.45,
+        Math.sin(angle) * radius * 0.7,
       );
     });
   });
   return (
     <>
       <Cam />
+      <LocalEnv />
       <ambientLight intensity={0.65} />
       <pointLight position={[0, 1.2, 2]} intensity={12} color="#ffffff" />
-      <mesh position={[0, -0.22, 0]}>
-        <cylinderGeometry args={[0.58, 0.4, 0.9, 24, 1, true]} />
-        <meshBasicMaterial color="#d7fff6" transparent opacity={0.18} side={2} depthWrite={false} />
+      <mesh position={[0, -0.78, 0]}>
+        <cylinderGeometry args={[0.46, 0.5, 0.06, 32]} />
+        <meshStandardMaterial color="#9aa6b2" metalness={0.92} roughness={0.28} />
       </mesh>
-      <mesh position={[0, 0.22, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.58, 0.02, 8, 40]} />
-        <meshBasicMaterial color="#f0b429" toneMapped={false} />
+      <mesh position={[0, -0.52, 0]}>
+        <cylinderGeometry args={[0.055, 0.08, 0.46, 16]} />
+        <meshStandardMaterial color="#c5d0d8" metalness={0.88} roughness={0.22} />
       </mesh>
-      <mesh position={[0, -0.66, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[0.4, 24]} />
-        <meshStandardMaterial color="#c5d0d8" metalness={0.85} roughness={0.28} />
+      <mesh position={[0, -0.08, 0]}>
+        <sphereGeometry args={[0.52, 36, 24, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.58]} />
+        <meshPhysicalMaterial
+          color="#f7fbff"
+          transmission={1}
+          thickness={1.6}
+          roughness={0.04}
+          ior={1.45}
+          clearcoat={1}
+          side={2}
+          attenuationColor="#f0b429"
+          attenuationDistance={1.2}
+        />
+      </mesh>
+      <mesh position={[0, 0.18, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.5, 0.028, 10, 48]} />
+        <meshStandardMaterial color="#d7fff6" metalness={0.7} roughness={0.2} emissive="#f0b429" emissiveIntensity={0.35} />
+      </mesh>
+      <mesh position={[0, -0.22, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.34, 24]} />
+        <meshStandardMaterial color="#6a4a12" metalness={0.4} roughness={0.35} emissive="#f0b429" emissiveIntensity={0.25} />
       </mesh>
       <group ref={motes}>
         {Array.from({ length: 28 }, (_, index) => (
