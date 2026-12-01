@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import { MeshReflectorMaterial, View } from "@react-three/drei";
+import { View } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { AdditiveBlending, CanvasTexture, Color, DoubleSide, Group, type PerspectiveCamera } from "three";
 import { Gem } from "@/components/relic-scene";
@@ -31,14 +31,14 @@ function Cam() {
   const size = useThree((state) => state.size);
   useFrame(() => {
     const perspective = camera as PerspectiveCamera;
-    perspective.fov = 30;
-    const vertical = (30 * Math.PI) / 180;
+    perspective.fov = 32;
+    const vertical = (32 * Math.PI) / 180;
     const aspect = size.width / Math.max(1, size.height);
     const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * aspect);
-    const halfWidth = 3.7;
-    const dist = halfWidth / Math.sin((0.78 * horizontal) / 2);
-    perspective.position.set(0, 1.45, Math.max(10.6, dist));
-    perspective.lookAt(0, 0.62, 0);
+    const halfWidth = 3.55;
+    const dist = halfWidth / Math.tan(horizontal / 2);
+    perspective.position.set(0, 2.15, dist);
+    perspective.lookAt(0, 1.12, 0);
     perspective.updateProjectionMatrix();
   }, 50);
   return null;
@@ -138,6 +138,33 @@ function RankMark({ rank, y }: { rank: number; y: number }) {
   );
 }
 
+function ShaftDust({ height, color }: { height: number; color: string }) {
+  const reduce = useReducedMotion();
+  const group = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    const node = group.current;
+    if (!node) return;
+    const time = reduce ? 0.6 : clock.elapsedTime;
+    node.children.forEach((child, index) => {
+      const t = (time * 0.22 + index / node.children.length) % 1;
+      const ang = index * 1.8 + t * 5;
+      const spread = 0.03 + t * 0.26;
+      child.position.set(Math.cos(ang) * spread, height + 0.4 + t * 1.2, Math.sin(ang) * spread);
+      child.scale.setScalar(0.35 + Math.sin(t * Math.PI) * 0.8);
+    });
+  });
+  return (
+    <group ref={group}>
+      {Array.from({ length: 16 }, (_, index) => (
+        <mesh key={index}>
+          <sphereGeometry args={[0.018, 6, 6]} />
+          <meshBasicMaterial color={index % 2 ? "#fff8e4" : color} transparent opacity={0.6} toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 function Pedestal({ winner }: { winner: Winner }) {
   const height = HEIGHT[winner.rank] ?? 0.7;
   const x = X[winner.rank] ?? 0;
@@ -165,6 +192,7 @@ function Pedestal({ winner }: { winner: Winner }) {
         />
       </mesh>
       <spotLight position={[0, height + 2.6, 0.4]} angle={0.38} penumbra={0.95} intensity={3.2} color="#fff6d2" distance={7} decay={2} />
+      <ShaftDust height={height} color={coneColor(winner.rank)} />
       <group position={[0, height + 0.62, 0]} scale={0.5}>
         <Gem echo={{ holder: winner.holder, alive: true, dayPnlHype: winner.dayPnlHype, tradeCount: winner.tradeCount }} framed={false} />
       </group>
@@ -177,36 +205,16 @@ function Stage({ winners }: { winners: Winner[] }) {
     <>
       <Cam />
       <color attach="background" args={["#07141c"]} />
-      <fog attach="fog" args={["#07141c", 9, 20]} />
+      <fog attach="fog" args={["#07141c", 8, 16]} />
       <ambientLight intensity={0.4} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]}>
-        <circleGeometry args={[7.2, 64]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
+        <circleGeometry args={[8, 72]} />
         <shaderMaterial
           transparent
           depthWrite={false}
           vertexShader="varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
-          fragmentShader="varying vec2 vUv; void main(){ float d = distance(vUv, vec2(0.5)) * 2.0; float a = smoothstep(1.0, 0.28, d); gl_FragColor = vec4(0.015, 0.03, 0.04, a * 0.95); }"
+          fragmentShader="varying vec2 vUv; void main(){ float d = distance(vUv, vec2(0.5)) * 2.0; float fade = smoothstep(0.95, 0.12, d); float gloss = pow(max(0.0, 1.0 - d * 1.15), 2.2); vec3 col = vec3(0.012,0.016,0.02) + vec3(0.04,0.07,0.065) * gloss; gl_FragColor = vec4(col, fade * 0.9); }"
         />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
-        <circleGeometry args={[3.6, 64]} />
-        <MeshReflectorMaterial
-          blur={[240, 90]}
-          resolution={512}
-          mixBlur={1}
-          mixStrength={0.42}
-          roughness={0.62}
-          mirror={0.22}
-          depthScale={0.6}
-          minDepthThreshold={0.4}
-          maxDepthThreshold={1.4}
-          color="#070b10"
-          metalness={0.35}
-        />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
-        <ringGeometry args={[3.15, 3.22, 80]} />
-        <meshBasicMaterial color="#3ee0c3" transparent opacity={0.55} toneMapped={false} />
       </mesh>
       {winners.map((winner) => (
         <Pedestal key={winner.holder} winner={winner} />
