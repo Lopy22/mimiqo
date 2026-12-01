@@ -94,6 +94,7 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
   const wave = useRef<Mesh>(null);
   const relic = useRef<Group>(null);
   const relicMat = useRef<MeshPhysicalMaterial>(null);
+  const relicRing = useRef<Mesh>(null);
   const beam = useRef<Mesh>(null);
   const fill = useRef<Mesh>(null);
   const meniscus = useRef<Mesh>(null);
@@ -108,6 +109,7 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
   const motes = useRef<Group>(null);
   const treasuryFill = useRef<Mesh>(null);
   const crown = useRef<Group>(null);
+  const winner = useRef<Group>(null);
   const spot = useRef<Mesh>(null);
   const sparks = useRef<Group>(null);
   const halo = useRef<Mesh>(null);
@@ -117,34 +119,38 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
     const leave = smooth(p / 0.2);
     const back = smooth((p - 0.2) / 0.2);
     const copy = smooth((p - 0.4) / 0.2);
-    const death = smooth((p - 0.6) / 0.2);
+    const beat4 = clamp01((p - 0.6) / 0.2);
     const fees = smooth((p - 0.8) / 0.2);
+    const crossed = beat4 > 0.45;
+    const crackAmt = p < 0.8 ? smooth((beat4 - 0.45) / 0.04) * (1 - smooth((beat4 - 0.54) / 0.035)) : 0;
+    const burstAmt = smooth((beat4 - 0.56) / 0.1);
+    const flareAmt = p < 0.8 ? Math.sin(clamp01((beat4 - 0.66) / 0.16) * Math.PI) : 0;
     const perspective = camera as PerspectiveCamera;
     perspective.fov = 32;
     const vertical = (32 * Math.PI) / 180;
     const aspect = size.width / Math.max(1, size.height);
     const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * aspect);
-    const dist = 2.05 / Math.tan(horizontal / 2);
-    const dolly = reduce ? 0 : Math.sin(p * Math.PI) * 0.12;
-    perspective.position.set(p * 0.06, 1.05 + dolly, Math.max(6.4, dist));
-    perspective.lookAt(0, 0.02, 0);
+    const dist = 1.62 / Math.tan(horizontal / 2);
+    const dolly = reduce ? 0 : Math.sin(p * Math.PI) * 0.08;
+    perspective.position.set(0, 0.55 + dolly, dist);
+    perspective.lookAt(0, 0.18, 0);
     perspective.updateProjectionMatrix();
 
     if (holder.current) {
       const beat = !reduce && leave > 0.02 && leave < 0.9 ? 1 + Math.sin(leave * Math.PI) * 0.08 : 1;
-      holder.current.scale.setScalar(death > 0.25 ? 0.82 : beat);
+      holder.current.scale.setScalar(crossed ? 0.86 : beat);
     }
     if (holderGlass.current) {
-      holderGlass.current.attenuationColor.set(death > 0.12 ? "#ff5a45" : "#f0b429");
-      holderGlass.current.emissive.set(death > 0.12 ? "#ff2a1a" : "#f0b429");
-      holderGlass.current.emissiveIntensity = death > 0.12 ? 0.85 : 0.22 + leave * 0.4;
+      holderGlass.current.attenuationColor.set(crossed ? "#ff5a45" : "#f0b429");
+      holderGlass.current.emissive.set(crossed ? "#ff2a1a" : "#f0b429");
+      holderGlass.current.emissiveIntensity = crossed ? 0.85 : 0.22 + leave * 0.4;
     }
     if (holderCore.current) {
       const mat = holderCore.current.material as unknown as { color: Color; emissive: Color; emissiveIntensity: number };
-      mat.color.set(death > 0.12 ? "#ff4d3a" : "#fff1c2");
-      mat.emissive.set(death > 0.12 ? "#ff2a1a" : "#f0b429");
-      mat.emissiveIntensity = death > 0.12 ? 3.2 : 2.2 + Math.sin(leave * Math.PI) * 1.4;
-      holderCore.current.scale.setScalar(death > 0.2 ? 0.7 : 1);
+      mat.color.set(crossed ? "#ff4d3a" : "#fff1c2");
+      mat.emissive.set(crossed ? "#ff2a1a" : "#f0b429");
+      mat.emissiveIntensity = crossed ? 2.2 : 2.2 + Math.sin(leave * Math.PI) * 1.4;
+      holderCore.current.scale.setScalar(crossed ? 0.75 : 1);
     }
     if (trail.current) {
       trail.current.visible = leave > 0.04 && back < 0.18;
@@ -166,32 +172,33 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
       (wave.current.material as { opacity: number }).opacity = 0.18 + back * 0.35;
     }
     if (cracks.current) {
-      const show = death > 0.06 && death < 0.62 && fees < 0.15;
+      const show = crackAmt > 0.04;
       cracks.current.visible = show;
-      cracks.current.scale.setScalar(0.35 + death * 1.15);
+      cracks.current.scale.setScalar(1.05 + crackAmt * 0.2);
       cracks.current.children.forEach((child, index) => {
         const mat = (child as Mesh).material as { opacity: number };
-        mat.opacity = show ? 0.35 + Math.abs(Math.sin(death * 18 + index)) * 0.65 : 0;
+        mat.opacity = show ? 0.35 + Math.abs(Math.sin(beat4 * 24 + index)) * 0.65 : 0;
       });
     }
     if (relic.current && relicMat.current) {
-      const fade = fees < 0.2 ? smooth((death - 0.12) / 0.75) : 0;
-      relic.current.visible = fade < 0.97;
-      relic.current.scale.setScalar(1 - fade * 0.18);
+      const fade = Math.max(burstAmt, fees > 0.02 ? 1 : 0);
+      relic.current.visible = fade < 0.22;
+      relic.current.scale.setScalar(1 - fade * 0.08);
       relicMat.current.transparent = true;
-      relicMat.current.opacity = 1 - fade;
+      relicMat.current.opacity = fade < 0.22 ? 1 : 0;
+      if (relicRing.current) relicRing.current.visible = fade < 0.08;
       relicMat.current.emissiveIntensity = Math.min(0.45, 0.08 + back * 0.28 + (fees > 0.45 ? 0.12 : 0));
       relicMat.current.attenuationColor.set(back > 0.4 ? "#7dffe8" : "#3ee0c3");
       if (!reduce) relic.current.rotation.y += delta * 0.28;
     }
     if (beam.current) {
       const span = 0.12 + copy * 0.88;
-      beam.current.visible = copy > 0.05 && death < 0.18;
+      beam.current.visible = copy > 0.05 && p < 0.62;
       beam.current.scale.set(span, 1, 1);
       beam.current.position.set(0.28 + span * 0.62, 0.32, 0);
     }
     if (fill.current && meniscus.current) {
-      const level = Math.max(0.12, copy * (death > 0.45 ? 0.55 : 1), fees > 0.15 ? 0.8 : 0);
+      const level = Math.max(0.12, copy * (crossed ? 0.7 : 1), fees > 0.15 ? 0.85 : 0);
       const height = 0.08 + level * 0.9;
       fill.current.scale.set(1, height, 1);
       fill.current.position.y = -0.42 + height * 0.42;
@@ -211,61 +218,59 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
       });
     }
     if (shards.current) {
-      shards.current.visible = death > 0.22 && fees < 0.75;
+      shards.current.visible = burstAmt > 0.04;
       const count = shards.current.children.length;
+      const park = smooth(fees / 0.35);
       shards.current.children.forEach((child, index) => {
         const y = 1 - ((index + 0.5) / count) * 2;
         const ring = Math.sqrt(Math.max(0, 1 - y * y));
         const theta = Math.PI * (3 - Math.sqrt(5)) * index;
-        const reach = 0.12 + (index % 5) * 0.045;
-        const dist = reach * (0.15 + Math.max(0, death - 0.18) * 1.55);
-        child.position.set(Math.cos(theta) * ring * dist, y * dist * 0.9, Math.sin(theta) * ring * dist);
-        child.scale.setScalar(0.55 + (index % 4) * 0.22);
-        if (!reduce) {
-          child.rotation.x += delta * (0.6 + (index % 4) * 0.3);
-          child.rotation.y += delta * (0.8 + (index % 3) * 0.35);
+        const reach = 0.22 + (index % 5) * 0.07;
+        const fly = reach * burstAmt;
+        const burstPos = new Vector3(Math.cos(theta) * ring * fly, y * fly * 0.85, Math.sin(theta) * ring * fly);
+        const nest = ((index % 6) - 2.5) * 0.045;
+        const parked = new Vector3(-1.22 + nest, -0.46 + (index % 3) * 0.035, 0.42 + (index % 4) * 0.03);
+        child.position.copy(burstPos.lerp(parked, park));
+        child.scale.setScalar((0.7 + (index % 4) * 0.25) * (1 - park * 0.55));
+        if (!reduce && park < 0.9) {
+          child.rotation.x += delta * (0.5 + (index % 4) * 0.25);
+          child.rotation.y += delta * (0.7 + (index % 3) * 0.3);
         }
         const glass = child.children[0] as Mesh;
-        const mat = glass.material as MeshPhysicalMaterial;
-        mat.opacity = fees > 0.05 ? Math.max(0, 1 - fees) : 1;
+        (glass.material as MeshPhysicalMaterial).opacity = 1;
       });
     }
     if (sparks.current) {
-      sparks.current.visible = death > 0.3 && fees < 0.4;
+      sparks.current.visible = burstAmt > 0.2 && fees < 0.15;
       sparks.current.children.forEach((child, index) => {
-        const theta = index * 2.4 + death * 3;
-        const dist = 0.15 + death * (0.35 + (index % 4) * 0.08);
-        child.position.set(Math.cos(theta) * dist, Math.sin(index) * dist * 0.6, Math.sin(theta) * dist * 0.7);
+        const theta = index * 2.4;
+        const dist = 0.12 + burstAmt * (0.28 + (index % 3) * 0.08);
+        child.position.set(Math.cos(theta) * dist, Math.sin(index * 1.7) * dist * 0.7, Math.sin(theta) * dist);
       });
     }
     if (core.current && halo.current) {
-      const alive = death > 0.18 && fees < 0.22;
-      const pop = alive ? Math.sin(clamp01((death - 0.18) / 0.45) * Math.PI) : 0;
-      core.current.visible = alive;
-      halo.current.visible = alive;
-      core.current.scale.setScalar(0.85 + pop * 0.45);
-      halo.current.scale.setScalar(1 + pop * 1.4);
-      const mat = core.current.material as unknown as { emissiveIntensity: number };
-      mat.emissiveIntensity = 1.1 + pop * 1.4;
-      (halo.current.material as { opacity: number }).opacity = 0.18 + pop * 0.28;
+      const show = flareAmt > 0.02 && fees < 0.05;
+      core.current.visible = show;
+      halo.current.visible = show;
+      core.current.scale.setScalar(1 + flareAmt * 0.35);
+      halo.current.scale.setScalar(1 + flareAmt * 0.15);
+      (core.current.material as unknown as { emissiveIntensity: number }).emissiveIntensity = 0.45 + flareAmt * 0.35;
+      (halo.current.material as { opacity: number }).opacity = 0.05 + flareAmt * 0.12;
     }
-    if (treasury.current) treasury.current.visible = fees > 0.12;
-    if (flash.current) {
-      const burst = death > 0.4 && death < 0.62 && fees < 0.12;
-      flash.current.visible = burst;
-      const pop = burst ? Math.sin(clamp01((death - 0.4) / 0.22) * Math.PI) : 0;
-      flash.current.scale.setScalar(0.2 + pop * 0.7);
-      (flash.current.material as { opacity: number }).opacity = pop * 0.55;
-    }
+    if (treasury.current) treasury.current.visible = fees > 0.08;
+    if (winner.current) winner.current.visible = fees > 0.05;
     if (motes.current) {
-      motes.current.visible = fees > 0.04;
+      motes.current.visible = fees > 0.05;
       motes.current.children.forEach((child, index) => {
         const count = motes.current!.children.length;
-        const t = reduce ? index / count : (fees * 0.75 + index / count) % 1;
-        const x = 1.05 + (0.28 - 1.05) * t;
-        const y = 0.28 + (-0.48 - 0.28) * t + Math.sin(t * Math.PI) * 0.22;
-        child.position.set(x, y, 0.15 + Math.sin(index) * 0.08);
-        child.scale.setScalar(0.55 + Math.sin(t * Math.PI) * 0.6);
+        const u = ((reduce ? 0.35 : performance.now() / 3200) + index / count) % 1;
+        const leg = u < 0.55;
+        const t = leg ? u / 0.55 : (u - 0.55) / 0.45;
+        const from = leg ? [0.72, 0.34, 0.02] : [-0.32, -0.12, 0.62];
+        const to = leg ? [-0.32, -0.16, 0.62] : [0.02, 0.36, 0.02];
+        const lift = Math.sin(t * Math.PI) * (leg ? 0.08 : 0.16);
+        const spread = ((index % 5) - 2) * 0.03;
+        child.position.set(from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + lift, from[2] + (to[2] - from[2]) * t + spread);
       });
     }
     if (treasuryFill.current) {
@@ -297,30 +302,13 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
   return (
     <>
       <LocalEnv />
-      <fog attach="fog" args={["#07141c", 4.2, 9.5]} />
+      <fog attach="fog" args={["#07141c", 3.4, 8]} />
       <ambientLight intensity={0.55} />
       <pointLight position={[0.2, 2.4, 2.2]} intensity={28} color="#ffffff" distance={12} />
       <pointLight position={[-1.3, 0.4, 1.1]} intensity={14} color="#f0b429" distance={5} />
       <pointLight position={[1.3, 0.5, 1]} intensity={12} color="#3ee0c3" distance={5} />
       <pointLight position={[0, 0.3, 1.4]} intensity={8} color="#fff6c8" distance={4} />
-      <mesh position={[0.1, 0.55, -3.6]}>
-        <planeGeometry args={[14, 7]} />
-        <shaderMaterial
-          depthWrite={false}
-          vertexShader={SHAFT_VERT}
-          fragmentShader="varying vec2 vUv; void main(){ vec2 p = vUv * 2.0 - 1.0; float v = smoothstep(1.2, 0.05, length(p)); float h = smoothstep(0.05, 0.55, vUv.y) * smoothstep(1.0, 0.62, vUv.y); vec3 col = mix(vec3(0.008,0.012,0.016), vec3(0.02,0.045,0.05), h); col += vec3(0.015,0.04,0.038) * v * 0.4; gl_FragColor = vec4(col, 1.0); }"
-        />
-      </mesh>
-      <mesh position={[0.1, 0.35, -2.15]}>
-        <planeGeometry args={[9, 4.6]} />
-        <shaderMaterial
-          transparent
-          depthWrite={false}
-          vertexShader={SHAFT_VERT}
-          fragmentShader="varying vec2 vUv; void main(){ vec2 p = vUv * 2.0 - 1.0; float d = length(p); float a = smoothstep(1.15, 0.2, d) * 0.55; vec3 col = mix(vec3(0.01,0.02,0.025), vec3(0.04,0.11,0.1), smoothstep(0.15, 0.7, vUv.y)); gl_FragColor = vec4(col, a); }"
-        />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.55, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.62, 0]}>
         <circleGeometry args={[6.5, 80]} />
         <shaderMaterial
           transparent
@@ -329,9 +317,18 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
           fragmentShader="varying vec2 vUv; void main(){ float d = distance(vUv, vec2(0.5)) * 2.0; float fade = smoothstep(1.02, 0.0, d); float gloss = pow(max(0.0, 1.0 - d * 0.8), 1.5); vec3 col = vec3(0.04, 0.05, 0.055) + vec3(0.09, 0.13, 0.11) * gloss; gl_FragColor = vec4(col, fade); }"
         />
       </mesh>
-      <group ref={holder} position={[-1.05, 0.28, 0]}>
+      <mesh position={[0, 0.15, -6]} frustumCulled={false}>
+        <planeGeometry args={[28, 16]} />
+        <shaderMaterial
+          fog={false}
+          depthWrite={false}
+          vertexShader={SHAFT_VERT}
+          fragmentShader="varying vec2 vUv; void main(){ vec3 top = vec3(0.02, 0.05, 0.065); vec3 mid = vec3(0.055, 0.095, 0.1); vec3 bot = vec3(0.015, 0.035, 0.045); float y = vUv.y; vec3 col = mix(bot, mid, smoothstep(0.05, 0.62, y)); col = mix(col, top, smoothstep(0.48, 1.0, y)); gl_FragColor = vec4(col, 1.0); }"
+        />
+      </mesh>
+      <group ref={holder} position={[-0.92, 0.28, 0]}>
         <mesh>
-          <sphereGeometry args={[0.36, 48, 48]} />
+          <sphereGeometry args={[0.4, 48, 48]} />
           <meshPhysicalMaterial ref={holderGlass} {...GLASS} attenuationColor="#f0b429" attenuationDistance={0.35} emissive="#f0b429" emissiveIntensity={0.25} />
         </mesh>
         <mesh ref={holderCore}>
@@ -340,7 +337,7 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
         </mesh>
         <pointLight intensity={6} distance={1.6} color="#fff1c2" />
       </group>
-      <mesh ref={ring} position={[-1.05, 0.28, 0]} rotation={[Math.PI / 2, 0, 0]} visible={false}>
+      <mesh ref={ring} position={[-0.92, 0.28, 0]} rotation={[Math.PI / 2, 0, 0]} visible={false}>
         <torusGeometry args={[0.42, 0.02, 8, 40]} />
         <meshBasicMaterial color="#fff6c8" transparent opacity={0.6} toneMapped={false} blending={AdditiveBlending} depthWrite={false} />
       </mesh>
@@ -358,29 +355,29 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
       </mesh>
       <group ref={relic} position={[0, 0.32, 0]}>
         <mesh>
-          <torusKnotGeometry args={[0.42, 0.14, 120, 16]} />
+          <torusKnotGeometry args={[0.46, 0.15, 120, 16]} />
           <meshPhysicalMaterial ref={relicMat} {...GLASS} transparent attenuationColor="#3ee0c3" attenuationDistance={0.45} emissive="#3ee0c3" emissiveIntensity={0.2} />
         </mesh>
-        <mesh rotation={[1.15, 0.25, 0.1]}>
-          <torusGeometry args={[0.72, 0.018, 10, 64]} />
+        <mesh ref={relicRing} rotation={[1.15, 0.25, 0.1]}>
+          <torusGeometry args={[0.58, 0.014, 10, 64]} />
           <meshStandardMaterial color="#f0b429" emissive="#f0b429" emissiveIntensity={1.8} metalness={0.6} roughness={0.2} />
         </mesh>
       </group>
       <group ref={cracks} position={[0, 0.32, 0]} visible={false}>
         {Array.from({ length: 7 }, (_, index) => (
-          <mesh key={index} rotation={[0.15, index * 0.85, index * 0.55]}>
-            <boxGeometry args={[0.01, 0.78, 0.006]} />
-            <meshBasicMaterial color={index % 2 ? "#ffd0c8" : "#ffffff"} transparent opacity={0.8} toneMapped={false} blending={AdditiveBlending} depthWrite={false} />
+          <mesh key={index} rotation={[index % 2 ? 0.15 : 1.2, index * 0.55, index * 0.9]}>
+            <boxGeometry args={[0.03, 0.78, 0.016]} />
+            <meshBasicMaterial color={index % 2 ? "#ff7a45" : "#ffe1d4"} transparent opacity={0.95} toneMapped={false} />
           </mesh>
         ))}
       </group>
       <mesh ref={halo} position={[0, 0.32, 0]} visible={false}>
-        <sphereGeometry args={[0.46, 24, 24]} />
-        <meshBasicMaterial color="#ff8a3a" transparent opacity={0.4} toneMapped={false} blending={AdditiveBlending} depthWrite={false} />
+        <sphereGeometry args={[0.22, 24, 24]} />
+        <meshBasicMaterial color="#ff5a18" transparent opacity={0.16} toneMapped={false} blending={AdditiveBlending} depthWrite={false} />
       </mesh>
       <mesh ref={core} position={[0, 0.32, 0]} visible={false}>
-        <sphereGeometry args={[0.2, 32, 32]} />
-        <meshStandardMaterial color="#ff5a18" emissive="#ff4a10" emissiveIntensity={1.8} roughness={0.4} />
+        <sphereGeometry args={[0.16, 32, 32]} />
+        <meshBasicMaterial color="#ff3d0a" toneMapped={false} />
       </mesh>
       <group ref={sparks} position={[0, 0.32, 0]} visible={false}>
         {Array.from({ length: 14 }, (_, index) => (
@@ -428,7 +425,7 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
         <boxGeometry args={[1.15, 0.035, 0.035]} />
         <meshBasicMaterial color="#fff6c8" transparent opacity={0.9} toneMapped={false} blending={AdditiveBlending} depthWrite={false} />
       </mesh>
-      <group position={[1.12, 0.12, 0]}>
+      <group position={[0.98, 0.12, 0]}>
         <mesh>
           <cylinderGeometry args={[0.28, 0.24, 0.92, 32, 1, true]} />
           <meshPhysicalMaterial {...GLASS} transparent opacity={0.45} side={DoubleSide} depthWrite={false} attenuationColor="#d7fff6" attenuationDistance={0.8} thickness={0.4} />
@@ -465,7 +462,13 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
           <meshStandardMaterial color="#9aa6b2" metalness={0.9} roughness={0.28} />
         </mesh>
       </group>
-      <group ref={treasury} position={[1.15, -0.5, 0.4]} visible={false}>
+      <group ref={winner} position={[0.02, 0.46, 0]} visible={false}>
+        <mesh rotation={[0.55, 0.4, 0.2]}>
+          <octahedronGeometry args={[0.4, 0]} />
+          <meshPhysicalMaterial {...GLASS} roughness={0.28} clearcoat={0.25} envMapIntensity={0.4} attenuationColor="#e7a23a" attenuationDistance={0.32} emissive="#c9842a" emissiveIntensity={0.15} />
+        </mesh>
+      </group>
+      <group ref={treasury} position={[-0.32, -0.38, 0.72]} visible={false}>
         <mesh rotation={[0, 0, 0]}>
           <sphereGeometry args={[0.34, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
           <meshPhysicalMaterial {...GLASS} side={DoubleSide} attenuationColor="#f0b429" attenuationDistance={0.4} thickness={0.5} />
@@ -483,20 +486,15 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
           </mesh>
         ))}
       </group>
-      <group ref={crown} position={[0, 1.05, 0]} visible={false}>
+      <group ref={crown} position={[0.02, 1.02, 0]} visible={false}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.42, 0.045, 12, 32]} />
-          <meshStandardMaterial color="#f0b429" emissive="#f0b429" emissiveIntensity={1.6} metalness={0.7} roughness={0.2} />
+          <torusGeometry args={[0.46, 0.008, 8, 64]} />
+          <meshBasicMaterial color="#f0b429" transparent opacity={0.8} toneMapped={false} />
         </mesh>
-        {Array.from({ length: 5 }, (_, index) => {
-          const angle = (index / 5) * Math.PI * 2 - Math.PI / 2;
-          return (
-            <mesh key={index} position={[Math.cos(angle) * 0.36, 0.08, Math.sin(angle) * 0.36]}>
-              <coneGeometry args={[0.06, 0.16, 4]} />
-              <meshStandardMaterial color="#fff1c9" emissive="#f0b429" emissiveIntensity={1.2} metalness={0.5} roughness={0.25} />
-            </mesh>
-          );
-        })}
+        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.52, 48]} />
+          <meshBasicMaterial color="#ffe7a3" transparent opacity={0.14} toneMapped={false} blending={AdditiveBlending} depthWrite={false} side={DoubleSide} />
+        </mesh>
       </group>
       <mesh ref={spot} visible={false} position={[0, 1.42, 0]}>
         <cylinderGeometry args={[0.03, 0.38, 1.2, 24, 1, true]} />
@@ -519,7 +517,8 @@ export function HowStory() {
   const section = useRef<HTMLElement>(null);
   const progress = useRef(0);
   const [step, setStep] = useState(0);
-  const [held, setHeld] = useState(48);
+  const [held, setHeld] = useState("Held $50");
+  const [line, setLine] = useState(STEPS[0].body);
   const [chrome, setChrome] = useState(112);
 
   useEffect(() => {
@@ -543,10 +542,26 @@ export function HowStory() {
       const total = node.offsetHeight - window.innerHeight;
       const next = total <= 0 ? 0 : clamp01(-node.getBoundingClientRect().top / total);
       progress.current = reduce ? Math.round(next * 4) / 4 : next;
-      const nextStep = Math.min(4, Math.floor(Math.min(0.999, progress.current) * 5));
+      const value = progress.current;
+      const nextStep = Math.min(4, Math.floor(Math.min(0.999, value) * 5));
       setStep((current) => (current === nextStep ? current : nextStep));
-      const dollars = progress.current < 0.6 ? 48 : Math.max(6, Math.round(48 - ((progress.current - 0.6) / 0.2) * 42));
-      setHeld((current) => (current === dollars ? current : dollars));
+      let nextHeld = "Held $50";
+      let nextLine = STEPS[Math.min(2, nextStep)].body;
+      if (value >= 0.8) {
+        nextHeld = "Payout 1.80 HYPE";
+        nextLine = "Motes fill the treasury. A shaft crowns a living relic.";
+      } else if (value >= 0.6) {
+        const t = (value - 0.6) / 0.2;
+        if (t < 0.45) {
+          nextHeld = `Held $${Math.max(10, Math.round(50 - (t / 0.45) * 40))}`;
+          nextLine = "The balance is falling toward $10.";
+        } else {
+          nextHeld = "Held $9";
+          nextLine = "Under $10. The core cracks.";
+        }
+      }
+      setHeld((current) => (current === nextHeld ? current : nextHeld));
+      setLine((current) => (current === nextLine ? current : nextLine));
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -574,8 +589,8 @@ export function HowStory() {
           </div>
           <div className="flex items-end gap-4 border-t border-[rgba(62,224,195,0.16)] px-4 py-3">
             <p className="font-mono text-5xl leading-none text-[#3ee0c3] sm:text-6xl">{active.kicker}</p>
-            <p className="max-w-md pb-1 text-sm leading-5 text-[#e7f6f2] sm:text-base">{active.body}</p>
-            <p className={`ml-auto pb-1 font-mono text-xl tracking-tight sm:text-2xl ${held < 10 ? "text-[#ff8d7a]" : "text-[#f0b429]"}`}>Held ${held}</p>
+            <p className="max-w-md pb-1 text-sm leading-5 text-[#e7f6f2] sm:text-base">{line}</p>
+            <p className={`ml-auto pb-1 font-mono text-xl tracking-tight sm:text-2xl ${held.startsWith("Held $9") ? "text-[#ff8d7a]" : "text-[#f0b429]"}`}>{held}</p>
           </div>
         </div>
         <ol className="flex gap-2 overflow-x-auto lg:flex-col lg:justify-center lg:overflow-visible">
@@ -583,7 +598,7 @@ export function HowStory() {
             <li key={item.title} className={`min-w-[210px] rounded-xl border px-4 py-3 lg:min-w-0 ${index === step ? "border-[#3ee0c3] bg-[#102824]" : "border-[rgba(62,224,195,0.12)] opacity-45"}`}>
               <p className="font-mono text-[11px] tracking-[0.2em] text-[#f0b429]">{item.kicker}</p>
               <h2 className={`mt-1 font-medium tracking-tight ${index === step ? "text-xl text-[#e7f6f2] sm:text-2xl" : "text-lg"}`}>{item.title}</h2>
-              <p className={`mt-1 text-sm leading-5 text-[#b7cdc6] ${index === step ? "block" : "hidden lg:block"}`}>{item.body}</p>
+              <p className={`mt-1 text-sm leading-5 text-[#b7cdc6] ${index === step ? "block" : "hidden lg:block"}`}>{index === step ? line : item.body}</p>
             </li>
           ))}
         </ol>
