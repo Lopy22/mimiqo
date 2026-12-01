@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import { EchoMark } from "@/components/echo-mark";
+import { EchoPortrait } from "@/components/echo-portrait";
 import type { Winner } from "@/lib/present";
 
 const place = ["", "1st", "2nd", "3rd"];
@@ -65,7 +65,7 @@ export function Podium({ winners }: { winners: Winner[] }) {
             <Link href={`/echo/${winner.holder}`} className={`podium-card rank-${winner.rank}`}>
               <span className={`rank-medal rank-medal-${winner.rank}`}>{place[winner.rank]}</span>
               <div className="mx-auto mt-3 aspect-square w-36 overflow-hidden rounded-xl border border-white/10 sm:w-40">
-                <EchoMark address={winner.holder} />
+                <EchoPortrait echo={{ holder: winner.holder, alive: true, dayPnlHype: winner.dayPnlHype }} />
               </div>
               <h3 className="font-heading mt-3 text-4xl leading-none">{winner.name}</h3>
               <p className="mt-2 text-lg text-[#d6ff4a]">{winner.dayPnlHype}</p>

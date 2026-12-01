@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import { EchoCard } from "@/components/echo-card";
 import { EchoSearch } from "@/components/echo-search";
-import { getBook } from "@/lib/book";
+import { LiveRoster } from "@/components/live-roster";
 
 export const metadata: Metadata = { title: "My Echo" };
 
 export default function MePage() {
-  const book = getBook();
   return (
     <div className="space-y-8">
       <section className="space-y-3">
@@ -32,11 +30,7 @@ export default function MePage() {
       </section>
       <section className="space-y-4">
         <h2 className="font-heading text-4xl leading-none">Echoes in this book</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {book.echoes.map((echo) => (
-            <EchoCard key={echo.holder} echo={echo} />
-          ))}
-        </div>
+        <LiveRoster />
       </section>
     </div>
   );

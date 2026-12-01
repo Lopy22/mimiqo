@@ -67,9 +67,9 @@ contract DeployTestnet is Script {
         venue.addLiquidity{value: seed}(address(stable), stableTokens);
 
         // A few meme coins the engine can watch. Creator is the deployer, not a future holder.
-        _seedMeme(venue, "Kelp", "KELP", deployer, seed);
-        _seedMeme(venue, "Drift", "DRIFT", deployer, seed);
-        _seedMeme(venue, "Glass", "GLASS", deployer, seed);
+        address kelp = _seedMeme(venue, "Kelp", "KELP", deployer, seed);
+        address drift = _seedMeme(venue, "Drift", "DRIFT", deployer, seed);
+        address glass = _seedMeme(venue, "Glass", "GLASS", deployer, seed);
 
         vm.stopBroadcast();
 
@@ -86,15 +86,18 @@ contract DeployTestnet is Script {
         console2.log("ROUTER", address(router));
         console2.log("HOOK", address(hook));
         console2.log("ADAPTER", address(adapter));
+        console2.log("MEME_KELP", kelp);
+        console2.log("MEME_DRIFT", drift);
+        console2.log("MEME_GLASS", glass);
     }
 
     function _seedMeme(MockVenue venue, string memory name, string memory symbol, address creator, uint256 seed)
         internal
+        returns (address token)
     {
-        address token = venue.launch(name, symbol, creator, 100, 100);
+        token = venue.launch(name, symbol, creator, 100, 100);
         venue.mintMeme(token, creator, 1_000_000 ether);
         MockERC20(token).approve(address(venue), type(uint256).max);
         venue.addLiquidity{value: seed}(token, 1_000_000 ether);
-        console2.log("MEME", symbol, token);
     }
 }

@@ -38,6 +38,27 @@ forge test --root contracts
 cd engine && npm install && npm test
 ```
 
+## Run the engine
+
+From this folder, after `deployments/99801.json` exists:
+
+```bash
+cd engine && npm install && cd ..
+# .env holds DEPLOYER_PRIVATE_KEY and a different OPERATOR_PRIVATE_KEY. Do not commit .env.
+ENGINE_EXECUTE=0 npm run start --prefix engine
+```
+
+`ENGINE_EXECUTE=0` only watches. Set `ENGINE_EXECUTE=1` when the operator key is funded and `scripts/set-operator.mjs` has been run with `BROADCAST=1`. The process listens on `ENGINE_PORT` (default 8787). The site uses that feed when it can, and otherwise stays on the labeled sample day.
+
+To deepen the practice pools later, from this folder:
+
+```bash
+node scripts/deepen-pools.mjs
+BROADCAST=1 node scripts/deepen-pools.mjs
+```
+
+The first command only prints the plan. The copy floor stays 1 HYPE.
+
 ## Deploy to Elysium testnet
 
 The deploy script stops **before sending any transaction** unless both of these are true:

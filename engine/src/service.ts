@@ -1,0 +1,365 @@
+import {
+  createPublicClient,
+  createWalletClient,
+  decodeEventLog,
+  encodeFunctionData,
+  http,
+  parseAbiItem,
+  type Address as ViemAddress,
+  type PublicClient,
+  type WalletClient,
+} from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { assertTestnet, DEFAULTS, TESTNET_CHAIN_ID } from "./config.js";
+import type { Addresses } from "./addresses.js";
+import { applyStep, type Address, type EngineState, type PlannedAction } from "./loop.js";
+import { tradesInRange } from "./observations.js";
+import { saveState } from "./store.js";
+
+const spawnedEvent = parseAbiItem("event Spawned(address indexed holder, uint256 indexed tokenId, address indexed wallet, uint256 valueUsd)");
+const killedEvent = parseAbiItem("event Killed(address indexed holder, address indexed wallet, uint256 hypeSwept, string reason)");
+const feesEvent = parseAbiItem("event FeesDeposited(uint256 total, uint256 toEchoes, uint256 toTreasury, uint256 liveCount)");
+const swapEvent = parseAbiItem("event Swap(address indexed sender, address indexed token, bool isBuy, uint256 amountIn, uint256 amountOut, uint256 feeBps)");
+const transferEvent = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
+
+const bayAbi = [
+  { type: "function", name: "spawn", stateMutability: "nonpayable", inputs: [{ name: "holder", type: "address" }], outputs: [{ type: "address" }] },
+  { type: "function", name: "kill", stateMutability: "nonpayable", inputs: [{ name: "holder", type: "address" }, { name: "reason", type: "string" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "holderValueUsd", stateMutability: "view", inputs: [{ name: "holder", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "everSpawned", stateMutability: "view", inputs: [{ name: "holder", type: "address" }], outputs: [{ type: "bool" }] },
+  { type: "function", name: "setOperator", stateMutability: "nonpayable", inputs: [{ name: "nextOperator", type: "address" }], outputs: [] },
+] as const;
+
+const walletAbi = [
+  { type: "function", name: "execute", stateMutability: "nonpayable", inputs: [{ name: "target", type: "address" }, { name: "value", type: "uint256" }, { name: "data", type: "bytes" }], outputs: [{ type: "bytes" }] },
+  { type: "function", name: "approveToken", stateMutability: "nonpayable", inputs: [{ name: "token", type: "address" }, { name: "spender", type: "address" }, { name: "amount", type: "uint256" }], outputs: [] },
+] as const;
+
+const routerAbi = [
+  { type: "function", name: "buy", stateMutability: "payable", inputs: [{ name: "token", type: "address" }, { name: "amountIn", type: "uint256" }, { name: "minOut", type: "uint256" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "sell", stateMutability: "nonpayable", inputs: [{ name: "token", type: "address" }, { name: "amountIn", type: "uint256" }, { name: "minOut", type: "uint256" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "quoteBuy", stateMutability: "view", inputs: [{ name: "token", type: "address" }, { name: "amountIn", type: "uint256" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "quoteSell", stateMutability: "view", inputs: [{ name: "token", type: "address" }, { name: "amountIn", type: "uint256" }], outputs: [{ type: "uint256" }] },
+] as const;
+
+const venueAbi = [
+  { type: "function", name: "creatorOf", stateMutability: "view", inputs: [{ name: "token", type: "address" }], outputs: [{ type: "address" }] },
+  { type: "function", name: "createdAt", stateMutability: "view", inputs: [{ name: "token", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "liquidityHype", stateMutability: "view", inputs: [{ name: "token", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "buyFeeBps", stateMutability: "view", inputs: [{ name: "token", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "normalFeeBps", stateMutability: "view", inputs: [{ name: "token", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "pools", stateMutability: "view", inputs: [{ name: "token", type: "address" }], outputs: [
+    { name: "creator", type: "address" },
+    { name: "createdAt", type: "uint256" },
+    { name: "normalFeeBps", type: "uint256" },
+    { name: "buyFeeBps", type: "uint256" },
+    { name: "hypeReserve", type: "uint256" },
+    { name: "tokenReserve", type: "uint256" },
+    { name: "exists", type: "bool" },
+  ] },
+  { type: "function", name: "mintMeme", stateMutability: "nonpayable", inputs: [{ name: "token", type: "address" }, { name: "to", type: "address" }, { name: "amount", type: "uint256" }], outputs: [] },
+  { type: "function", name: "addLiquidity", stateMutability: "payable", inputs: [{ name: "token", type: "address" }, { name: "tokenAmount", type: "uint256" }], outputs: [] },
+] as const;
+
+const distAbi = [
+  { type: "function", name: "claim", stateMutability: "nonpayable", inputs: [{ name: "holder", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "payWinners", stateMutability: "nonpayable", inputs: [{ name: "holders", type: "address[]" }], outputs: [] },
+] as const;
+
+const erc20Abi = [
+  { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "symbol", stateMutability: "view", inputs: [], outputs: [{ type: "string" }] },
+  { type: "function", name: "approve", stateMutability: "nonpayable", inputs: [{ name: "spender", type: "address" }, { name: "amount", type: "uint256" }], outputs: [{ type: "bool" }] },
+] as const;
+
+export function walletFromEnv(): WalletClient | null {
+  const key = process.env.OPERATOR_PRIVATE_KEY;
+  if (!key) return null;
+  const account = privateKeyToAccount(normalizeKey(key));
+  return createWalletClient({ account, transport: http(process.env.ELYSIM_RPC_URL ?? DEFAULTS.rpcUrl) });
+}
+
+export function normalizeKey(key: string): `0x${string}` {
+  const trimmed = key.trim();
+  return (trimmed.startsWith("0x") ? trimmed : `0x${trimmed}`) as `0x${string}`;
+}
+
+export async function runTick(input: {
+  client: PublicClient;
+  wallet: WalletClient | null;
+  execute: boolean;
+  addresses: Addresses;
+  state: EngineState;
+  file: string;
+  span?: bigint;
+}): Promise<{ state: EngineState; actions: PlannedAction[]; sent: number }> {
+  const chainId = await input.client.getChainId();
+  assertTestnet(chainId);
+  const head = await input.client.getBlockNumber();
+  const span = input.span ?? 200n;
+  let cursor = BigInt(input.state.cursor || "0");
+  if (cursor === 0n) cursor = input.addresses.startBlock ?? head;
+  if (cursor > head) return { state: input.state, actions: [], sent: 0 };
+  const to = cursor + span > head ? head : cursor + span;
+  const from = cursor + 1n > to ? to : cursor + 1n;
+
+  const logs = await input.client.getLogs({
+    address: [input.addresses.bay, input.addresses.venue, input.addresses.distributor, input.addresses.echoToken],
+    fromBlock: from,
+    toBlock: to,
+  });
+
+  const spawned: { holder: Address; wallet: Address; at: number }[] = [];
+  const killed: Address[] = [];
+  let feesDeposited = 0n;
+  const swaps: { token: string; tx: string }[] = [];
+  const transfers: { token: string; from: string; to: string; amount: bigint; tx: string }[] = [];
+
+  for (const log of logs) {
+    const decoded = decodeAny(log);
+    if (!decoded) continue;
+    if (decoded.eventName === "Spawned") {
+      spawned.push({
+        holder: String(decoded.args.holder).toLowerCase() as Address,
+        wallet: String(decoded.args.wallet).toLowerCase() as Address,
+        at: Number((await input.client.getBlock({ blockNumber: log.blockNumber })).timestamp),
+      });
+    } else if (decoded.eventName === "Killed") {
+      killed.push(String(decoded.args.holder).toLowerCase() as Address);
+    } else if (decoded.eventName === "FeesDeposited") {
+      feesDeposited += BigInt(decoded.args.total);
+    } else if (decoded.eventName === "Swap") {
+      swaps.push({ token: String(decoded.args.token).toLowerCase(), tx: log.transactionHash ?? "" });
+    } else if (decoded.eventName === "Transfer") {
+      transfers.push({
+        token: log.address.toLowerCase(),
+        from: String(decoded.args.from).toLowerCase(),
+        to: String(decoded.args.to).toLowerCase(),
+        amount: BigInt(decoded.args.value),
+        tx: log.transactionHash ?? "",
+      });
+    }
+  }
+
+  const swapTokens = [...new Set(swaps.map((swap) => swap.token))];
+  for (const token of swapTokens) {
+    if (token === input.addresses.echoToken) continue;
+    const tokenLogs = await input.client.getLogs({ address: token as ViemAddress, event: transferEvent, fromBlock: from, toBlock: to });
+    for (const log of tokenLogs) {
+      transfers.push({
+        token,
+        from: log.args.from!.toLowerCase(),
+        to: log.args.to!.toLowerCase(),
+        amount: log.args.value!,
+        tx: log.transactionHash ?? "",
+      });
+    }
+  }
+
+  const holders = new Set<string>(input.state.echoes.map((echo) => echo.holder));
+  for (const transfer of transfers) {
+    if (transfer.token === input.addresses.echoToken) {
+      holders.add(transfer.from);
+      holders.add(transfer.to);
+    }
+  }
+
+  const trades = tradesInRange({
+    transfers,
+    swaps,
+    holders: [...holders],
+    router: input.addresses.router,
+    venue: input.addresses.venue,
+    balanceOf: (holder, token) => {
+      const echo = input.state.echoes.find((item) => item.holder === holder.toLowerCase());
+      if (token.toLowerCase() === input.addresses.echoToken) return echo?.echoBalance ?? 0n;
+      return BigInt(echo?.positions[token.toLowerCase()] ?? "0");
+    },
+  }).map((trade) => ({ ...trade, at: Math.floor(Date.now() / 1000) }));
+
+  const markets: Record<string, { token: Address; symbol: string; creator: Address; createdAt: number; liquidityHype: bigint; buyFeeBps: number; normalFeeBps: number }> = {};
+  for (const token of new Set([...swapTokens, input.addresses.echoToken])) {
+    try {
+      const [creator, createdAt, liquidity, buyFee, normalFee, symbol] = await Promise.all([
+        input.client.readContract({ address: input.addresses.venue, abi: venueAbi, functionName: "creatorOf", args: [token as ViemAddress] }),
+        input.client.readContract({ address: input.addresses.venue, abi: venueAbi, functionName: "createdAt", args: [token as ViemAddress] }),
+        input.client.readContract({ address: input.addresses.venue, abi: venueAbi, functionName: "liquidityHype", args: [token as ViemAddress] }),
+        input.client.readContract({ address: input.addresses.venue, abi: venueAbi, functionName: "buyFeeBps", args: [token as ViemAddress] }),
+        input.client.readContract({ address: input.addresses.venue, abi: venueAbi, functionName: "normalFeeBps", args: [token as ViemAddress] }),
+        input.client.readContract({ address: token as ViemAddress, abi: erc20Abi, functionName: "symbol" }).catch(() => "TOKEN"),
+      ]);
+      markets[token] = {
+        token: token as Address,
+        symbol: String(symbol),
+        creator: String(creator).toLowerCase() as Address,
+        createdAt: Number(createdAt),
+        liquidityHype: liquidity,
+        buyFeeBps: Number(buyFee),
+        normalFeeBps: Number(normalFee),
+      };
+    } catch {
+      /* token is not listed */
+    }
+  }
+
+  const echoMoves = [];
+  for (const holder of holders) {
+    if (holder === "0x0000000000000000000000000000000000000000") continue;
+    const balance = await input.client.readContract({
+      address: input.addresses.echoToken,
+      abi: erc20Abi,
+      functionName: "balanceOf",
+      args: [holder as ViemAddress],
+    });
+    const previous = input.state.echoes.find((echo) => echo.holder === holder)?.echoBalance;
+    const moved = transfers.some((transfer) => transfer.token === input.addresses.echoToken && (transfer.from === holder || transfer.to === holder));
+    if (!moved || previous === undefined || previous === balance) continue;
+    const value = await input.client.readContract({
+      address: input.addresses.bay,
+      abi: bayAbi,
+      functionName: "holderValueUsd",
+      args: [holder as ViemAddress],
+    });
+    echoMoves.push({ id: `move-${holder}-${to}`, holder: holder as Address, balanceBefore: previous, balanceAfter: balance, valueUsdAfter: value });
+  }
+
+  const mintChecks = [];
+  const priceChecks = [];
+  for (const holder of holders) {
+    if (holder === "0x0000000000000000000000000000000000000000") continue;
+    const [balance, value, ever] = await Promise.all([
+      input.client.readContract({ address: input.addresses.echoToken, abi: erc20Abi, functionName: "balanceOf", args: [holder as ViemAddress] }),
+      input.client.readContract({ address: input.addresses.bay, abi: bayAbi, functionName: "holderValueUsd", args: [holder as ViemAddress] }),
+      input.client.readContract({ address: input.addresses.bay, abi: bayAbi, functionName: "everSpawned", args: [holder as ViemAddress] }),
+    ]);
+    const echo = input.state.echoes.find((item) => item.holder === holder);
+    if (!echo?.alive) {
+      mintChecks.push({ holder: holder as Address, everSpawned: ever, alive: false, valueUsd: value });
+    } else if (!echoMoves.some((move) => move.holder === holder)) {
+      priceChecks.push({ holder: holder as Address, balance, valueUsd: value });
+    }
+    if (echo) echo.echoBalance = balance;
+  }
+
+  const hypeUsd = input.addresses.oracle
+    ? await input.client.readContract({
+        address: input.addresses.oracle,
+        abi: [{ type: "function", name: "hypePriceUsd", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] }] as const,
+        functionName: "hypePriceUsd",
+      })
+    : DEFAULTS.minBuyUsdWad * 20n;
+
+  for (const echo of input.state.echoes) {
+    if (!echo.alive) continue;
+    echo.hypeBalance = await input.client.getBalance({ address: echo.wallet });
+  }
+
+  const stepped = applyStep(input.state, {
+    now: Math.floor(Date.now() / 1000),
+    block: to,
+    spawned,
+    killed,
+    trades,
+    echoMoves,
+    priceChecks,
+    mintChecks,
+    markets,
+    hypeUsdWad: hypeUsd,
+    quoteBuy: () => 0n,
+    quoteSell: () => 0n,
+    feesDeposited,
+    gasPerAction: BigInt(process.env.GAS_WEI_PER_ACTION ?? "200000000000000"),
+    deferQuotes: true,
+  });
+
+  const kept: PlannedAction[] = [];
+  for (const action of stepped.actions) {
+    if (action.type === "copy_buy") {
+      const quoted = await input.client.readContract({
+        address: input.addresses.router,
+        abi: routerAbi,
+        functionName: "quoteBuy",
+        args: [action.token, action.hypeIn],
+      });
+      if (quoted === 0n) continue;
+      action.minOut = (quoted * 9900n) / 10_000n || 1n;
+    }
+    if (action.type === "copy_sell") {
+      const quoted = await input.client.readContract({
+        address: input.addresses.router,
+        abi: routerAbi,
+        functionName: "quoteSell",
+        args: [action.token, action.tokenIn],
+      });
+      if (quoted === 0n) continue;
+      action.minOut = (quoted * 9900n) / 10_000n || 1n;
+    }
+    kept.push(action);
+  }
+  stepped.actions = kept;
+
+  stepped.state.cursor = to.toString();
+  let sent = 0;
+  if (input.execute && input.wallet) {
+    for (const action of stepped.actions) {
+      try {
+        await sendAction(input.wallet, input.addresses, action);
+        sent += 1;
+      } catch (error) {
+        if (action.type === "spawn") {
+          stepped.state.pendingSpawns = stepped.state.pendingSpawns.filter((holder) => holder !== action.holder);
+        }
+        console.error(`Action ${action.type} failed: ${error instanceof Error ? error.message : "unknown"}`);
+      }
+    }
+  }
+  await saveState(input.file, stepped.state);
+  return { state: stepped.state, actions: stepped.actions, sent };
+}
+
+async function sendAction(wallet: WalletClient, addresses: Addresses, action: PlannedAction) {
+  const account = wallet.account;
+  if (!account) throw new Error("operator account missing");
+  const chainId = await wallet.getChainId?.();
+  if (chainId && chainId !== TESTNET_CHAIN_ID) {
+    throw new Error(`Refusing to send on chain ${chainId}`);
+  }
+  const base = { account, chain: wallet.chain };
+  if (action.type === "spawn") {
+    return wallet.writeContract({ ...base, address: addresses.bay, abi: bayAbi, functionName: "spawn", args: [action.holder] });
+  }
+  if (action.type === "copy_buy") {
+    const data = encodeFunctionData({ abi: routerAbi, functionName: "buy", args: [action.token, action.hypeIn, action.minOut] });
+    return wallet.writeContract({ ...base, address: action.wallet, abi: walletAbi, functionName: "execute", args: [addresses.router, action.hypeIn, data] });
+  }
+  if (action.type === "approve") {
+    return wallet.writeContract({ ...base, address: action.wallet, abi: walletAbi, functionName: "approveToken", args: [action.token, addresses.router, action.amount] });
+  }
+  if (action.type === "copy_sell") {
+    const data = encodeFunctionData({ abi: routerAbi, functionName: "sell", args: [action.token, action.tokenIn, action.minOut] });
+    return wallet.writeContract({ ...base, address: action.wallet, abi: walletAbi, functionName: "execute", args: [addresses.router, 0n, data] });
+  }
+  if (action.type === "claim") {
+    return wallet.writeContract({ ...base, address: addresses.distributor, abi: distAbi, functionName: "claim", args: [action.holder] });
+  }
+  if (action.type === "kill") {
+    return wallet.writeContract({ ...base, address: addresses.bay, abi: bayAbi, functionName: "kill", args: [action.holder, action.reason] });
+  }
+  return wallet.writeContract({ ...base, address: addresses.distributor, abi: distAbi, functionName: "payWinners", args: [action.holders] });
+}
+
+function decodeAny(log: { address: ViemAddress; topics: [] | [signature: `0x${string}`, ...`0x${string}`[]]; data: `0x${string}` }) {
+  const events = [spawnedEvent, killedEvent, feesEvent, swapEvent, transferEvent];
+  for (const item of events) {
+    try {
+      return decodeEventLog({ abi: [item], data: log.data, topics: log.topics });
+    } catch {
+      /* try the next signature */
+    }
+  }
+  return null;
+}
+
+export function publicClient(rpcUrl: string): PublicClient {
+  return createPublicClient({ transport: http(rpcUrl) });
+}

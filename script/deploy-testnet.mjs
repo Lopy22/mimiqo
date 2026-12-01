@@ -72,11 +72,16 @@ I will not deploy to mainnet (chain 99901).`);
 }
 
 const env = { ...process.env, PATH: `${process.env.PATH || ""}:/home/ubuntu/.foundry/bin` };
-const address = spawnSync("cast", ["wallet", "address", "--private-key", key], { env, encoding: "utf8" });
-if (address.status !== 0) {
-  fail("Could not read an address from DEPLOYER_PRIVATE_KEY. Check that Foundry (cast) is installed and the key is a hex private key. The key was not printed.");
+const { createRequire } = await import("node:module");
+const require = createRequire(new URL("../engine/package.json", import.meta.url));
+const { privateKeyToAccount } = require("viem/accounts");
+let deployer;
+try {
+  const normalized = key.startsWith("0x") ? key : `0x${key}`;
+  deployer = privateKeyToAccount(normalized).address;
+} catch {
+  fail("DEPLOYER_PRIVATE_KEY is not a usable hex key. It was not printed.");
 }
-const deployer = address.stdout.trim();
 const balanceCall = spawnSync("cast", ["balance", deployer, "--rpc-url", RPC], { env, encoding: "utf8" });
 if (balanceCall.status !== 0) {
   fail(`Could not read the HYPE balance of ${deployer}. No transaction was sent.`);
@@ -95,17 +100,12 @@ RPC: ${RPC}`);
 
 const forge = spawnSync(
   "forge",
-  [
-    "script",
-    "script/DeployTestnet.s.sol:DeployTestnet",
-    "--root",
-    "contracts",
-    "--rpc-url",
-    RPC,
-    "--broadcast",
-    "--slow",
-  ],
-  { cwd: ROOT, env: { ...env, DEPLOYER_PRIVATE_KEY: key, SEED_HYPE_WEI: SEED.toString(), CHAIN_ID: "99801" }, encoding: "utf8" },
+  ["script", "script/DeployTestnet.s.sol:DeployTestnet", "--rpc-url", RPC, "--broadcast", "--slow"],
+  {
+    cwd: path.join(ROOT, "contracts"),
+    env: { ...env, DEPLOYER_PRIVATE_KEY: key, SEED_HYPE_WEI: SEED.toString(), CHAIN_ID: "99801" },
+    encoding: "utf8",
+  },
 );
 process.stdout.write(forge.stdout || "");
 process.stderr.write(forge.stderr || "");
@@ -117,7 +117,7 @@ const wanted = ["ECHO_TOKEN", "STABLE", "ORACLE", "VENUE", "ECHO_NFT", "WALLET_I
 const deployed = { chainId: TESTNET, deployer };
 for (const line of `${forge.stdout}\n${forge.stderr}`.split("\n")) {
   const match = line.trim().match(/^([A-Z_]+):?\s+(0x[a-fA-F0-9]{40})$/);
-  if (match && (wanted.includes(match[1]) || match[1] === "DEPLOYER")) {
+  if (match && (wanted.includes(match[1]) || match[1].startsWith("MEME_") || match[1] === "DEPLOYER")) {
     deployed[match[1]] = match[2];
   }
 }

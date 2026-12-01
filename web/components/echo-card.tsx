@@ -3,7 +3,7 @@
 import { useRef, type MouseEvent } from "react";
 import Link from "next/link";
 import { useReducedMotion } from "framer-motion";
-import { EchoMark } from "@/components/echo-mark";
+import { EchoPortrait } from "@/components/echo-portrait";
 import { useLive } from "@/components/live-provider";
 import { Meter } from "@/components/meter";
 import { hypeFill, traitsFromAddress } from "@/lib/avatar";
@@ -42,7 +42,7 @@ export function EchoCard({ echo }: { echo: EchoProfile }) {
       style={{ ["--rank" as string]: rank.color }}
     >
       <div className={`echo-breathe relative aspect-[5/4] overflow-hidden border-b border-white/10 ${echo.alive ? "" : "opacity-80"}`}>
-        <EchoMark address={echo.holder} alive={echo.alive} />
+        <EchoPortrait echo={echo} />
         <span className="foil-sheen" aria-hidden />
         <span className={`absolute top-3 left-3 rank-badge`} style={{ color: "#10140c", background: rank.color, boxShadow: `0 0 16px ${rank.color}` }}>
           {rank.name}

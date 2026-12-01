@@ -99,6 +99,7 @@ function holderFor(book: Book, name: string): string {
 export function LiveProvider({ book, children }: { book: Book; children: ReactNode }) {
   const reduce = useReducedMotion();
   const [events, setEvents] = useState<Entry[]>(book.entries);
+  const [linkedBook, setLinkedBook] = useState<Book | null>(null);
   const [pulse, setPulse] = useState<Pulse | null>(null);
   const [hypeCopied, setHypeCopied] = useState(18.4);
   const [fees, setFees] = useState(6.2);
@@ -143,32 +144,35 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
   }, [book.rpcUrl]);
 
   useEffect(() => {
-    if (book.mode === "live") {
-      const pull = async () => {
-        try {
-          const next = (await fetch("/api/state").then((response) => response.json())) as Book;
-          const fresh = next.entries.filter((entry) => !seen.current.has(entry.id));
-          if (fresh.length === 0) return;
-          fresh.forEach((entry) => seen.current.add(entry.id));
-          setEvents((current) => [...fresh, ...current].slice(0, 60));
-          const latest = fresh[0];
-          setPulse({
-            id: latest.id,
-            kind: latest.kind,
-            holder: latest.holder,
-            name: latest.name,
-            tokenSymbol: latest.tokenSymbol,
-            reason: latest.reason,
-          });
-        } catch {
-          /* keep the last book */
-        }
-      };
-      const timer = window.setInterval(pull, 2000);
-      return () => window.clearInterval(timer);
-    }
-
+    let cancelled = false;
     let timer = 0;
+    let retry = 0;
+    let source: EventSource | null = null;
+
+    const apply = (next: Book & { stats?: { hypeCopied?: number; fees?: number; block?: number | null; latencyMs?: number | null } }) => {
+      window.clearTimeout(timer);
+      setLinkedBook({ ...book, ...next, mode: "live" });
+      setEvents(next.entries ?? []);
+      if (typeof next.stats?.hypeCopied === "number") setHypeCopied(next.stats.hypeCopied);
+      if (typeof next.stats?.fees === "number") setFees(next.stats.fees);
+      if (typeof next.stats?.block === "number") {
+        setBlock(next.stats.block);
+        setBlockLive(true);
+      }
+      if (typeof next.stats?.latencyMs === "number") setLatencyMs(next.stats.latencyMs);
+      const latest = next.entries?.[0];
+      if (latest) {
+        setPulse({
+          id: latest.id,
+          kind: latest.kind,
+          holder: latest.holder,
+          name: latest.name,
+          tokenSymbol: latest.tokenSymbol,
+          reason: latest.reason,
+        });
+      }
+    };
+
     const push = () => {
       const template = EXTRA[script.current % EXTRA.length];
       script.current += 1;
@@ -197,14 +201,51 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
       const wait = reduce ? 4500 : 1100 + Math.round(Math.random() * 1700);
       timer = window.setTimeout(push, wait);
     };
-    timer = window.setTimeout(push, reduce ? 2000 : 900);
-    return () => window.clearTimeout(timer);
+    const connect = async () => {
+      try {
+        const response = await fetch("/api/engine/state", { cache: "no-store" });
+        if (!response.ok) throw new Error("down");
+        const payload = (await response.json()) as Book & {
+          connected?: boolean;
+          stats?: { hypeCopied?: number; fees?: number; block?: number | null; latencyMs?: number | null };
+        };
+        if (payload.connected === false) throw new Error("down");
+        if (cancelled) return;
+        apply(payload);
+        source?.close();
+        source = new EventSource("/api/engine/events");
+        source.onmessage = (message) => {
+          if (!cancelled) apply(JSON.parse(message.data) as Book);
+        };
+        source.onerror = () => {
+          source?.close();
+          if (cancelled) return;
+          setLinkedBook(null);
+          timer = window.setTimeout(push, 900);
+          retry = window.setTimeout(() => void connect(), 10000);
+        };
+      } catch {
+        if (cancelled) return;
+        setLinkedBook(null);
+        timer = window.setTimeout(push, reduce ? 2000 : 900);
+        retry = window.setTimeout(() => void connect(), 10000);
+      }
+    };
+
+    void connect();
+    return () => {
+      cancelled = true;
+      source?.close();
+      window.clearTimeout(timer);
+      window.clearTimeout(retry);
+    };
   }, [book, reduce]);
 
-  const living = book.echoes.filter((echo) => echo.alive).length;
+  const shown = linkedBook ?? book;
+  const living = shown.echoes.filter((echo) => echo.alive).length;
   const value = useMemo<LiveValue>(
     () => ({
-      book,
+      book: shown,
       events,
       pulse,
       hypeCopied,
@@ -213,9 +254,9 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
       block,
       blockLive,
       latencyMs,
-      sample: book.mode !== "live",
+      sample: linkedBook === null,
     }),
-    [book, events, pulse, hypeCopied, living, fees, block, blockLive, latencyMs],
+    [shown, events, pulse, hypeCopied, living, fees, block, blockLive, latencyMs, linkedBook],
   );
 
   return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;

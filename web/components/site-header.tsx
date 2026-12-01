@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAtmosphere } from "@/components/atmosphere";
 
 const links = [
   { href: "/", label: "Feed" },
@@ -12,9 +13,10 @@ const links = [
 
 export function SiteHeader() {
   const path = usePathname();
+  const { night, sound, setMode, setSound } = useAtmosphere();
   return (
-    <header className="sticky top-0 z-30 border-b border-white/10 bg-[#05070bcc] backdrop-blur-xl">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+    <header className="pointer-events-none sticky top-3 z-40 px-3">
+      <div className="glass pointer-events-auto mx-auto flex max-w-6xl flex-col gap-2 rounded-3xl px-3 py-2 sm:flex-row sm:items-center sm:rounded-full sm:px-4">
         <Link href="/" className="flex items-center gap-3">
           <span className="relative grid size-9 place-items-center sm:size-11" aria-hidden>
             <span className="absolute size-9 rounded-full border border-[#d6ff4a]/50 sm:size-11" />
@@ -27,21 +29,27 @@ export function SiteHeader() {
             <span className="hidden text-[11px] tracking-[0.22em] text-muted-foreground uppercase sm:inline">$ECHO launcher</span>
           </span>
         </Link>
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:flex-none">
+        <div className="flex items-center gap-2">
           <p className="hidden rounded-full border border-[#3de0ff]/30 bg-[#3de0ff]/10 px-3 py-1 text-[11px] tracking-[0.16em] text-[#b8f6ff] uppercase sm:block">
             Testnet 99801
           </p>
-          <nav aria-label="Main" className="flex max-w-[62vw] items-center gap-1 overflow-x-auto sm:max-w-none">
-            {links.map((link) => {
-              const active = link.href === "/" ? path === "/" : path.startsWith(link.href);
-              return (
-                <Link key={link.href} href={link.href} aria-current={active ? "page" : undefined} className={active ? "nav-pill nav-pill-on" : "nav-pill"}>
-                  {link.label}
-                </Link>
-              );
-            })}
-          </nav>
+          <button type="button" className="nav-pill" onClick={() => setMode(night ? "day" : "night")} aria-pressed={night}>
+            {night ? "Night" : "Day"}
+          </button>
+          <button type="button" className="nav-pill" onClick={() => setSound(!sound)} aria-pressed={sound}>
+            {sound ? "Sound on" : "Sound off"}
+          </button>
         </div>
+        <nav aria-label="Main" className="flex w-full items-center gap-1 overflow-x-auto">
+          {links.map((link) => {
+            const active = link.href === "/" ? path === "/" : path.startsWith(link.href);
+            return (
+              <Link key={link.href} href={link.href} aria-current={active ? "page" : undefined} className={active ? "nav-pill nav-pill-on shrink-0" : "nav-pill shrink-0"}>
+                {link.label}
+              </Link>
+            );
+          })}
+        </nav>
       </div>
     </header>
   );
