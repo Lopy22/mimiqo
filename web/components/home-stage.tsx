@@ -30,7 +30,7 @@ export function HomeStage() {
     <div className="space-y-10 lg:space-y-12">
       <section className="hero-bleed relative left-1/2 w-screen -translate-x-1/2 overflow-hidden lg:min-h-[88svh]">
         <HeroField />
-        <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-4 px-4 py-6 sm:gap-10 sm:px-8 sm:py-10 lg:min-h-[88svh] lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)] lg:px-10">
+        <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-4 px-4 py-6 sm:gap-10 sm:px-8 sm:py-10 lg:min-h-[88svh] lg:grid-cols-2 lg:px-10">
           <div className="order-1 lg:pr-6">
             <p className="font-mono text-[11px] tracking-[0.22em] text-[#3ee0c3] uppercase">Chain 99801 · the return</p>
             <h1 className="mt-3 text-4xl leading-[0.92] font-medium tracking-tight text-balance sm:mt-4 sm:text-7xl">
@@ -65,8 +65,8 @@ export function HomeStage() {
             </motion.div>
           </div>
           {lead ? (
-            <div className="relative order-2 mx-auto h-[26svh] w-full max-w-[220px] bg-transparent sm:h-[520px] sm:max-w-[440px] lg:order-2 lg:mr-4 lg:h-[58svh]">
-              <EchoSigil echo={lead} hot rays />
+            <div className="relative order-2 mx-auto h-[30svh] w-[62%] max-w-[250px] bg-transparent sm:h-[460px] sm:w-[380px] sm:max-w-none lg:h-[min(62svh,520px)] lg:w-[min(32vw,420px)] lg:justify-self-center">
+              <EchoSigil echo={lead} hot rays metalOrbit />
               <p className="absolute bottom-6 left-6 font-mono text-xs tracking-[0.16em] text-white uppercase">{lead.name} · {rankOf(lead).name}</p>
             </div>
           ) : null}
@@ -187,27 +187,35 @@ function HeroField() {
       glow.addColorStop(1, "transparent");
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, width, height);
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "rgba(62,224,195,0.85)";
-      ctx.shadowColor = "#3ee0c3";
-      ctx.shadowBlur = 16;
-      ctx.beginPath();
-      const bend = (pointer.current.y - 0.5) * 80;
-      for (let x = 0; x <= width; x += 6) {
-        const y = height * 0.62 + Math.sin(x * 0.01 + now / 600) * 36 + Math.sin(x * 0.004) * bend;
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+      const narrow = width < 760;
+      const base = narrow ? height * 0.96 : height * 0.82;
+      const bend = (pointer.current.y - 0.5) * (narrow ? 24 : 50);
+      const strokeWave = (color: string, alpha: number, yShift: number, amp: number, from: number, to: number) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(from, 0, Math.max(0, to - from), height);
+        ctx.clip();
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = alpha > 0.3 ? 14 : 0;
+        ctx.beginPath();
+        for (let x = 0; x <= width; x += 6) {
+          const y = base + yShift + Math.sin(x * 0.01 + now / 600) * amp + Math.sin(x * 0.004) * bend;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+      const split = width * 0.5;
+      strokeWave("rgba(62,224,195,1)", narrow ? 0.2 : 0.22, 0, narrow ? 16 : 28, 0, narrow ? width : split);
+      strokeWave("rgba(240,180,41,1)", narrow ? 0.18 : 0.22, 10, narrow ? 10 : 16, 0, narrow ? width : split);
+      if (!narrow) {
+        strokeWave("rgba(62,224,195,1)", 0.72, 0, 28, split, width);
+        strokeWave("rgba(240,180,41,1)", 0.55, 10, 16, split, width);
       }
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(240,180,41,0.7)";
-      ctx.shadowColor = "#f0b429";
-      ctx.beginPath();
-      for (let x = 0; x <= width; x += 6) {
-        const y = height * 0.62 + Math.sin(x * 0.01 + now / 600 - 0.8) * 22;
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
       ctx.shadowBlur = 0;
       for (let i = 0; i < 48; i += 1) {
         const drift = ((now / 40 + i * 37) % height);

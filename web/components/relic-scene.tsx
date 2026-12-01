@@ -70,7 +70,7 @@ function useRelicDebug() {
   return on;
 }
 
-export function Gem({ echo, hot = false, rays = false, lite = false, framed = true, framePriority = 0 }: { echo: RelicEcho; hot?: boolean; rays?: boolean; lite?: boolean; framed?: boolean; framePriority?: number }) {
+export function Gem({ echo, hot = false, rays = false, lite = false, metalOrbit = false, framed = true, framePriority = 0 }: { echo: RelicEcho; hot?: boolean; rays?: boolean; lite?: boolean; metalOrbit?: boolean; framed?: boolean; framePriority?: number }) {
   const group = useRef<Group>(null);
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
@@ -133,7 +133,7 @@ export function Gem({ echo, hot = false, rays = false, lite = false, framed = tr
         <meshStandardMaterial color={color} emissive={color} emissiveIntensity={2.4} metalness={0.4} roughness={0.2} />
       </mesh>
       {echo.alive ? <Body family={family} color={color} accent={accent} lite={lite} /> : <Shards color={color} accent={accent} />}
-      {echo.alive ? <Halo color={color} tier={Math.min(6, trades)} /> : null}
+      {echo.alive ? <Halo color={color} tier={Math.min(6, trades)} metal={metalOrbit} /> : null}
       <Ribbon freq={4 + trades + (hot ? 3 : 0)} alive={echo.alive} hot={hot} color={accent} />
     </group>
     {debug && framed ? <FitDebug center={bounds.center.clone().multiplyScalar(maxScale)} radius={bounds.radius * maxScale} /> : null}
@@ -332,16 +332,16 @@ function SoftGlow({ color }: { color: string }) {
   );
 }
 
-function Halo({ color, tier }: { color: string; tier: number }) {
+function Halo({ color, tier, metal = false }: { color: string; tier: number; metal?: boolean }) {
   const ref = useRef<Group>(null);
   useFrame((_, delta) => {
-    if (ref.current) ref.current.rotation.y += delta * 0.6;
+    if (ref.current) ref.current.rotation.y += delta * (metal ? 0.35 : 0.6);
   });
   return (
-    <group ref={ref} rotation={[1.05, 0.35, 0.2]}>
+    <group ref={ref} rotation={metal ? [1.25, 0.15, 0.55] : [1.05, 0.35, 0.2]}>
       <mesh>
-        <torusGeometry args={[0.96, 0.035, 16, 80]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.6} metalness={0.7} roughness={0.18} />
+        <torusGeometry args={metal ? [1.08, 0.016, 12, 96] : [0.96, 0.035, 16, 80]} />
+        <meshStandardMaterial color={metal ? "#c5d0da" : color} emissive={metal ? "#8ea0ae" : color} emissiveIntensity={metal ? 0.12 : 1.6} metalness={metal ? 0.92 : 0.7} roughness={metal ? 0.32 : 0.18} />
       </mesh>
       {Array.from({ length: 4 + tier }, (_, index) => {
         const angle = (index / (4 + tier)) * Math.PI * 2;
@@ -426,12 +426,14 @@ export function GemView({
   hot = false,
   rays = false,
   lite = false,
+  metalOrbit = false,
   className = "h-full w-full",
 }: {
   echo: RelicEcho;
   hot?: boolean;
   rays?: boolean;
   lite?: boolean;
+  metalOrbit?: boolean;
   className?: string;
 }) {
   const viewIndex = useState(() => {
@@ -440,7 +442,7 @@ export function GemView({
   })[0];
   return (
     <View className={className} index={viewIndex}>
-      <Gem echo={echo} hot={hot} rays={rays} lite={lite} framePriority={viewIndex - 1} />
+      <Gem echo={echo} hot={hot} rays={rays} lite={lite} metalOrbit={metalOrbit} framePriority={viewIndex - 1} />
     </View>
   );
 }

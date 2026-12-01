@@ -7,13 +7,15 @@ export function EchoSigil({
   hot = false,
   rays = false,
   lite = false,
+  metalOrbit = false,
   className = "h-full w-full",
 }: {
   echo: RelicEcho;
   hot?: boolean;
   rays?: boolean;
   lite?: boolean;
+  metalOrbit?: boolean;
   className?: string;
 }) {
-  return <GemView echo={echo} hot={hot} rays={rays} lite={lite} className={className} />;
+  return <GemView echo={echo} hot={hot} rays={rays} lite={lite} metalOrbit={metalOrbit} className={className} />;
 }
