@@ -1,16 +1,19 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import type { EchoProfile } from "@/lib/present";
+import { GemView, type RelicEcho } from "@/components/relic-scene";
 
-const RelicScene = dynamic(() => import("@/components/relic-scene"), { ssr: false });
-
-type SigilEcho = Pick<EchoProfile, "holder" | "alive"> & Partial<Pick<EchoProfile, "dayPnlHype" | "tradeCount" | "hypeBalance" | "spawnedAt">>;
-
-export function EchoSigil({ echo, hot = false, rays = false, className = "" }: { echo: SigilEcho; hot?: boolean; rays?: boolean; className?: string }) {
-  return (
-    <span className={`block h-full w-full ${className}`}>
-      <RelicScene echo={echo} hot={hot} rays={rays} />
-    </span>
-  );
+export function EchoSigil({
+  echo,
+  hot = false,
+  rays = false,
+  lite = false,
+  className = "h-full w-full",
+}: {
+  echo: RelicEcho;
+  hot?: boolean;
+  rays?: boolean;
+  lite?: boolean;
+  className?: string;
+}) {
+  return <GemView echo={echo} hot={hot} rays={rays} lite={lite} className={className} />;
 }

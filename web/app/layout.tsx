@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
 import { Atmosphere } from "@/components/atmosphere";
+import { World } from "@/components/world";
 import { HudBackground } from "@/components/hud-background";
 import { LiveProvider } from "@/components/live-provider";
 import { SiteHeader } from "@/components/site-header";
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <LiveProvider book={book}>
         <Atmosphere>
         <HudBackground />
+        <World />
         <div className="relative z-10">
           <SiteHeader />
           <StatusTicker />

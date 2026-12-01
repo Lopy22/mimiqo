@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EchoSigil } from "@/components/echo-sigil";
 
 export const metadata: Metadata = { title: "How it works" };
 
@@ -51,7 +52,11 @@ export default function DocsPage() {
           $ECHO is the coin. An Echo is the relic that copies a wallet. HYPE is what that relic spends.
         </p>
       </header>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
+        <div className="sticky top-24 hidden h-64 lg:block">
+          <EchoSigil echo={{ holder: "0x3333333333333333333333333333333333333333", alive: true, tradeCount: 3, dayPnlHype: "1.1" }} />
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
         {sections.map((section, index) => (
           <section key={section.title} className="panel px-5 py-5">
             <p className="font-mono text-[11px] tracking-[0.2em] text-[#f0b429] uppercase">0{index + 1}</p>
@@ -59,6 +64,7 @@ export default function DocsPage() {
             <p className="mt-3 text-sm leading-7 text-[#b7cdc6]">{section.body}</p>
           </section>
         ))}
+        </div>
       </div>
     </article>
   );

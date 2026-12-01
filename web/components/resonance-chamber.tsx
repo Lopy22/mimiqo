@@ -2,6 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import { useReducedMotion } from "framer-motion";
+import { View } from "@react-three/drei";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useLayoutEffect } from "react";
+import { Group } from "three";
+import { Gem } from "@/components/relic-scene";
 import { useLive } from "@/components/live-provider";
 
 type Ripple = { born: number; delay: number; x: number; y: number; color: string; echo: boolean };
@@ -9,6 +14,44 @@ type Ripple = { born: number; delay: number; x: number; y: number; color: string
 function angleOf(holder: string): number {
   const n = Number.parseInt(holder.slice(2, 8), 16) || 1;
   return (n % 360) * (Math.PI / 180);
+}
+
+function ChamberCam() {
+  const camera = useThree((state) => state.camera);
+  useLayoutEffect(() => {
+    camera.position.set(0, 3.4, 4.6);
+    camera.lookAt(0, 0, 0);
+  }, [camera]);
+  return null;
+}
+
+function ChamberRig() {
+  const sweep = useRef<Group>(null);
+  const { book } = useLive();
+  useFrame((_, delta) => {
+    if (sweep.current) sweep.current.rotation.y += delta * 0.55;
+  });
+  return (
+    <>
+      <ambientLight intensity={0.7} />
+      <pointLight position={[0, 3, 2]} intensity={20} color="#3ee0c3" />
+      <group ref={sweep} position={[0, -0.2, 0]}>
+        <mesh rotation={[Math.PI / 2.4, 0, 0]} position={[0, 0.4, 1]}>
+          <coneGeometry args={[0.45, 2.6, 20, 1, true]} />
+          <meshBasicMaterial color="#3ee0c3" transparent opacity={0.12} depthWrite={false} side={2} />
+        </mesh>
+        {book.echoes.slice(0, 6).map((echo, index) => {
+          const angle = (index / Math.max(1, book.echoes.length)) * Math.PI * 2;
+          const dist = echo.alive ? 1.6 + (index % 3) * 0.35 : 2.3;
+          return (
+            <group key={echo.holder} position={[Math.cos(angle) * dist, 0.35, Math.sin(angle) * dist]} scale={0.55}>
+              <Gem echo={echo} lite framed={false} />
+            </group>
+          );
+        })}
+      </group>
+    </>
+  );
 }
 
 export function ResonanceChamber() {
@@ -176,7 +219,13 @@ export function ResonanceChamber() {
         </ul>
       </aside>
       <div className="panel overflow-hidden">
-        <canvas ref={canvasRef} className="block h-[68svh] w-full sm:h-[560px]" />
+        <View className="block h-[52svh] w-full sm:h-[520px]">
+          <ChamberCam />
+          <color attach="background" args={["#07141c"]} />
+          <fog attach="fog" args={["#07141c", 5, 14]} />
+          <gridHelper args={[14, 28, "#1d6b5e", "#123832"]} position={[0, -1.4, 0]} />
+          <ChamberRig />
+        </View>
         <p className="border-t border-[rgba(62,224,195,0.15)] px-4 py-2 font-mono text-[11px] tracking-wide text-[#9fb8b2]">
           {sample ? "Preview, not the chain. " : ""}A holder trade leaves the center. The copy comes back later and thinner.
         </p>

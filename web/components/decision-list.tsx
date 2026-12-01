@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { useLive } from "@/components/live-provider";
+import { EchoSigil } from "@/components/echo-sigil";
 import { Sparkline } from "@/components/sparkline";
 import { Button } from "@/components/ui/button";
 import { kindLabel, shortAddress, type Entry, type Kind } from "@/lib/present";
@@ -80,6 +81,9 @@ export function DecisionList({ holder, linked = true }: { holder?: string; linke
                 transition={{ duration: 0.38, delay: fresh ? 0 : Math.min(index * 0.03, 0.24), ease: [0.16, 1, 0.3, 1] }}
               >
                 <div className="flex items-start gap-3">
+                  <div className="h-14 w-14 shrink-0 overflow-hidden">
+                    <EchoSigil echo={{ holder: entry.holder, alive: entry.kind !== "death", tradeCount: 2, dayPnlHype: entry.kind === "death" ? "0" : "2" }} lite className="h-14 w-14" />
+                  </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="feed-code">{code(entry.kind)}</span>

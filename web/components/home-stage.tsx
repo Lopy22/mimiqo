@@ -26,8 +26,8 @@ export function HomeStage() {
     <div className="space-y-16">
       <section className="hero-bleed relative left-1/2 min-h-[88svh] w-screen -translate-x-1/2 overflow-hidden">
         <HeroField />
-        <div className="relative z-10 mx-auto grid min-h-[88svh] max-w-6xl items-center gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[1.1fr_0.9fr]">
-          <div>
+        <div className="relative z-10 mx-auto grid min-h-[88svh] max-w-6xl items-center gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[1.1fr_0.9fr]">
+          <div className="order-2 lg:order-1">
             <p className="font-mono text-[11px] tracking-[0.22em] text-[#3ee0c3] uppercase">Chain 99801 · the return</p>
             <h1 className="mt-4 text-5xl leading-[0.92] font-medium tracking-tight text-balance sm:text-7xl">
               {["The signal leaves.", "The Echo brings it home."].map((line) => (
@@ -61,7 +61,7 @@ export function HomeStage() {
             </motion.div>
           </div>
           {lead ? (
-            <div className="relative mx-auto h-[460px] w-full max-w-[520px] bg-transparent sm:h-[560px]">
+            <div className="relative order-1 mx-auto h-[46svh] w-full max-w-[520px] bg-transparent sm:h-[520px] lg:order-2">
               <EchoSigil echo={lead} hot rays />
               <p className="absolute bottom-6 left-6 font-mono text-xs tracking-[0.16em] text-white uppercase">{lead.name} · {rankOf(lead).name}</p>
             </div>
@@ -70,9 +70,9 @@ export function HomeStage() {
       </section>
       <ResonanceChamber />
       <section className="grid gap-3 sm:grid-cols-3">
-        <Readout label="HYPE returned" value={live.hypeCopied} />
-        <Readout label="Signals alive" value={live.living} />
-        <Readout label="Fees shared" value={live.fees} />
+        <Readout label="HYPE returned" value={live.hypeCopied} seed="0x1010101010101010101010101010101010101010" />
+        <Readout label="Signals alive" value={live.living} seed="0x2020202020202020202020202020202020202020" />
+        <Readout label="Fees shared" value={live.fees} seed="0x3030303030303030303030303030303030303030" />
       </section>
       <Comms />
       <section id="vault" className="space-y-4">
@@ -94,11 +94,13 @@ export function HomeStage() {
   );
 }
 
-function Readout({ label, value }: { label: string; value: number }) {
+function Readout({ label, value, seed }: { label: string; value: number; seed: string }) {
   const shown = useCount(value);
   return (
-    <article className="panel relative overflow-hidden px-4 py-4">
-      <Spark value={value} />
+    <article className="panel relative h-44 overflow-hidden px-4 py-4">
+      <div className="pointer-events-none absolute inset-0 opacity-80">
+        <EchoSigil echo={{ holder: seed, alive: true, tradeCount: 4, dayPnlHype: "3" }} lite className="h-full w-full" />
+      </div>
       <p className="relative font-mono text-4xl text-[#3ee0c3] tabular-nums">{shown.toFixed(label === "Signals alive" ? 0 : 2)}</p>
       <p className="relative mt-1 font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">{label}</p>
     </article>

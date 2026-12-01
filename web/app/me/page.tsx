@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { EchoSearch } from "@/components/echo-search";
+import { EchoSigil } from "@/components/echo-sigil";
 import { LiveRoster } from "@/components/live-roster";
 
 export const metadata: Metadata = { title: "My Echo" };
@@ -15,7 +16,12 @@ export default function MePage() {
           engine mints one. You will see every copy and every skip, in plain language.
         </p>
       </section>
-      <EchoSearch />
+      <div className="grid items-center gap-6 lg:grid-cols-[280px_1fr]">
+        <div className="h-64">
+          <EchoSigil echo={{ holder: "0x1111111111111111111111111111111111111111", alive: true, tradeCount: 4, dayPnlHype: "4.2" }} rays />
+        </div>
+        <EchoSearch />
+      </div>
       <section className="grid gap-3 sm:grid-cols-3">
         {[
           ["$50 to be born", "The wallet must hold at least $50 of $ECHO. One Echo per wallet, ever."],
