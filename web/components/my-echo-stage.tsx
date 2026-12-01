@@ -29,8 +29,8 @@ export function MyEchoStage() {
         <div
           className="h-80"
           style={{
-            maskImage: "radial-gradient(ellipse at 50% 54%, #000 58%, transparent 82%)",
-            WebkitMaskImage: "radial-gradient(ellipse at 50% 54%, #000 58%, transparent 82%)",
+            maskImage: "radial-gradient(ellipse at 50% 52%, #000 70%, transparent 96%)",
+            WebkitMaskImage: "radial-gradient(ellipse at 50% 52%, #000 70%, transparent 96%)",
           }}
         >
           <AssembleRelic onDone={() => setOpen(true)} />

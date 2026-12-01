@@ -73,10 +73,18 @@ function relicPosition(ringIndex: number, slot: number, elapsed: number, target:
 function ChamberCam() {
   const camera = useThree((state) => state.camera);
   useFrame(() => {
-    const perspective = camera as { fov: number; updateProjectionMatrix: () => void; position: { set: (x: number, y: number, z: number) => void }; lookAt: (x: number, y: number, z: number) => void };
+    const perspective = camera as { fov: number; aspect: number; updateProjectionMatrix: () => void; position: { set: (x: number, y: number, z: number) => void }; lookAt: (x: number, y: number, z: number) => void };
+    const node = document.querySelector("[data-stage='chamber']");
+    const rect = node?.getBoundingClientRect();
+    const aspect = Math.max(0.4, (rect?.width || 1) / Math.max(1, rect?.height || 1));
     perspective.fov = 32;
-    perspective.position.set(1.45, 2.45, 6.7);
-    perspective.lookAt(0, 0.2, 0);
+    perspective.aspect = aspect;
+    const vertical = (32 * Math.PI) / 180;
+    const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * aspect);
+    const half = 2.45 / 0.82;
+    const dist = Math.max(half / Math.tan(vertical / 2), half / Math.tan(horizontal / 2));
+    perspective.position.set(dist * 0.22, dist * 0.28, dist);
+    perspective.lookAt(0, 0.12, 0);
     perspective.updateProjectionMatrix();
   }, 7);
   return null;
@@ -343,7 +351,7 @@ export function ResonanceChamber() {
           })}
         </ol>
       </aside>
-      <div className="panel relative z-0 order-1 overflow-hidden lg:order-none lg:col-start-2 lg:row-start-1">
+      <div data-stage="chamber" className="panel relative z-0 order-1 overflow-hidden lg:order-none lg:col-start-2 lg:row-start-1">
         <View className="block h-[52svh] min-h-[340px] w-full lg:h-[68svh] lg:min-h-[520px]" index={8}>
           <ChamberCam />
           <color attach="background" args={["#07141c"]} />

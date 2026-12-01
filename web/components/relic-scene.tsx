@@ -85,8 +85,8 @@ export function Gem({ echo, hot = false, rays = false, lite = false, framed = tr
     const vertical = (36 * Math.PI) / 180;
     const aspect = size.width / Math.max(1, size.height);
     const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * aspect);
-    const fill = rays ? 0.75 : 0.8;
-    const span = rays ? Math.min(fill * vertical, 0.9 * horizontal) : fill * (size.width < size.height ? horizontal : vertical);
+    const fill = rays ? 0.66 : 0.7;
+    const span = Math.min(fill * vertical, fill * horizontal);
     const dist = (bounds.radius * maxScale) / Math.sin(span / 2);
     const center = bounds.center.clone().multiplyScalar(maxScale);
     perspective.position.set(center.x, center.y, center.z + dist);

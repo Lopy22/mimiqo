@@ -110,7 +110,7 @@ const GLASS = {
   envMapIntensity: 1.5,
 } as const;
 
-function StoryScene({ progress }: { progress: React.RefObject<number> }) {
+function StoryScene({ progress, frame }: { progress: React.RefObject<number>; frame: React.RefObject<{ w: number; h: number }> }) {
   const reduce = useReducedMotion();
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
@@ -159,13 +159,23 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
     const perspective = camera as PerspectiveCamera;
     perspective.fov = 32;
     const vertical = (32 * Math.PI) / 180;
-    const aspect = size.width / Math.max(1, size.height);
+    const box = frame.current;
+    const aspect = (box?.w || size.width) / Math.max(1, box?.h || size.height);
     const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * aspect);
-    const dist = (1.62 / Math.tan(horizontal / 2)) * (1 - hero * 0.22);
-    const dolly = reduce ? 0 : Math.sin(p * Math.PI) * 0.08;
-    const shake = reduce ? 0 : Math.sin(performance.now() * 0.05) * hero * 0.04;
-    perspective.position.set(shake, 0.55 + dolly + shake * 0.35, dist);
-    perspective.lookAt(shake * 0.3, 0.2, 0);
+    const holderR = 0.4 * (holder.current?.scale.x ?? 1);
+    const minX = -0.92 - holderR;
+    const maxX = 0.98 + 0.36;
+    const minY = Math.min(0.28 - holderR, -0.4);
+    const maxY = Math.max(0.28 + holderR, 0.32 + 0.72, 0.62);
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+    const halfW = (maxX - minX) / 2 / 0.76;
+    const halfH = (maxY - minY) / 2 / 0.76;
+    const dist = Math.max(halfW / Math.tan(horizontal / 2), halfH / Math.tan(vertical / 2));
+    const dolly = reduce ? 0 : Math.sin(p * Math.PI) * 0.04;
+    const shake = reduce ? 0 : Math.sin(performance.now() * 0.05) * hero * 0.025;
+    perspective.position.set(centerX + shake, centerY + 0.08 + dolly, dist);
+    perspective.lookAt(centerX + shake * 0.2, centerY, 0);
     perspective.updateProjectionMatrix();
 
     if (holder.current) {
@@ -173,15 +183,15 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
       holder.current.scale.setScalar(crossed ? 0.86 : beat);
     }
     if (holderGlass.current) {
-      holderGlass.current.attenuationColor.set(crossed ? "#ff5a45" : "#f0b429");
-      holderGlass.current.emissive.set(crossed ? "#ff2a1a" : "#f0b429");
-      holderGlass.current.emissiveIntensity = crossed ? 0.85 : 0.22 + leave * 0.4;
+      holderGlass.current.attenuationColor.set(crossed ? "#ff8a70" : "#f0b429");
+      holderGlass.current.emissive.set(crossed ? "#ff6a45" : "#f0b429");
+      holderGlass.current.emissiveIntensity = crossed ? 0.18 : 0.12 + leave * 0.16;
     }
     if (holderCore.current) {
       const mat = holderCore.current.material as unknown as { color: Color; emissive: Color; emissiveIntensity: number };
-      mat.color.set(crossed ? "#ff4d3a" : "#fff1c2");
-      mat.emissive.set(crossed ? "#ff2a1a" : "#f0b429");
-      mat.emissiveIntensity = crossed ? 2.2 : 2.2 + Math.sin(leave * Math.PI) * 1.4;
+      mat.color.set(crossed ? "#ff8a55" : "#ffe0a8");
+      mat.emissive.set(crossed ? "#ff5a30" : "#f0b429");
+      mat.emissiveIntensity = crossed ? 0.85 : 1.1 + Math.sin(leave * Math.PI) * 0.4;
       holderCore.current.scale.setScalar(crossed ? 0.75 : 1);
     }
     if (trail.current) {
@@ -271,7 +281,7 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
         }
         const glass = child.children[0] as Mesh;
         const glassMat = glass.material as MeshPhysicalMaterial;
-        glassMat.opacity = 0.28 * (1 - park * 0.35);
+        glassMat.opacity = 0.78 * (1 - park * 0.25);
         glassMat.emissiveIntensity = park > 0.6 ? (index % 4 === 0 ? 0.55 : 0.08) : (1 - park) * (0.35 + flareAmt * 0.45);
         const edge = child.children[1] as Mesh;
         if (edge?.material && "opacity" in edge.material) (edge.material as { opacity: number }).opacity = park > 0.6 ? (index % 3 === 0 ? 0.9 : 0.4) : 0.95;
@@ -290,11 +300,11 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
       core.current.visible = show;
       halo.current.visible = show;
       wash.current.visible = show;
-      core.current.scale.setScalar(0.9 + flareAmt * 0.45);
-      halo.current.scale.setScalar(0.65 + flareAmt * 0.2);
+      core.current.scale.setScalar(0.85 + flareAmt * 0.22);
+      halo.current.scale.setScalar(1.05 + flareAmt * 0.35);
       (halo.current.material as { opacity: number }).opacity = 0.05 + flareAmt * 0.1;
       (wash.current.material as { opacity: number }).opacity = flareAmt * 0.55;
-      flareLight.current.intensity = show ? 4 + flareAmt * 26 : 0;
+      flareLight.current.intensity = show ? 2 + flareAmt * 7 : 0;
     }
     if (treasury.current) treasury.current.visible = fees > 0.08;
     if (winner.current) winner.current.visible = fees > 0.05;
@@ -389,7 +399,7 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
           <sphereGeometry args={[0.16, 24, 24]} />
           <meshStandardMaterial color="#fff1c2" emissive="#f0b429" emissiveIntensity={2.4} roughness={0.3} />
         </mesh>
-        <pointLight intensity={6} distance={1.6} color="#fff1c2" />
+        <pointLight intensity={2.2} distance={1.4} color="#ffe0a8" />
       </group>
       <mesh ref={ring} position={[-0.92, 0.28, 0]} rotation={[Math.PI / 2, 0, 0]} visible={false}>
         <torusGeometry args={[0.42, 0.02, 8, 40]} />
@@ -427,11 +437,11 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
       </group>
       <mesh ref={halo} position={[0, 0.32, 0]} visible={false}>
         <sphereGeometry args={[0.18, 24, 24]} />
-        <meshBasicMaterial color="#ff4a12" transparent opacity={0.18} toneMapped={false} blending={AdditiveBlending} depthWrite={false} />
+        <meshBasicMaterial color="#ff6a30" transparent opacity={0.22} toneMapped={false} blending={AdditiveBlending} depthWrite={false} />
       </mesh>
       <mesh ref={core} position={[0, 0.32, 0]} visible={false}>
-        <sphereGeometry args={[0.2, 32, 32]} />
-        <meshBasicMaterial color="#ff3a08" toneMapped={false} />
+        <sphereGeometry args={[0.16, 32, 32]} />
+        <meshStandardMaterial color="#ff5a18" emissive="#ff3d10" emissiveIntensity={1.05} roughness={0.42} />
       </mesh>
       <pointLight ref={flareLight} position={[0, 0.32, 0.2]} color="#ff4a12" intensity={0} distance={4.2} decay={2} />
       <mesh ref={wash} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.6, 0]} visible={false}>
@@ -462,26 +472,26 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
             <mesh geometry={geo}>
               <meshPhysicalMaterial
                 color="#f4fffc"
-                transmission={1}
-                ior={1.7}
-                roughness={0.03}
+                transmission={0.86}
+                ior={1.55}
+                roughness={0.06}
                 clearcoat={1}
-                clearcoatRoughness={0.04}
-                iridescence={1}
-                iridescenceIOR={1.6}
-                attenuationColor={index % 3 === 0 ? "#ffc8a8" : "#b8fff0"}
-                attenuationDistance={0.55}
-                thickness={0.12}
-                envMapIntensity={1.4}
-                emissive={index % 3 === 0 ? "#ffd0c0" : "#e7fff8"}
-                emissiveIntensity={0.02}
+                clearcoatRoughness={0.08}
+                iridescence={0.4}
+                iridescenceIOR={1.3}
+                attenuationColor={index % 3 === 0 ? "#ffc2ad" : "#d7fff4"}
+                attenuationDistance={0.42}
+                thickness={0.4}
+                envMapIntensity={1.3}
+                emissive={index % 3 === 0 ? "#ffb089" : "#c8fff0"}
+                emissiveIntensity={0.06}
                 transparent
-                opacity={0.28}
-                depthWrite={false}
+                opacity={0.78}
+                depthWrite={true}
               />
             </mesh>
             <lineSegments geometry={edges}>
-              <lineBasicMaterial color="#f4fffc" transparent opacity={0.8} toneMapped={false} />
+              <lineBasicMaterial color="#fffaf4" transparent opacity={0.42} />
             </lineSegments>
           </group>
         ))}
@@ -622,11 +632,30 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
 export function HowStory() {
   const reduce = useReducedMotion();
   const section = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const frame = useRef({ w: 1, h: 1 });
   const progress = useRef(0);
   const [step, setStep] = useState(0);
   const [held, setHeld] = useState("Held $50");
   const [line, setLine] = useState(STEPS[0].body);
   const [chrome, setChrome] = useState(112);
+
+  useEffect(() => {
+    const node = stage.current;
+    if (!node) return;
+    const measure = () => {
+      const rect = node.getBoundingClientRect();
+      frame.current = { w: rect.width, h: rect.height };
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
 
   useEffect(() => {
     const bar = document.querySelector("[data-chrome]");
@@ -688,10 +717,10 @@ export function HowStory() {
         style={{ top: chrome + 8, height: `calc(100svh - ${chrome + 16}px)` }}
       >
         <div className="panel flex min-h-[240px] flex-1 flex-col overflow-hidden">
-          <div className="relative min-h-0 flex-1">
+          <div ref={stage} className="relative min-h-0 flex-1">
             <View className="absolute inset-0" index={6}>
               <color attach="background" args={["#07141c"]} />
-              <StoryScene progress={progress} />
+              <StoryScene progress={progress} frame={frame} />
             </View>
           </div>
           <div className="flex items-end gap-4 border-t border-[rgba(62,224,195,0.16)] px-4 py-3">

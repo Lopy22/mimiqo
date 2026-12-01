@@ -33,10 +33,14 @@ function Cam() {
     const perspective = camera as PerspectiveCamera;
     perspective.fov = 32;
     const vertical = (32 * Math.PI) / 180;
-    const aspect = size.width / Math.max(1, size.height);
+    const node = document.getElementById("podium");
+    const rect = node?.getBoundingClientRect();
+    const aspect = Math.max(0.4, (rect?.width || size.width) / Math.max(1, rect?.height || size.height));
+    perspective.aspect = aspect;
     const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * aspect);
-    const halfWidth = 3.55;
-    const dist = halfWidth / Math.tan(horizontal / 2);
+    const halfWidth = 3.7 / 0.84;
+    const halfHeight = 2.15 / 0.84;
+    const dist = Math.max(halfWidth / Math.tan(horizontal / 2), halfHeight / Math.tan(vertical / 2));
     perspective.position.set(0, 2.15, dist);
     perspective.lookAt(0, 1.12, 0);
     perspective.updateProjectionMatrix();
