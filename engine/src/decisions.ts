@@ -97,18 +97,18 @@ export function decideSpawn(ctx: SpawnContext): Decision {
       reason: "No second Mimiq. This wallet already has a living Mimiq.",
     };
   }
-  if (ctx.everSpawned) {
-    return {
-      kind: "skip",
-      code: "once_per_wallet",
-      reason: "No second Mimiq. This wallet already received its one Mimiq.",
-    };
-  }
   if (ctx.valueUsdWad < ctx.mintUsdWad) {
     return {
       kind: "skip",
       code: "below_mint",
       reason: "No Mimiq yet. This wallet holds less than $50 of $MIMQ.",
+    };
+  }
+  if (ctx.everSpawned) {
+    return {
+      kind: "spawn",
+      code: "spawn_next",
+      reason: "Minted a new Mimiq. The last one is dead, and this wallet holds at least $50 of $MIMQ again.",
     };
   }
   return {

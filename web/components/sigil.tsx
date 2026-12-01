@@ -7,12 +7,14 @@ export const Sigil = memo(function Sigil({
   size = 176,
   depth,
   salt,
+  seed,
 }: {
   address: string;
   retired?: boolean;
   size?: number;
   depth?: boolean;
   salt?: string;
+  seed?: string;
 }) {
   const height = Math.round(size * (460 / 400));
   const markup = sigilMarkup({
@@ -20,7 +22,8 @@ export const Sigil = memo(function Sigil({
     retired,
     depth: depth === true,
     lite: size < 48,
-    salt: salt ?? String(size),
+    salt: salt ?? seed ?? String(size),
+    seed,
   });
   return (
     <span className="sigil" style={{ width: size, height }} dangerouslySetInnerHTML={{ __html: markup }} />

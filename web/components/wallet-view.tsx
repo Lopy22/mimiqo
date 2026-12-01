@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { EchoSearch } from "@/components/echo-search";
 import { BrokerPortrait } from "@/components/broker-portrait";
-import { brokerOf } from "@/lib/broker";
+import { brokerOf, callSign } from "@/lib/broker";
 import { TradeTable } from "@/components/trade-table";
 import { useLive } from "@/components/live-provider";
-import { entriesFor, findEcho, shortAddress } from "@/lib/present";
+import { echoesFor, entriesFor, findEcho, shortAddress } from "@/lib/present";
+import { Sigil } from "@/components/sigil";
 
 function dollars(label: string): number | null {
   const value = Number(label.replace(/[^0-9.]/g, ""));
@@ -23,7 +24,7 @@ export function WalletView({ wallet }: { wallet: string }) {
           <p className="eyebrow">Not in the book</p>
           <h1>No Mimiq for this wallet yet.</h1>
           <p className="hero-copy">
-            {shortAddress(wallet)} has no Mimiq here. A Mimiq is minted once, for a wallet that holds at least $50 of $MIMQ, and never again for that wallet.
+            {shortAddress(wallet)} has no Mimiq here. A wallet that holds at least $50 of $MIMQ gets one. If that one dies, $50 mints a new Mimiq. The dead one stays dead.
           </p>
         </header>
         <EchoSearch initial={wallet} />
@@ -31,7 +32,9 @@ export function WalletView({ wallet }: { wallet: string }) {
       </div>
     );
   }
-  const broker = brokerOf(echo.holder);
+  const lives = echoesFor(book, echo.holder);
+  const past = lives.filter((item) => item !== echo);
+  const broker = brokerOf(echo.tokenId ?? echo.holder);
   const tone = echo.alive ? broker.materialColor : "#ff5d73";
   const held = dollars(echo.echoValueUsd);
   const span = held === null ? 0 : Math.max(0, Math.min(100, (held / 50) * 100));
@@ -41,11 +44,11 @@ export function WalletView({ wallet }: { wallet: string }) {
       <header className="wallet-head">
         <div className={echo.alive ? "member wallet-card" : "member wallet-card is-fallen"} style={{ ["--tier" as string]: tone }}>
           <div className="member-top">
-            <span>{broker.callSign}</span>
+            <span>{callSign(echo.holder)}</span>
             <span style={{ color: tone }}>{broker.material}</span>
           </div>
           <div className="member-mark">
-            <BrokerPortrait address={echo.holder} tier={tone} retired={!echo.alive} size={188} priority />
+            <BrokerPortrait address={echo.holder} seed={echo.tokenId} tier={tone} retired={!echo.alive} size={188} priority />
           </div>
           <div className="member-name">
             <strong>{broker.archetype}</strong>
@@ -75,10 +78,30 @@ export function WalletView({ wallet }: { wallet: string }) {
               <i style={{ width: `${span}%` }} />
               <b style={{ left: "20%" }} />
             </div>
-            <p>Price alone never stops a Mimiq. It stops only after a sale or transfer leaves under $10 of $MIMQ.</p>
+            <p>A dead Mimiq stays dead. Once this wallet holds $50 of $MIMQ again, it can mint a new one. Price alone never stops a living Mimiq.</p>
           </div>
         </div>
       </header>
+      {past.length > 0 ? (
+        <section className="panel-block">
+          <header className="block-head">
+            <h2>Past Mimiqs</h2>
+            <span>Stay dead</span>
+          </header>
+          <div className="past-row">
+            {past.map((item) => (
+              <Sigil
+                key={item.tokenId ?? item.echoWallet}
+                address={item.holder}
+                seed={item.tokenId}
+                retired
+                size={88}
+                salt={item.tokenId ?? item.echoWallet}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
       <section className="panel-block">
         <header className="block-head">
           <h2>Positions</h2>

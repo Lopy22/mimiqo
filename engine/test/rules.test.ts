@@ -192,9 +192,18 @@ describe("spawn and death", () => {
     );
   });
 
-  it("will not spawn a second Mimiq for a wallet that already had one", () => {
-    expect(decideSpawn({ everSpawned: true, alive: false, valueUsdWad: 100n * WAD, mintUsdWad: 50n * WAD }).code).toBe(
-      "once_per_wallet",
+  it("will not mint a second Mimiq while one is still alive", () => {
+    expect(decideSpawn({ everSpawned: true, alive: true, valueUsdWad: 100n * WAD, mintUsdWad: 50n * WAD }).code).toBe(
+      "already_alive",
+    );
+  });
+
+  it("mints a fresh Mimiq after the last one died, once the wallet holds $50 again", () => {
+    const decision = decideSpawn({ everSpawned: true, alive: false, valueUsdWad: 100n * WAD, mintUsdWad: 50n * WAD });
+    expect(decision.kind).toBe("spawn");
+    expect(decision.code).toBe("spawn_next");
+    expect(decideSpawn({ everSpawned: true, alive: false, valueUsdWad: 49n * WAD, mintUsdWad: 50n * WAD }).code).toBe(
+      "below_mint",
     );
   });
 

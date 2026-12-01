@@ -29,6 +29,10 @@ contract Bay is Ownable {
 
     mapping(address holder => bool) public everSpawned;
     mapping(address holder => address wallet) public walletOf;
+    /// @notice Token id of the living Mimiq. Zero when the holder has none alive.
+    mapping(address holder => uint256) public tokenOf;
+    /// @notice How many Mimiqs this holder has been minted, including dead ones.
+    mapping(address holder => uint256) public lives;
     mapping(address target => bool) public isAllowedTarget;
 
     event OperatorSet(address indexed previousOperator, address indexed nextOperator);
@@ -137,40 +141,54 @@ contract Bay is Ownable {
     /// @notice Token id of a living Mimiq, or 0 if that holder has none right now.
     function echoOf(address holder) external view returns (uint256) {
         if (walletOf[holder] == address(0)) return 0;
-        return uint256(uint160(holder));
+        return tokenOf[holder];
     }
 
-    /// @notice Mint the soulbound Mimiq and deploy its wallet. One per holder, ever.
+    /// @notice Mint the soulbound Mimiq and deploy a fresh clone wallet.
+    ///         One living Mimiq per holder. After it dies, $50 mints a new id and a new wallet.
+    ///         The burned id stays dead. The old clone is left in place so its history does not move.
     function spawn(address holder) external onlyOperator returns (address wallet) {
         require(!paused, "paused");
         require(holder != address(0), "holder");
-        require(!everSpawned[holder], "once");
+        require(walletOf[holder] == address(0), "live");
         uint256 valueUsd = holderValueUsd(holder);
         require(valueUsd >= MINT_USD, "below $50");
 
+        uint256 life = lives[holder];
+        uint256 tokenId;
+        if (life == 0) {
+            tokenId = echoNft.mint(holder);
+        } else {
+            tokenId = echoNft.mintLife(holder, life);
+        }
+        lives[holder] = life + 1;
         everSpawned[holder] = true;
-        uint256 tokenId = echoNft.mint(holder);
-        wallet = _deployClone(holder);
+        wallet = _deployClone(holder, life);
         IMimiqWallet(wallet).initialize(holder);
         walletOf[holder] = wallet;
+        tokenOf[holder] = tokenId;
         distributor.register(holder);
         emit Spawned(holder, tokenId, wallet, valueUsd);
     }
 
-    /// @notice Burn the Mimiq, sweep HYPE into the distributor, and recycle it.
+    /// @notice Burn the living Mimiq, sweep HYPE into the distributor, and recycle it.
     ///         This function does not read price. Calling it is the engine's decision.
     function kill(address holder, string calldata reason) external onlyOperator returns (uint256 swept) {
         address wallet = walletOf[holder];
         require(wallet != address(0), "no echo");
+        uint256 tokenId = tokenOf[holder];
         swept = IMimiqWallet(wallet).sweep(address(distributor));
         distributor.recycle(holder, swept);
-        echoNft.burn(uint256(uint160(holder)));
+        echoNft.burn(tokenId);
         delete walletOf[holder];
+        delete tokenOf[holder];
         emit Killed(holder, wallet, swept, reason);
     }
 
-    function _deployClone(address holder) internal returns (address instance) {
-        bytes32 salt = bytes32(uint256(uint160(holder)));
+    function _deployClone(address holder, uint256 life) internal returns (address instance) {
+        bytes32 salt = life == 0
+            ? bytes32(uint256(uint160(holder)))
+            : keccak256(abi.encodePacked("MIMIQ.wallet.v1", holder, life));
         address impl = walletImplementation;
         assembly {
             let ptr := mload(0x40)

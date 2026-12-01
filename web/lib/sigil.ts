@@ -26,6 +26,8 @@ export type SigilOptions = {
   retired?: boolean;
   /** Public path or data URI for the material swatch. */
   textureHref?: string;
+  /** Token id, when it is not the holder address. A later life has its own mask. */
+  seed?: string;
   /** Drop shadow. Off for the small tape marks. */
   depth?: boolean;
   /** Small tape mark: same geometry, fewer painted layers. */
@@ -200,7 +202,7 @@ function grooves(paths: string[], ink: Ink, retired: boolean, heavy: boolean): s
 /** Deterministic sigil markup. The same address always returns the same drawing. */
 export function sigilMarkup(options: SigilOptions): string {
   const retired = Boolean(options.retired);
-  const choice = sigilChoice(options.address, retired);
+  const choice = sigilChoice(options.seed ?? options.address, retired);
   const ink = INK[choice.material];
   const id = `s${options.address.replace(/[^a-fA-F0-9]/g, "").slice(0, 8).toLowerCase()}${(options.salt ?? "0").replace(/[^a-zA-Z0-9]/g, "").slice(0, 12)}${retired ? "d" : "a"}`;
   const cut = outlinePath(choice.outline);

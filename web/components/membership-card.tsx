@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BrokerPortrait } from "@/components/broker-portrait";
-import { brokerOf, type Broker } from "@/lib/broker";
+import { brokerOf, callSign, type Broker } from "@/lib/broker";
 import { shortAddress, type EchoProfile } from "@/lib/present";
 
 function Emblem({ kind }: { kind: Broker["emblem"] }) {
@@ -16,7 +16,7 @@ function Emblem({ kind }: { kind: Broker["emblem"] }) {
 }
 
 export function MembershipCard({ echo, featured = false }: { echo: EchoProfile; featured?: boolean }) {
-  const broker = brokerOf(echo.holder);
+  const broker = brokerOf(echo.tokenId ?? echo.holder);
   const tone = echo.alive ? broker.materialColor : "#ff5d73";
   return (
     <Link
@@ -25,11 +25,11 @@ export function MembershipCard({ echo, featured = false }: { echo: EchoProfile; 
       style={{ ["--tier" as string]: tone }}
     >
       <div className="member-top">
-        <span>{broker.callSign}</span>
+        <span>{callSign(echo.holder)}</span>
         <span style={{ color: tone }}>{broker.material}</span>
       </div>
       <div className="member-mark">
-        <BrokerPortrait address={echo.holder} tier={tone} retired={!echo.alive} size={featured ? 210 : 176} priority={featured} />
+        <BrokerPortrait address={echo.holder} seed={echo.tokenId} tier={tone} retired={!echo.alive} size={featured ? 210 : 176} priority={featured} />
       </div>
       <div className="member-name">
         <strong><Emblem kind={broker.emblem} />{broker.archetype}</strong>

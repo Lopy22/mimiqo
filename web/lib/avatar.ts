@@ -18,20 +18,23 @@ export type EchoTraits = {
   glyph: string;
 };
 
-/** Same packing as Mimiq.sol: keccak256(abi.encodePacked("ECHOES.seed.v1", uint256(uint160(holder)))). The seed text stays so each wallet keeps the same rings and colors. */
-export function seedOf(address: string): bigint | null {
-  if (!/^0x[a-fA-F0-9]{40}$/.test(address)) return null;
-  const prefix = new TextEncoder().encode("ECHOES.seed.v1");
+function packedSeed(word: string): bigint | null {
+  const hex = word.replace(/^0x/i, "");
+  if (!/^[0-9a-fA-F]+$/.test(hex) || hex.length === 0 || hex.length > 64) return null;
+  const padded = hex.padStart(64, "0");
   const id = new Uint8Array(32);
-  let n = BigInt(address);
-  for (let i = 31; i >= 0; i -= 1) {
-    id[i] = Number(n & BigInt(255));
-    n >>= BigInt(8);
-  }
+  for (let i = 0; i < 32; i += 1) id[i] = Number.parseInt(padded.slice(i * 2, i * 2 + 2), 16);
+  const prefix = new TextEncoder().encode("ECHOES.seed.v1");
   const packed = new Uint8Array(prefix.length + 32);
   packed.set(prefix, 0);
   packed.set(id, prefix.length);
   return BigInt(`0x${keccak256(packed)}`);
+}
+
+/** Same packing as Mimiq.sol: keccak256(abi.encodePacked("ECHOES.seed.v1", uint256(uint160(holder)))). The seed text stays so each wallet keeps the same rings and colors. */
+export function seedOf(address: string): bigint | null {
+  if (!/^0x[a-fA-F0-9]{40}$/.test(address)) return null;
+  return packedSeed(address);
 }
 
 /**
@@ -39,7 +42,7 @@ export function seedOf(address: string): bigint | null {
  * A fresh keccak per label keeps traits independent. Values that would bias a plain modulo are rejected.
  */
 export function uniformIndex(address: string, label: string, count: number): number {
-  const seed = seedOf(address);
+  const seed = packedSeed(address);
   if (seed === null || count <= 1) return 0;
   const span = BigInt(1) << BigInt(256);
   const limit = (span / BigInt(count)) * BigInt(count);

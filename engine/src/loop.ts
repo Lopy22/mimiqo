@@ -27,6 +27,7 @@ export type EchoState = {
   positions: Record<string, string>;
   copied: string[];
   symbolByToken: Record<string, string>;
+  tokenId?: string;
 };
 
 export type PublicEvent = {
@@ -68,7 +69,7 @@ export type MarketView = {
 export type StepInput = {
   now: number;
   block: bigint;
-  spawned: { holder: Address; wallet: Address; at: number }[];
+  spawned: { holder: Address; wallet: Address; at: number; tokenId?: string }[];
   killed: Address[];
   trades: {
     id: string;
@@ -133,7 +134,8 @@ function addr(value: string): Address {
 }
 
 function findEcho(state: EngineState, holder: string): EchoState | undefined {
-  return state.echoes.find((echo) => echo.holder === addr(holder));
+  const matches = state.echoes.filter((echo) => echo.holder === addr(holder));
+  return matches.find((echo) => echo.alive) ?? matches[matches.length - 1];
 }
 
 function minOut(quoted: bigint, slippageBps: bigint): bigint {
@@ -189,10 +191,39 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
     const existing = findEcho(state, holder);
     state.pendingSpawns = state.pendingSpawns.filter((holder) => holder !== addr(born.holder));
     if (existing) {
-      // Once dead, it stays dead. A repeated Spawned log cannot relight it.
-      if (!existing.alive) continue;
-      existing.wallet = addr(born.wallet);
+      const wallet = addr(born.wallet);
+      const replay = state.echoes.some((echo) => echo.holder === holder && echo.wallet === wallet);
+      // A repeated Spawned log for a wallet we already know must not relight a dead Mimiq.
+      if (!existing.alive && replay) continue;
+      if (!existing.alive) {
+        state.echoes.push({
+          holder,
+          wallet,
+          alive: true,
+          everSpawned: true,
+          spawnedAt: born.at,
+          echoBalance: 0n,
+          hypeBalance: 0n,
+          positions: {},
+          copied: [],
+          symbolByToken: {},
+          tokenId: born.tokenId,
+        });
+        pushEvent(state, {
+          id: `spawn-${holder}-${born.at}-next`,
+          at: new Date(born.at * 1000).toISOString(),
+          holder,
+          name: shortName(holder),
+          echoWallet: wallet,
+          kind: "spawn",
+          tokenSymbol: "MIMQ",
+          reason: "Minted a new Mimiq. The last one is dead, and this wallet holds at least $50 of $MIMQ again.",
+        });
+        continue;
+      }
+      existing.wallet = wallet;
       existing.everSpawned = true;
+      if (born.tokenId) existing.tokenId = born.tokenId;
       continue;
     }
     state.echoes.push({
@@ -206,6 +237,7 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
       positions: {},
       copied: [],
       symbolByToken: {},
+      tokenId: born.tokenId,
     });
     pushEvent(state, {
       id: `spawn-${holder}-${born.at}`,

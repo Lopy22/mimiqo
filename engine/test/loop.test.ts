@@ -134,21 +134,50 @@ describe("engine loop", () => {
     expect(died.state.echoes[0]?.alive).toBe(false);
   });
 
-  it("does not relight a dead Mimiq when the wallet buys back or a spawn log is replayed", () => {
+  it("does not relight a dead Mimiq when a spawn log is replayed", () => {
     const state = base();
     state.echoes[0]!.alive = false;
-    const boughtBack = applyStep(state, {
+    const replayed = applyStep(state, {
       ...input(),
       trades: [],
       spawned: [{ holder: HOLDER, wallet: WALLET, at: day }],
-      mintChecks: [{ holder: HOLDER, everSpawned: true, alive: false, valueUsd: 80n * WAD }],
     });
-    expect(boughtBack.state.echoes[0]?.alive).toBe(false);
-    expect(boughtBack.actions.some((action) => action.type === "spawn")).toBe(false);
+    expect(replayed.state.echoes).toHaveLength(1);
+    expect(replayed.state.echoes[0]?.alive).toBe(false);
+    expect(replayed.actions.some((action) => action.type === "spawn")).toBe(false);
 
-    const laterBuy = applyStep(boughtBack.state, input());
+    const laterBuy = applyStep(replayed.state, input());
     expect(laterBuy.actions).toHaveLength(0);
     expect(laterBuy.state.echoes[0]?.alive).toBe(false);
+  });
+
+  it("mints a fresh Mimiq after death", () => {
+    const state = base();
+    state.echoes[0]!.alive = false;
+    state.echoes[0]!.copied = [TOKEN];
+    state.echoes[0]!.hypeBalance = 4n * WAD;
+    const freshWallet = "0x0000000000000000000000000000000000000e02" as Address;
+    const funded = applyStep(state, {
+      ...input(),
+      trades: [],
+      mintChecks: [{ holder: HOLDER, everSpawned: true, alive: false, valueUsd: 80n * WAD }],
+    });
+    expect(funded.actions).toEqual([{ type: "spawn", holder: HOLDER }]);
+    expect(funded.state.echoes[0]?.alive).toBe(false);
+
+    const born = applyStep(funded.state, {
+      ...input(),
+      trades: [],
+      spawned: [{ holder: HOLDER, wallet: freshWallet, at: day, tokenId: "0x1000000000000000000000000000000000000ada" }],
+    });
+    expect(born.state.echoes).toHaveLength(2);
+    expect(born.state.echoes[0]?.alive).toBe(false);
+    expect(born.state.echoes[0]?.copied).toEqual([TOKEN]);
+    expect(born.state.echoes[1]?.alive).toBe(true);
+    expect(born.state.echoes[1]?.wallet).toBe(freshWallet);
+    expect(born.state.echoes[1]?.copied).toEqual([]);
+    expect(born.state.echoes[1]?.hypeBalance).toBe(0n);
+    expect(born.state.echoes[1]?.tokenId).toBe("0x1000000000000000000000000000000000000ada");
   });
 
   it("does not repeat an identical price-check hold every tick", () => {

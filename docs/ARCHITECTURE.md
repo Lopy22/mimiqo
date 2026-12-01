@@ -46,11 +46,11 @@ flowchart LR
 
 ### Mimiq NFT
 
-Soulbound ERC-721. ERC-5192 `locked` is always true. `transferFrom`, both `safeTransferFrom` overloads, `approve`, and `setApprovalForAll` revert with `Soulbound`. Token id is the holder address. `seedOf`, `traitsOf`, and `svgOf` are pure functions of that id. `tokenURI` is on-chain SVG, base64 JSON. Only Bay mints and burns. A wallet can be minted once, ever (`everSpawned`).
+Soulbound ERC-721. ERC-5192 `locked` is always true. `transferFrom`, both `safeTransferFrom` overloads, `approve`, and `setApprovalForAll` revert with `Soulbound`. The first token id is the holder address. A later life uses a different id, so its seed and mask are new. A burned id stays dead. `seedOf`, `traitsOf`, and `svgOf` are pure functions of the id. `tokenURI` is on-chain SVG, base64 JSON. Only Bay mints and burns. A wallet has at most one living Mimiq. After death, $50 mints a new one.
 
 ### Mimiq wallet
 
-EIP-1167 minimal proxy. Salt is the holder. `predictWallet` matches the deployed address. The implementation contract is initialized in its constructor so it cannot be taken over.
+EIP-1167 minimal proxy. The first clone's salt is the holder, so `predictWallet` matches that address. A later life gets a new clone with a different salt. The dead clone stays deployed and cannot be reinitialized, so its trades and approvals do not move to the new Mimiq.
 
 - `execute(target, value, data)` — operator only, target must be on Bay's whitelist, and the clone must still be the living wallet.
 - `approveToken` — operator only, spender must be whitelisted.

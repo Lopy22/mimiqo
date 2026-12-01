@@ -132,15 +132,12 @@ contract EchoesTest is Test {
     }
 
     function test_spawnIsOncePerWalletEver() public {
-        address wallet = _spawn(ada);
-        bay.kill(ada, "test");
-        assertEq(bay.walletOf(ada), address(0));
-        assertEq(echoNft.balanceOf(ada), 0);
-
+        _spawn(ada);
         echoToken.mint(ada, _bagForUsd(50e18));
-        vm.expectRevert(bytes("once"));
+        vm.expectRevert(bytes("live"));
         bay.spawn(ada);
-        assertTrue(wallet.code.length > 0);
+        assertEq(echoNft.balanceOf(ada), 1);
+        assertEq(bay.echoOf(ada), uint256(uint160(ada)));
     }
 
     function test_deadTokenCannotBeRevived() public {
@@ -152,23 +149,48 @@ contract EchoesTest is Test {
         assertEq(bay.walletOf(ada), address(0));
         assertTrue(bay.everSpawned(ada));
 
-        // Buying back to $50 does not restore the burned token, and Bay will not mint another.
         echoToken.mint(ada, _bagForUsd(80e18));
         assertGe(bay.holderValueUsd(ada), 50e18);
-        vm.expectRevert(bytes("once"));
-        bay.spawn(ada);
         vm.expectRevert(bytes("missing"));
         echoNft.ownerOf(tokenId);
         vm.expectRevert(bytes("missing"));
         echoNft.tokenURI(tokenId);
         assertEq(echoNft.balanceOf(ada), 0);
-        assertEq(echoNft.minted(), 1);
 
-        // Even a direct mint from the Bay address cannot relight the burned id.
+        // The burned id itself cannot be minted again, even by Bay.
         vm.prank(address(bay));
         vm.expectRevert(bytes("dead"));
         echoNft.mint(ada);
         assertEq(echoNft.balanceOf(ada), 0);
+        assertTrue(echoNft.dead(tokenId));
+    }
+
+    function test_rebuyMintsAFreshMimiq() public {
+        uint256 firstId = uint256(uint160(ada));
+        address firstWallet = _spawn(ada);
+        bay.kill(ada, "holder fell under $10");
+
+        echoToken.mint(ada, _bagForUsd(50e18));
+        address secondWallet = bay.spawn(ada);
+        uint256 secondId = bay.echoOf(ada);
+
+        assertTrue(secondId != firstId);
+        assertTrue(secondId != 0);
+        assertTrue(echoNft.dead(firstId));
+        assertEq(echoNft.ownerOf(secondId), ada);
+        assertEq(echoNft.balanceOf(ada), 1);
+        assertEq(bay.walletOf(ada), secondWallet);
+        assertTrue(secondWallet != firstWallet);
+        assertEq(MimiqWallet(payable(secondWallet)).holder(), ada);
+        assertEq(secondWallet.balance, 0);
+        assertTrue(distributor.living(ada));
+
+        vm.expectRevert(bytes("dead"));
+        MimiqWallet(payable(firstWallet)).execute(address(router), 0, "");
+
+        echoToken.mint(ada, _bagForUsd(50e18));
+        vm.expectRevert(bytes("live"));
+        bay.spawn(ada);
     }
 
     function test_spawnRevertsWhilePaused() public {

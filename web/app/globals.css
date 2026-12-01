@@ -364,6 +364,8 @@ tr.is-new td { animation: row-in 520ms ease; }
 .sigil svg { display: block; width: 100%; height: 100%; }
 .tape-broker { display: flex; align-items: center; gap: 8px; }
 .tape-broker .sigil { width: 26px; height: 30px; }
+.past-row { display: flex; flex-wrap: wrap; gap: 12px; padding: 16px; }
+.past-row .sigil { width: 88px; height: 101px; }
 .broker { display: block; width: 74%; height: auto; }
 .portrait-slot {
   position: relative;

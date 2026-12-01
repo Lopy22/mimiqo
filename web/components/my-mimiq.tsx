@@ -3,12 +3,23 @@
 import { EchoSearch } from "@/components/echo-search";
 import { MembershipCard } from "@/components/membership-card";
 import { useLive } from "@/components/live-provider";
+import type { EchoProfile } from "@/lib/present";
 
 const RULES = [
-  ["Activate", "$50 of $MIMQ. One broker per wallet, ever."],
+  ["Activate", "$50 of $MIMQ. One living broker. After it dies, $50 mints a new one."],
   ["On duty", "20% of the broker’s HYPE, at least $1, capped at 2% of the pool."],
-  ["Retire", "Only after a sale or transfer leaves under $10. A price drop does not."],
+  ["Retire", "Only after a sale or transfer leaves under $10. The dead one never comes back."],
 ];
+
+function currentEchoes(echoes: EchoProfile[]): EchoProfile[] {
+  const chosen = new Map<string, EchoProfile>();
+  for (const echo of echoes) {
+    const key = echo.holder.toLowerCase();
+    const previous = chosen.get(key);
+    if (!previous || (echo.alive && !previous.alive)) chosen.set(key, echo);
+  }
+  return [...chosen.values()];
+}
 
 export function MyMimiq() {
   const { book } = useLive();
@@ -33,11 +44,11 @@ export function MyMimiq() {
       <section className="stack">
         <header className="block-head">
           <h2>Brokers in this book</h2>
-          <span>{book.echoes.length}</span>
+          <span>{currentEchoes(book.echoes).length}</span>
         </header>
         <div className="card-grid">
-          {book.echoes.map((echo) => (
-            <MembershipCard key={echo.holder} echo={echo} />
+          {currentEchoes(book.echoes).map((echo) => (
+            <MembershipCard key={echo.tokenId ?? echo.holder} echo={echo} />
           ))}
         </div>
       </section>

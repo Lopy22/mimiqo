@@ -23,6 +23,7 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
       holder: echo.holder,
       name: short(echo.holder),
       echoWallet: echo.wallet,
+      tokenId: echo.tokenId,
       alive: echo.alive,
       spawnedAt: new Date(echo.spawnedAt * 1000).toISOString(),
       hypeBalance: `${formatHype(echo.hypeBalance)} HYPE`,

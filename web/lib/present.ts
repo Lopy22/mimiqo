@@ -31,6 +31,8 @@ export type EchoProfile = {
   tradeCount: number;
   percentLabel: string;
   summary: string;
+  /** On-chain id. The first life is the holder address. A later life is a different id, so the mask changes. */
+  tokenId?: string;
 };
 
 export type Winner = {
@@ -68,11 +70,16 @@ export function shortAddress(value: string): string {
   return `${value.slice(0, 6)}…${value.slice(-4)}`;
 }
 
-export function findEcho(book: Book, wallet: string): EchoProfile | undefined {
+export function echoesFor(book: Book, wallet: string): EchoProfile[] {
   const needle = wallet.toLowerCase();
-  return book.echoes.find(
+  return book.echoes.filter(
     (echo) => echo.holder.toLowerCase() === needle || echo.echoWallet.toLowerCase() === needle,
   );
+}
+
+export function findEcho(book: Book, wallet: string): EchoProfile | undefined {
+  const matches = echoesFor(book, wallet);
+  return matches.find((echo) => echo.alive) ?? matches[matches.length - 1];
 }
 
 export function entriesFor(book: Book, wallet: string): Entry[] {

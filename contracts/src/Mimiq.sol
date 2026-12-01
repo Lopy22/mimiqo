@@ -43,9 +43,20 @@ contract Mimiq is IERC5192 {
     }
 
     function mint(address to) external returns (uint256 tokenId) {
+        tokenId = uint256(uint160(to));
+        _mint(to, tokenId);
+    }
+
+    /// @notice A later life. `life` starts at 1. The id is never the burned holder id.
+    function mintLife(address to, uint256 life) external returns (uint256 tokenId) {
+        require(life > 0 && life < 256, "life");
+        tokenId = uint256(uint160(to)) | (life << 160);
+        _mint(to, tokenId);
+    }
+
+    function _mint(address to, uint256 tokenId) internal {
         require(msg.sender == bay, "bay");
         require(to != address(0), "to");
-        tokenId = uint256(uint160(to));
         require(!dead[tokenId], "dead");
         require(_owners[tokenId] == address(0), "exists");
         require(_balances[to] == 0, "has echo");

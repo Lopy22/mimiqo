@@ -7,7 +7,7 @@ const STEPS: { kicker: string; title: string; body: string; diagram: ReactNode }
   {
     kicker: "01",
     title: "Hold $50 of $MIMQ",
-    body: "The dollar value uses the HYPE price and the $MIMQ pool. One wallet can be minted once, ever, even after the first Mimiq stops.",
+    body: "The dollar value uses the HYPE price and the $MIMQ pool. A wallet can have one living Mimiq. After it dies, holding $50 again mints a new one. The dead one never comes back.",
     diagram: (
       <svg viewBox="0 0 64 40" aria-hidden>
         <rect x="4" y="8" width="36" height="24" rx="2" fill="none" stroke="#2ee6c7" />

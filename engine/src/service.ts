@@ -123,7 +123,7 @@ export async function runTick(input: {
     toBlock: to,
   });
 
-  const spawned: { holder: Address; wallet: Address; at: number }[] = [];
+  const spawned: { holder: Address; wallet: Address; at: number; tokenId?: string }[] = [];
   const killed: Address[] = [];
   let feesDeposited = 0n;
   const swaps: { token: string; tx: string }[] = [];
@@ -136,6 +136,7 @@ export async function runTick(input: {
       spawned.push({
         holder: String(decoded.args.holder).toLowerCase() as Address,
         wallet: String(decoded.args.wallet).toLowerCase() as Address,
+        tokenId: decoded.args.tokenId === undefined ? undefined : `0x${BigInt(decoded.args.tokenId).toString(16)}`,
         at: Number((await input.client.getBlock({ blockNumber: log.blockNumber })).timestamp),
       });
     } else if (decoded.eventName === "Killed") {

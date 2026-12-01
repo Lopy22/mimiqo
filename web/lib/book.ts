@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Book } from "./present";
 
 export type { Book, EchoProfile, Entry, Kind, Position, Winner } from "./present";
-export { entriesFor, findEcho, isAddress, kindLabel, shortAddress } from "./present";
+export { entriesFor, echoesFor, findEcho, isAddress, kindLabel, shortAddress } from "./present";
 
 const ADA = "0x1111111111111111111111111111111111111111";
 const BO = "0x2222222222222222222222222222222222222222";
@@ -26,6 +26,21 @@ export const sampleBook: Book = {
     {
       holder: ADA,
       name: "Ada",
+      echoWallet: "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa01",
+      tokenId: ADA,
+      alive: false,
+      spawnedAt: "2026-10-02T11:00:00.000Z",
+      hypeBalance: "0 HYPE",
+      echoValueUsd: "$0.00",
+      positions: [],
+      dayPnlHype: "0 HYPE",
+      tradeCount: 0,
+      percentLabel: "0%",
+      summary: "Retired. This mask stays dead. The wallet minted a new Mimiq after it held $50 again.",
+    },
+    {
+      holder: ADA,
+      name: "Ada",
       echoWallet: WADA,
       alive: true,
       spawnedAt: "2026-11-12T09:14:00.000Z",
@@ -38,6 +53,7 @@ export const sampleBook: Book = {
       dayPnlHype: "4.20 HYPE",
       tradeCount: 3,
       percentLabel: "62%",
+      tokenId: "0x0000000000000000000000011111111111111111111111111111111111111111",
       summary: "Alive. Copied three trades today and closed them in profit.",
     },
     {
