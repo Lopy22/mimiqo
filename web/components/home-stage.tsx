@@ -29,14 +29,23 @@ export function HomeStage() {
         <div className="relative z-10 mx-auto grid min-h-[88svh] max-w-6xl items-center gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[1.1fr_0.9fr]">
           <div>
             <p className="font-mono text-[11px] tracking-[0.22em] text-[#3ee0c3] uppercase">Chain 99801 · the return</p>
-            <motion.h1
-              className="mt-4 text-5xl leading-[0.92] font-medium tracking-tight text-balance sm:text-7xl"
-              initial={reduce ? false : { opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            >
-              The signal leaves. The Echo brings it home.
-            </motion.h1>
+            <h1 className="mt-4 text-5xl leading-[0.92] font-medium tracking-tight text-balance sm:text-7xl">
+              {["The signal leaves.", "The Echo brings it home."].map((line) => (
+                <span key={line} className="block">
+                  {line.split(" ").map((word, index) => (
+                    <motion.span
+                      key={word}
+                      className="mr-[0.28em] inline-block"
+                      initial={reduce ? false : { opacity: 0, y: 28 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.08 + index * 0.07, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      {word}
+                    </motion.span>
+                  ))}
+                </span>
+              ))}
+            </h1>
             <motion.p
               className="mt-5 max-w-xl text-lg leading-8 text-[#c5ddd6]"
               initial={reduce ? false : { opacity: 0, y: 16 }}
@@ -52,8 +61,8 @@ export function HomeStage() {
             </motion.div>
           </div>
           {lead ? (
-            <div className="relative mx-auto h-[420px] w-full max-w-[460px] sm:h-[520px]">
-              <EchoSigil echo={lead} hot />
+            <div className="relative mx-auto h-[460px] w-full max-w-[520px] bg-transparent sm:h-[560px]">
+              <EchoSigil echo={lead} hot rays />
               <p className="absolute bottom-6 left-6 font-mono text-xs tracking-[0.16em] text-white uppercase">{lead.name} · {rankOf(lead).name}</p>
             </div>
           ) : null}

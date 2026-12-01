@@ -16,7 +16,10 @@ export function EchoCard({ echo }: { echo: EchoProfile }) {
   function move(event: MouseEvent<HTMLAnchorElement>) {
     if (reduce) return;
     const box = event.currentTarget.getBoundingClientRect();
-    setSpot({ x: ((event.clientX - box.left) / box.width) * 100, y: ((event.clientY - box.top) / box.height) * 100 });
+    const nx = (event.clientX - box.left) / box.width - 0.5;
+    const ny = (event.clientY - box.top) / box.height - 0.5;
+    setSpot({ x: (nx + 0.5) * 100, y: (ny + 0.5) * 100 });
+    event.currentTarget.style.transform = `rotateY(${nx * 16}deg) rotateX(${-ny * 12}deg) translateY(-10px)`;
     setHot(true);
   }
 
@@ -24,7 +27,10 @@ export function EchoCard({ echo }: { echo: EchoProfile }) {
     <Link
       href={`/echo/${echo.holder}`}
       onMouseMove={move}
-      onMouseLeave={() => setHot(false)}
+      onMouseLeave={(event) => {
+        setHot(false);
+        event.currentTarget.style.transform = "";
+      }}
       className={`loot group relative block ${echo.alive ? "" : "loot-dead"} ${hot ? "is-hot" : ""}`}
       style={{ ["--tier" as string]: rank.color, ["--mx" as string]: `${spot.x}%`, ["--my" as string]: `${spot.y}%` }}
     >

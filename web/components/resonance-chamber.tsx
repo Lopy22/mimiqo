@@ -163,10 +163,17 @@ export function ResonanceChamber() {
 
   return (
     <section id="chamber" className="grid gap-3 lg:grid-cols-[200px_1fr_220px]" aria-label="Resonance chamber">
-      <aside className="panel flex flex-col justify-between p-4">
-        <p className="font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">Signal</p>
-        <p className="font-mono text-4xl text-[#3ee0c3]">{book.echoes.filter((echo) => echo.alive).length}</p>
-        <p className="text-sm text-[#c5ddd6]">Living cores on the scope. A red tick is a flatline.</p>
+      <aside className="panel flex flex-col gap-3 p-4">
+        <p className="font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">On the scope</p>
+        <p className="font-mono text-5xl text-[#3ee0c3]">{book.echoes.filter((echo) => echo.alive).length}</p>
+        <ul className="space-y-2">
+          {book.echoes.slice(0, 6).map((echo) => (
+            <li key={echo.holder} className="flex items-center justify-between gap-2 font-mono text-[11px]">
+              <span className={echo.alive ? "text-[#d7fff6]" : "text-[#ff8d7a]"}>{echo.name}</span>
+              <span className="text-[#f0b429]">{echo.alive ? echo.dayPnlHype : "flat"}</span>
+            </li>
+          ))}
+        </ul>
       </aside>
       <div className="panel overflow-hidden">
         <canvas ref={canvasRef} className="block h-[68svh] w-full sm:h-[560px]" />

@@ -45,18 +45,18 @@ export default function DocsPage() {
   return (
     <article className="space-y-8">
       <header className="space-y-3">
-        <p className="text-[11px] tracking-[0.28em] text-[#3de0ff] uppercase">Plain language</p>
-        <h1 className="font-heading text-5xl leading-[0.9] text-balance sm:text-7xl">How Echoes works, without the jargon.</h1>
-        <p className="max-w-2xl text-base leading-7 text-muted-foreground">
-          $ECHO is the coin. An Echo is the copy-trader that follows a wallet. HYPE is the gas coin of Elysium, and the coin the Echo spends when it copies a buy.
+        <p className="font-mono text-[11px] tracking-[0.22em] text-[#3ee0c3] uppercase">The rules, in the open</p>
+        <h1 className="text-5xl leading-[0.95] font-medium tracking-tight text-balance sm:text-6xl">How a signal becomes an Echo.</h1>
+        <p className="max-w-2xl text-base leading-7 text-[#c5ddd6]">
+          $ECHO is the coin. An Echo is the relic that copies a wallet. HYPE is what that relic spends.
         </p>
       </header>
-      <div className="space-y-3">
+      <div className="grid gap-3 md:grid-cols-2">
         {sections.map((section, index) => (
-          <section key={section.title} className="glass hud-corners px-5 py-5">
-            <p className="text-[11px] tracking-[0.2em] text-[#d6ff4a]/80 uppercase">0{index + 1}</p>
-            <h2 className="font-heading mt-1 text-4xl leading-none">{section.title}</h2>
-            <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">{section.body}</p>
+          <section key={section.title} className="panel px-5 py-5">
+            <p className="font-mono text-[11px] tracking-[0.2em] text-[#f0b429] uppercase">0{index + 1}</p>
+            <h2 className="mt-2 text-2xl font-medium tracking-tight">{section.title}</h2>
+            <p className="mt-3 text-sm leading-7 text-[#b7cdc6]">{section.body}</p>
           </section>
         ))}
       </div>

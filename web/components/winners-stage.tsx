@@ -10,8 +10,8 @@ export function WinnersStage() {
   return (
     <div className="space-y-8">
       <section className="space-y-3">
-        <p className="font-mono text-[11px] tracking-[0.28em] text-[#3de0ff] uppercase">{book.dayLabel}</p>
-        <h1 className="font-heading text-5xl leading-[0.9] text-balance sm:text-7xl">Today&apos;s three Echoes.</h1>
+        <p className="font-mono text-[11px] tracking-[0.22em] text-[#f0b429] uppercase">{book.dayLabel}</p>
+        <h1 className="text-5xl leading-[0.95] font-medium tracking-tight text-balance sm:text-6xl">The three returns that paid.</h1>
         <p className="max-w-2xl text-base leading-7 text-muted-foreground">
           At 00:00 UTC the engine ranks living Echoes by that day&apos;s trading profit. An Echo has to be alive, in profit,
           and have made at least one trade. If two profits match, the higher percent gain wins. If that matches too, the
