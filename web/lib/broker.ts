@@ -1,20 +1,21 @@
-import { traitsFromAddress } from "@/lib/avatar";
+import { uniformIndex } from "@/lib/avatar";
 
 export type Accessory = "headset" | "visor" | "tie" | "monocle" | "shades";
 export type Suit = "lapel" | "tie" | "turtleneck" | "jacket";
 export type Beard = "none" | "mustache" | "beard" | "goatee";
 export type Expression = "neutral" | "smirk" | "confident";
-
-/** How many illustrated files exist for one archetype: `/brokers/<slug>-<variant>.webp`. */
-export const PORTRAIT_VARIANTS = 3;
+export type Emblem = "herald" | "oracle" | "strategos" | "leviathan" | "lethe";
+export type MaterialSlug = "bronze" | "silver" | "gold" | "platinum" | "diamond" | "legend";
 
 export type Broker = {
   callSign: string;
   archetype: string;
-  slug: string;
-  variant: number;
+  slug: Emblem;
+  material: string;
+  materialSlug: MaterialSlug;
+  materialColor: string;
   persona: string;
-  emblem: "scout" | "analyst" | "whale" | "contrarian" | "night";
+  emblem: Emblem;
   face: number;
   hair: number;
   eyes: number;
@@ -33,12 +34,21 @@ export type Broker = {
   discipline: number;
 };
 
-const ARCHETYPES: { name: string; slug: string; persona: string; accessory: Accessory }[] = [
-  { name: "The Scout", slug: "scout", persona: "Takes the first clean print.", accessory: "visor" },
-  { name: "The Analyst", slug: "analyst", persona: "Waits until the fee looks normal.", accessory: "monocle" },
-  { name: "The Whale Shadow", slug: "whale", persona: "Copies size, not noise.", accessory: "shades" },
-  { name: "The Contrarian", slug: "contrarian", persona: "Fades the opening rush.", accessory: "tie" },
-  { name: "The Night Desk", slug: "night", persona: "Works the quiet hours.", accessory: "headset" },
+const ARCHETYPES: { name: string; slug: Emblem; persona: string }[] = [
+  { name: "Herald", slug: "herald", persona: "Takes the first clean print." },
+  { name: "Oracle", slug: "oracle", persona: "Waits until the fee looks normal." },
+  { name: "Strategos", slug: "strategos", persona: "Fades the opening rush." },
+  { name: "Leviathan", slug: "leviathan", persona: "Copies size, not noise." },
+  { name: "Lethe", slug: "lethe", persona: "Works the quiet hours." },
+];
+
+const MATERIALS: { name: string; slug: MaterialSlug; color: string }[] = [
+  { name: "Bronze", slug: "bronze", color: "#e0a070" },
+  { name: "Silver", slug: "silver", color: "#d5deea" },
+  { name: "Gold", slug: "gold", color: "#ffd56a" },
+  { name: "Platinum", slug: "platinum", color: "#d6ff4a" },
+  { name: "Diamond", slug: "diamond", color: "#9be7ff" },
+  { name: "Legend", slug: "legend", color: "#ffe38a" },
 ];
 
 const SKIN: { base: string; shade: string }[] = [
@@ -51,68 +61,71 @@ const SKIN: { base: string; shade: string }[] = [
   { base: "#3d2918", shade: "#26180e" },
 ];
 const HAIR = ["#161412", "#3b2a22", "#6d4c32", "#c2b09a", "#2a3344", "#0e1216", "#8a3b2a"];
+const BEARDS: Beard[] = ["none", "mustache", "beard", "goatee"];
+const MOUTHS: Expression[] = ["neutral", "smirk", "confident"];
+const SUITS: Suit[] = ["lapel", "tie", "turtleneck", "jacket"];
+const ACCESSORIES: Accessory[] = ["headset", "visor", "tie", "monocle", "shades"];
+
+function pick<T>(address: string, label: string, values: readonly T[]): T {
+  return values[uniformIndex(address, label, values.length)];
+}
 
 export function callSign(address: string): string {
   const hex = address.replace(/^0x/i, "").replace(/[^a-fA-F0-9]/g, "");
   return `MQ-${(hex.slice(0, 4) || "0000").toUpperCase()}`;
 }
 
-function mixAddress(address: string): number {
-  const traits = traitsFromAddress(address);
-  let mix = 0;
-  const hex = address.slice(2);
-  for (let index = 0; index < hex.length; index += 1) {
-    mix = (Math.imul(mix, 33) + Number.parseInt(hex[index], 16)) >>> 0;
-  }
-  const bearing = traits?.bearing ?? 0;
-  const rings = traits?.rings ?? 2;
-  const glyph = traits?.glyph.charCodeAt(0) ?? 1;
-  return (mix ^ Math.imul(bearing, 131) ^ Math.imul(rings, 17) ^ glyph) >>> 0;
-}
-
-const BEARDS: Beard[] = ["none", "mustache", "beard", "goatee"];
-const MOUTHS: Expression[] = ["neutral", "smirk", "confident"];
-const SUITS: Suit[] = ["lapel", "tie", "turtleneck", "jacket"];
-const EMBLEMS = ["scout", "analyst", "whale", "contrarian", "night"] as const;
-
-function stat(mix: number, shift: number): number {
-  return 38 + ((mix >>> shift) % 58);
-}
-
+/** Every trait is its own uniform draw. Nothing is rarer than anything else. */
 export function brokerOf(address: string): Broker {
-  const mix = mixAddress(address);
-  const archetype = ARCHETYPES[mix % ARCHETYPES.length];
-  const hair = (mix >>> 3) % 6;
-  let beard = BEARDS[(mix >>> 7) % BEARDS.length];
-  if (hair === 5 && beard === "none") beard = "beard";
-  const skin = SKIN[(mix >>> 13) % SKIN.length];
+  const archetype = pick(address, "envoy", ARCHETYPES);
+  const material = pick(address, "material", MATERIALS);
+  const skin = pick(address, "skin", SKIN);
   return {
     callSign: callSign(address),
     archetype: archetype.name,
     slug: archetype.slug,
-    variant: 1 + ((mix >>> 24) % PORTRAIT_VARIANTS),
+    material: material.name,
+    materialSlug: material.slug,
+    materialColor: material.color,
     persona: archetype.persona,
-    emblem: EMBLEMS[mix % EMBLEMS.length],
-    face: (mix >>> 8) % 5,
-    hair,
-    eyes: (mix >>> 6) % 4,
-    collar: (mix >>> 11) % 4,
-    beard,
-    expression: MOUTHS[(mix >>> 15) % MOUTHS.length],
-    suit: SUITS[(mix >>> 18) % SUITS.length],
+    emblem: archetype.slug,
+    face: uniformIndex(address, "face", 5),
+    hair: uniformIndex(address, "hair", 6),
+    eyes: uniformIndex(address, "eyes", 4),
+    collar: uniformIndex(address, "collar", 4),
+    beard: pick(address, "beard", BEARDS),
+    expression: pick(address, "expression", MOUTHS),
+    suit: pick(address, "suit", SUITS),
     skin: skin.base,
     shade: skin.shade,
-    hairColor: HAIR[(mix >>> 16) % HAIR.length],
-    accessory: archetype.accessory,
-    earpiece: (mix >>> 21) % 3 === 0,
-    glasses: archetype.accessory !== "shades" && archetype.accessory !== "visor" && (mix >>> 22) % 2 === 0,
-    speed: stat(mix, 4),
-    nerve: stat(mix, 9),
-    discipline: stat(mix, 14),
+    hairColor: pick(address, "hairColor", HAIR),
+    accessory: pick(address, "accessory", ACCESSORIES),
+    earpiece: uniformIndex(address, "earpiece", 2) === 1,
+    glasses: uniformIndex(address, "glasses", 2) === 1,
+    speed: 38 + uniformIndex(address, "speed", 58),
+    nerve: 38 + uniformIndex(address, "nerve", 58),
+    discipline: 38 + uniformIndex(address, "discipline", 58),
   };
 }
 
-/** Public path for the illustrated portrait. The wallet seed already chose `variant`. */
+/** Base body. One file per envoy and metal: `/brokers/herald-bronze.webp`. */
 export function portraitSrc(broker: Broker): string {
-  return `/brokers/${broker.slug}-${broker.variant}.webp`;
+  return `/brokers/${broker.slug}-${broker.materialSlug}.webp`;
+}
+
+/** Transparent layers, painted bottom to top, once the art is in `public/brokers/layers`. */
+export function plannedOverlays(broker: Broker): string[] {
+  return [
+    `/brokers/layers/suit-${broker.suit}.webp`,
+    `/brokers/layers/hair-${broker.hair}.webp`,
+    `/brokers/layers/beard-${broker.beard}.webp`,
+    `/brokers/layers/accessory-${broker.accessory}.webp`,
+  ];
+}
+
+const SHIP_OVERLAYS = false;
+
+/** The card loads the base body only, until the transparent layers are actually in the folder. */
+export function portraitOverlays(broker: Broker): string[] {
+  return SHIP_OVERLAYS ? plannedOverlays(broker) : [];
 }

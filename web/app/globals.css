@@ -423,6 +423,16 @@ tr.is-new td { animation: row-in 520ms ease; }
 .traits span { color: var(--muted-foreground); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; }
 .traits i { display: block; height: 3px; border-radius: 2px; background: var(--tier, var(--primary)); }
 .member-name span, .member-stats dt { color: var(--muted-foreground); font-size: 12px; }
+.member-name .envoy { color: var(--muted-foreground); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
+.portrait-slot .portrait-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  pointer-events: none;
+}
 .member-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
 .member-stats dd { margin: 0; font-variant-numeric: tabular-nums; }
 .status-live { margin: 0; color: var(--primary); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }

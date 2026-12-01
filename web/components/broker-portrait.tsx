@@ -1,5 +1,5 @@
 import { PortraitImage } from "@/components/portrait-image";
-import { brokerOf, portraitSrc, type Expression } from "@/lib/broker";
+import { brokerOf, portraitOverlays, portraitSrc, type Expression } from "@/lib/broker";
 
 const HEADS = [
   { rx: 34, ry: 40 },
@@ -43,7 +43,7 @@ export function BrokerPortrait({
   const right = cx + head.rx;
   const eyeY = cy - 6;
   const ink = "#24180f";
-  const suit = broker.emblem === "night" ? "#141a24" : "#1c2836";
+  const suit = broker.emblem === "lethe" ? "#141a24" : "#1c2836";
   const lapel = "#2c3c50";
   const shirt = "#e7eef2";
   return (
@@ -54,6 +54,7 @@ export function BrokerPortrait({
       height={height}
       priority={priority}
       retired={retired}
+      overlays={portraitOverlays(broker)}
       fallback={
     <svg className={retired ? "broker is-retired" : "broker"} width={width} height={height} viewBox="0 0 200 214" role="img" aria-label={`${broker.callSign}, ${broker.archetype}`}>
       <circle cx="100" cy="100" r="78" fill={tier} fillOpacity={retired ? 0.08 : 0.16} />

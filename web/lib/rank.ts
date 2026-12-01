@@ -1,3 +1,8 @@
+/**
+ * Day-profit labels from an earlier card. The portrait metal is not this.
+ * It is chosen off-chain from the wallet seed in `broker.ts`, one of six materials, equally likely.
+ * Nothing on-chain stores bronze, silver, gold, platinum, diamond, or legend.
+ */
 import type { EchoProfile } from "@/lib/present";
 
 export type RankName = "Bronze" | "Silver" | "Gold" | "Platinum" | "Diamond" | "Legend" | "Fallen";

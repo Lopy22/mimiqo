@@ -10,6 +10,7 @@ export function PortraitImage({
   height,
   priority = false,
   retired = false,
+  overlays = [],
   fallback,
 }: {
   src: string;
@@ -18,6 +19,7 @@ export function PortraitImage({
   height: number;
   priority?: boolean;
   retired?: boolean;
+  overlays?: string[];
   fallback: ReactNode;
 }) {
   const [failed, setFailed] = useState(false);
@@ -40,6 +42,18 @@ export function PortraitImage({
         onError={() => setFailed(true)}
         {...(priority ? { priority: true } : { loading: "lazy" as const })}
       />
+      {overlays.map((layer) => (
+        <Image
+          key={layer}
+          src={layer}
+          alt=""
+          width={width}
+          height={height}
+          sizes={`${width}px`}
+          className="portrait-layer"
+          aria-hidden
+        />
+      ))}
       <svg className="tier-ring" viewBox="0 0 200 214" aria-hidden="true">
         <circle cx="100" cy="100" r="78" fill="none" stroke="currentColor" strokeWidth="2.5" />
       </svg>

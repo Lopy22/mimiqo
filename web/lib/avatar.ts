@@ -19,7 +19,7 @@ export type EchoTraits = {
 };
 
 /** Same packing as Mimiq.sol: keccak256(abi.encodePacked("ECHOES.seed.v1", uint256(uint160(holder)))). The seed text stays so each wallet keeps the same rings and colors. */
-export function traitsFromAddress(address: string): EchoTraits | null {
+export function seedOf(address: string): bigint | null {
   if (!/^0x[a-fA-F0-9]{40}$/.test(address)) return null;
   const prefix = new TextEncoder().encode("ECHOES.seed.v1");
   const id = new Uint8Array(32);
@@ -31,7 +31,39 @@ export function traitsFromAddress(address: string): EchoTraits | null {
   const packed = new Uint8Array(prefix.length + 32);
   packed.set(prefix, 0);
   packed.set(id, prefix.length);
-  const seed = BigInt(`0x${keccak256(packed)}`);
+  return BigInt(`0x${keccak256(packed)}`);
+}
+
+/**
+ * Index in `0 .. count-1`, each value equally likely.
+ * A fresh keccak per label keeps traits independent. Values that would bias a plain modulo are rejected.
+ */
+export function uniformIndex(address: string, label: string, count: number): number {
+  const seed = seedOf(address);
+  if (seed === null || count <= 1) return 0;
+  const span = BigInt(1) << BigInt(256);
+  const limit = (span / BigInt(count)) * BigInt(count);
+  let digest = seed;
+  for (let round = 0; round < 4; round += 1) {
+    const tag = new TextEncoder().encode(`MIMIQ.trait.v1:${label}:${round}:`);
+    const body = new Uint8Array(32);
+    let rest = digest;
+    for (let i = 31; i >= 0; i -= 1) {
+      body[i] = Number(rest & BigInt(255));
+      rest >>= BigInt(8);
+    }
+    const packed = new Uint8Array(tag.length + 32);
+    packed.set(tag, 0);
+    packed.set(body, tag.length);
+    digest = BigInt(`0x${keccak256(packed)}`);
+    if (digest < limit) return Number(digest % BigInt(count));
+  }
+  return Number(digest % BigInt(count));
+}
+
+export function traitsFromAddress(address: string): EchoTraits | null {
+  const seed = seedOf(address);
+  if (seed === null) return null;
   const signal = SIGNALS[Number((seed >> BigInt(16)) % BigInt(4))];
   return {
     rings: Number(seed % BigInt(5)) + 2,

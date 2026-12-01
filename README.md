@@ -29,13 +29,15 @@ Then open [http://127.0.0.1:43123](http://127.0.0.1:43123).
 
 The site opens on a **sample day**, so you can read every kind of decision before anything is deployed. It says so on the page.
 
-## Broker pictures
+## Envoy pictures
 
-Each card looks for a picture in `web/public/brokers/`. That folder is already there. The file name is the role, a dash, and a number from 1 to 3:
+Each card looks for one picture in `web/public/brokers/`. That folder is already there. The file name is the envoy, a dash, and the metal:
 
-`scout-1.webp`, `scout-2.webp`, `scout-3.webp`, and the same pattern for `analyst`, `whale`, `contrarian`, and `night`.
+`herald-bronze.webp`, `herald-silver.webp`, `herald-gold.webp`, `herald-platinum.webp`, `herald-diamond.webp`, `herald-legend.webp`.
 
-The wallet picks the number. Drop a new `.webp` in with the same name when the final art is ready. If a file is missing, the card draws the built-in picture instead.
+The same six metals exist for `oracle`, `strategos`, `leviathan`, and `lethe`. The wallet seed picks the envoy and the metal. Every pairing is equally likely. Drop a new `.webp` in with the same name when the final art is ready. If a file is missing, the card draws the built-in picture instead.
+
+Hair, beard, suit, and accessory are separate transparent pictures, stacked on that body in this order: suit, hair, beard, accessory. Those files are not in the project yet. When you have them, they go in a new folder named `layers` inside `web/public/brokers`, for example `web/public/brokers/layers/hair-0.webp`. The card does not ask for them until that switch is turned on, so scrolling stays as fast as one picture per card.
 
 ## Run the tests
 

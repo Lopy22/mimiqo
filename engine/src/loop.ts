@@ -189,7 +189,8 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
     const existing = findEcho(state, holder);
     state.pendingSpawns = state.pendingSpawns.filter((holder) => holder !== addr(born.holder));
     if (existing) {
-      existing.alive = true;
+      // Once dead, it stays dead. A repeated Spawned log cannot relight it.
+      if (!existing.alive) continue;
       existing.wallet = addr(born.wallet);
       existing.everSpawned = true;
       continue;

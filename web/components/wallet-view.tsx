@@ -6,7 +6,6 @@ import { BrokerPortrait } from "@/components/broker-portrait";
 import { brokerOf } from "@/lib/broker";
 import { TradeTable } from "@/components/trade-table";
 import { useLive } from "@/components/live-provider";
-import { rankOf } from "@/lib/rank";
 import { entriesFor, findEcho, shortAddress } from "@/lib/present";
 
 function dollars(label: string): number | null {
@@ -32,24 +31,25 @@ export function WalletView({ wallet }: { wallet: string }) {
       </div>
     );
   }
-  const rank = rankOf(echo);
   const broker = brokerOf(echo.holder);
+  const tone = echo.alive ? broker.materialColor : "#ff5d73";
   const held = dollars(echo.echoValueUsd);
   const span = held === null ? 0 : Math.max(0, Math.min(100, (held / 50) * 100));
   const rows = entriesFor(book, wallet);
   return (
     <div className="stack">
       <header className="wallet-head">
-        <div className={echo.alive ? "member wallet-card" : "member wallet-card is-fallen"} style={{ ["--tier" as string]: echo.alive ? rank.color : "#ff5d73" }}>
+        <div className={echo.alive ? "member wallet-card" : "member wallet-card is-fallen"} style={{ ["--tier" as string]: tone }}>
           <div className="member-top">
             <span>{broker.callSign}</span>
-            <span style={{ color: echo.alive ? rank.color : "#ff5d73" }}>{rank.name}</span>
+            <span style={{ color: tone }}>{broker.material}</span>
           </div>
           <div className="member-mark">
-            <BrokerPortrait address={echo.holder} tier={echo.alive ? rank.color : "#ff5d73"} retired={!echo.alive} size={188} priority />
+            <BrokerPortrait address={echo.holder} tier={tone} retired={!echo.alive} size={188} priority />
           </div>
           <div className="member-name">
             <strong>{broker.archetype}</strong>
+            <span className="envoy">Envoy of Elysium</span>
             <span>{echo.name} · {shortAddress(echo.holder)}</span>
           </div>
           <p className="persona">{broker.persona}</p>

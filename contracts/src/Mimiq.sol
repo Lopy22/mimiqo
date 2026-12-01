@@ -20,6 +20,8 @@ contract Mimiq is IERC5192 {
 
     mapping(uint256 tokenId => address owner) private _owners;
     mapping(address owner => uint256 balance) private _balances;
+    /// @notice Set on burn and never cleared. A burned id cannot be minted again.
+    mapping(uint256 tokenId => bool) public dead;
 
     event Transfer(address indexed from, address indexed to, uint256 indexed tokenId);
     event BaySet(address indexed bay);
@@ -44,6 +46,7 @@ contract Mimiq is IERC5192 {
         require(msg.sender == bay, "bay");
         require(to != address(0), "to");
         tokenId = uint256(uint160(to));
+        require(!dead[tokenId], "dead");
         require(_owners[tokenId] == address(0), "exists");
         require(_balances[to] == 0, "has echo");
         _owners[tokenId] = to;
@@ -57,6 +60,7 @@ contract Mimiq is IERC5192 {
         require(msg.sender == bay, "bay");
         address owner = _owners[tokenId];
         require(owner != address(0), "missing");
+        dead[tokenId] = true;
         _balances[owner] = 0;
         delete _owners[tokenId];
         emit Transfer(owner, address(0), tokenId);

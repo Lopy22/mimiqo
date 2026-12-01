@@ -143,6 +143,34 @@ contract EchoesTest is Test {
         assertTrue(wallet.code.length > 0);
     }
 
+    function test_deadTokenCannotBeRevived() public {
+        uint256 tokenId = uint256(uint160(ada));
+        _spawn(ada);
+        bay.kill(ada, "holder fell under $10");
+        assertTrue(echoNft.dead(tokenId));
+        assertEq(bay.echoOf(ada), 0);
+        assertEq(bay.walletOf(ada), address(0));
+        assertTrue(bay.everSpawned(ada));
+
+        // Buying back to $50 does not restore the burned token, and Bay will not mint another.
+        echoToken.mint(ada, _bagForUsd(80e18));
+        assertGe(bay.holderValueUsd(ada), 50e18);
+        vm.expectRevert(bytes("once"));
+        bay.spawn(ada);
+        vm.expectRevert(bytes("missing"));
+        echoNft.ownerOf(tokenId);
+        vm.expectRevert(bytes("missing"));
+        echoNft.tokenURI(tokenId);
+        assertEq(echoNft.balanceOf(ada), 0);
+        assertEq(echoNft.minted(), 1);
+
+        // Even a direct mint from the Bay address cannot relight the burned id.
+        vm.prank(address(bay));
+        vm.expectRevert(bytes("dead"));
+        echoNft.mint(ada);
+        assertEq(echoNft.balanceOf(ada), 0);
+    }
+
     function test_spawnRevertsWhilePaused() public {
         echoToken.mint(ada, _bagForUsd(50e18));
         bay.pause();

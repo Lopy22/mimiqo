@@ -134,6 +134,23 @@ describe("engine loop", () => {
     expect(died.state.echoes[0]?.alive).toBe(false);
   });
 
+  it("does not relight a dead Mimiq when the wallet buys back or a spawn log is replayed", () => {
+    const state = base();
+    state.echoes[0]!.alive = false;
+    const boughtBack = applyStep(state, {
+      ...input(),
+      trades: [],
+      spawned: [{ holder: HOLDER, wallet: WALLET, at: day }],
+      mintChecks: [{ holder: HOLDER, everSpawned: true, alive: false, valueUsd: 80n * WAD }],
+    });
+    expect(boughtBack.state.echoes[0]?.alive).toBe(false);
+    expect(boughtBack.actions.some((action) => action.type === "spawn")).toBe(false);
+
+    const laterBuy = applyStep(boughtBack.state, input());
+    expect(laterBuy.actions).toHaveLength(0);
+    expect(laterBuy.state.echoes[0]?.alive).toBe(false);
+  });
+
   it("does not repeat an identical price-check hold every tick", () => {
     const once = applyStep(base(), { ...input(), trades: [], priceChecks: [{ holder: HOLDER, balance: 10n * WAD, valueUsd: 4n * WAD }] });
     const twice = applyStep(once.state, { ...input(), trades: [], priceChecks: [{ holder: HOLDER, balance: 10n * WAD, valueUsd: 4n * WAD }] });
