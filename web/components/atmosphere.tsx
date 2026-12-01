@@ -39,10 +39,6 @@ export function Atmosphere({ children }: { children: ReactNode }) {
 
   const night = mode === "auto" ? utcNight() : mode === "night";
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = night ? "night" : "day";
-  }, [night]);
-
   const blip = useMemo(() => {
     let ctx: AudioContext | null = null;
     return () => {

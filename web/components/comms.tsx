@@ -31,27 +31,18 @@ export function Comms() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const names = book.echoes.map((echo) => echo.name);
-  const a = names[chatter % Math.max(1, names.length)] ?? "Ada";
-  const b = names[(chatter + 1) % Math.max(1, names.length)] ?? "Bo";
-  const line = events[chatter % Math.max(1, events.length)]?.reason ?? "The pool is quiet.";
+  const line = events[chatter % Math.max(1, events.length)];
+  const name = line?.name ?? book.echoes[0]?.name ?? "Echo";
 
   return (
-    <div className="space-y-3">
-      <p className="overflow-hidden rounded-full border border-white/15 bg-white/5 px-4 py-2 font-mono text-xs text-[#d5deea]">
-        <span className="text-[#d6ff4a]">{a}</span>
-        <span className="text-white/40"> → </span>
-        <span className="text-[#3de0ff]">{b}</span>
-        <span className="text-white/50"> · </span>
-        {line.slice(0, 90)}
+    <div className="panel px-4 py-4">
+      <p className="font-mono text-[10px] tracking-[0.18em] text-[#8aa39c] uppercase">Return delay</p>
+      <p className="mt-2 min-h-12 font-mono text-sm leading-6 text-[#d7fff6]">
+        <span className="text-[#f0b429]">{name}</span>
+        <span className="text-[#8aa39c]"> · </span>
+        {latest.slice(0, count)}
+        <span className="ml-0.5 inline-block h-4 w-1.5 translate-y-0.5 bg-[#3ee0c3] align-middle caret-blink" aria-hidden />
       </p>
-      <div className="glass hud-corners px-4 py-4">
-        <p className="font-mono text-[10px] tracking-[0.22em] text-[#8ea0b8] uppercase">Echo comms</p>
-        <p className="mt-2 min-h-12 font-serif text-xl leading-7 text-foreground">
-          {latest.slice(0, count)}
-          <span className="ml-0.5 inline-block h-5 w-2 translate-y-0.5 bg-[#d6ff4a] align-middle caret-blink" aria-hidden />
-        </p>
-      </div>
     </div>
   );
 }

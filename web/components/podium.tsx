@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import { EchoPortrait } from "@/components/echo-portrait";
+import { EchoSigil } from "@/components/echo-sigil";
 import type { Winner } from "@/lib/present";
 
 const place = ["", "1st", "2nd", "3rd"];
@@ -21,7 +21,6 @@ function untilMidnight(now: number): string {
 export function Podium({ winners }: { winners: Winner[] }) {
   const reduce = useReducedMotion();
   const [clock, setClock] = useState("--:--:--");
-  const [burst, setBurst] = useState(!reduce);
 
   useEffect(() => {
     const tick = () => setClock(untilMidnight(Date.now()));
@@ -30,48 +29,31 @@ export function Podium({ winners }: { winners: Winner[] }) {
     return () => window.clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    if (reduce) return;
-    const timer = window.setTimeout(() => setBurst(false), 2600);
-    return () => window.clearTimeout(timer);
-  }, [reduce]);
-
   if (winners.length === 0) {
     return <p className="glass rounded-2xl px-4 py-8 text-sm text-muted-foreground">No Echo finished the day alive, in profit, and with a trade. There is nothing to pay.</p>;
   }
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#070b12] px-3 py-8 sm:px-6">
-      <div className="spotlight spotlight-left" aria-hidden />
-      <div className="spotlight spotlight-mid" aria-hidden />
-      <div className="spotlight spotlight-right" aria-hidden />
-      {burst ? (
-        <div className="confetti" aria-hidden>
-          {Array.from({ length: 28 }, (_, index) => (
-            <i key={index} style={{ left: `${(index * 37) % 100}%`, animationDelay: `${(index % 8) * 0.08}s`, background: index % 3 === 0 ? "#d6ff4a" : index % 3 === 1 ? "#3de0ff" : "#ffd56a" }} />
-          ))}
-        </div>
-      ) : null}
-      <p className="relative z-10 text-center text-[11px] tracking-[0.28em] text-[#ffd56a] uppercase">Next podium · 00:00 UTC · {clock}</p>
-      <ol className="relative z-10 mt-6 grid items-end gap-3 sm:grid-cols-3">
+    <div className="panel px-3 py-5 sm:px-5">
+      <p className="font-mono text-[11px] tracking-[0.18em] text-[#f0b429] uppercase">Next payout · 00:00 UTC · {clock}</p>
+      <ol className="mt-4 grid gap-3">
         {winners.map((winner) => (
           <motion.li
             key={winner.holder}
-            className={winner.rank === 1 ? "order-1 sm:order-2" : winner.rank === 2 ? "order-2 sm:order-1" : "order-3"}
-            initial={reduce ? false : { opacity: 0, y: 80 }}
+            initial={reduce ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ type: "spring", stiffness: 120, damping: 14, delay: 0.15 + winner.rank * 0.12 }}
+            transition={{ duration: 0.35, delay: winner.rank * 0.06 }}
           >
-            <Link href={`/echo/${winner.holder}`} className={`podium-card rank-${winner.rank}`}>
-              <span className={`rank-medal rank-medal-${winner.rank}`}>{place[winner.rank]}</span>
-              <div className="mx-auto mt-3 aspect-square w-36 overflow-hidden rounded-xl border border-white/10 sm:w-40">
-                <EchoPortrait echo={{ holder: winner.holder, alive: true, dayPnlHype: winner.dayPnlHype }} />
-              </div>
-              <h3 className="font-heading mt-3 text-4xl leading-none">{winner.name}</h3>
-              <p className="mt-2 text-lg text-[#d6ff4a]">{winner.dayPnlHype}</p>
-              <p className="mt-1 text-xs tracking-wide text-muted-foreground">
-                {winner.percentLabel} · {winner.tradeCount} {winner.tradeCount === 1 ? "trade" : "trades"}
-              </p>
+            <Link href={`/echo/${winner.holder}`} className="grid grid-cols-[4.5rem_1fr] items-center gap-3 border border-[rgba(62,224,195,0.16)] bg-[#071016] p-2 sm:grid-cols-[6rem_1fr_auto]">
+              <span className="aspect-square overflow-hidden">
+                <EchoSigil echo={{ holder: winner.holder, alive: true, dayPnlHype: winner.dayPnlHype, tradeCount: winner.tradeCount }} />
+              </span>
+              <span>
+                <span className="font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">{place[winner.rank]}</span>
+                <span className="mt-1 block text-xl font-medium">{winner.name}</span>
+                <span className="font-mono text-xs text-[#9fb0aa]">{winner.percentLabel} · {winner.tradeCount} {winner.tradeCount === 1 ? "trade" : "trades"}</span>
+              </span>
+              <span className="hidden font-mono text-lg text-[#3ee0c3] tabular-nums sm:block">{winner.dayPnlHype}</span>
             </Link>
           </motion.li>
         ))}

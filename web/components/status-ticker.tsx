@@ -32,8 +32,8 @@ export function StatusTicker() {
     .join("     ◆     ");
 
   return (
-    <div className="relative z-20 border-b border-white/5 bg-[#121216]">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 font-mono text-[11px] tracking-[0.14em] text-[#c8c8d4] uppercase sm:px-6">
+    <div className="relative z-20 border-b border-[rgba(62,224,195,0.12)] bg-[#071016]">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 font-mono text-[11px] tracking-[0.12em] text-[#9fb8b2] uppercase sm:px-6">
         <span className="text-glow inline-flex items-center gap-2">
           <span className="pulse-dot" aria-hidden />
           {live.sample ? "Sample stream" : "Online"}
@@ -44,9 +44,9 @@ export function StatusTicker() {
         <span>{live.living} Echoes hunting</span>
         <span>Block {live.block === null ? "—" : live.block.toLocaleString("en-US")} {live.blockLive ? "live" : "sim"}</span>
         <span>Latency {live.latencyMs === null ? "—" : `${live.latencyMs} ms`}</span>
-        <span className="text-glow">{live.hypeCopied.toFixed(2)} HYPE copied</span>
+        <span className="text-[#3ee0c3]">{live.hypeCopied.toFixed(2)} HYPE copied</span>
         <span>{live.living} living</span>
-        <span className="text-glow">{live.fees.toFixed(2)} fees</span>
+        <span className="text-[#f0b429]">{live.fees.toFixed(2)} fees</span>
       </div>
       <p className="sr-only" aria-live="polite">
         {live.sample ? "Sample, not the chain. " : ""}

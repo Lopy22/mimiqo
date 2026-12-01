@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DecisionList } from "@/components/decision-list";
-import { EchoPortrait } from "@/components/echo-portrait";
+import { EchoSigil } from "@/components/echo-sigil";
 import { EchoSearch } from "@/components/echo-search";
 import { Meter } from "@/components/meter";
 import { hypeFill, traitsFromAddress } from "@/lib/avatar";
@@ -37,7 +37,7 @@ export default async function EchoPage({ params }: { params: Promise<{ wallet: s
           $ECHO, and never again for that same wallet.
         </p>
         <div className="glass max-w-xs overflow-hidden rounded-2xl">
-          <EchoPortrait echo={{ holder: wallet, alive: true, dayPnlHype: "0" }} />
+          <EchoSigil echo={{ holder: wallet, alive: true, dayPnlHype: "0" }} />
         </div>
         <EchoSearch initial={wallet} />
         <Link href="/docs" className="inline-block text-sm text-[#d6ff4a] underline-offset-4 hover:underline">
@@ -54,7 +54,7 @@ export default async function EchoPage({ params }: { params: Promise<{ wallet: s
       <section className="grid gap-4 lg:grid-cols-[minmax(0,280px)_1fr]">
         <div className="echo-card glass hud-corners overflow-hidden">
           <div className="aspect-square">
-            <EchoPortrait echo={echo} />
+            <EchoSigil echo={echo} />
           </div>
           <div className="space-y-1 p-4">
             <p className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">{traits ? `${traits.signal} · ${traits.tide}` : "Echo"}</p>

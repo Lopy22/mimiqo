@@ -40,9 +40,10 @@ export function HudBackground() {
         dot.y -= dot.v;
         if (dot.y < 0) dot.y = 1;
         ctx.beginPath();
-        ctx.fillStyle = `rgba(200, 255, 90, ${dot.a})`;
-        ctx.arc(dot.x * width, dot.y * height, dot.r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.strokeStyle = `rgba(62, 224, 195, ${dot.a * 0.25})`;
+        ctx.beginPath();
+        ctx.arc(width / 2, height * 0.2, ((dot.y * 0.8) + 0.05) * Math.min(width, height), 0, Math.PI * 2);
+        ctx.stroke();
       }
       frame = requestAnimationFrame(draw);
     };
@@ -54,7 +55,7 @@ export function HudBackground() {
     <div className="pointer-events-none fixed inset-0 z-0" aria-hidden>
       <div className="hud-grid absolute inset-0" />
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,#05070b_78%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,#071016_78%)]" />
     </div>
   );
 }

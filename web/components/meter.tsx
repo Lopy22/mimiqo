@@ -16,10 +16,8 @@ export function Meter({
         <span>{label}</span>
         <span className="tracking-normal text-foreground normal-case">{caption}</span>
       </div>
-      <div className="led-track" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${label}: ${caption}`}>
-        {Array.from({ length: 12 }, (_, index) => (
-          <i key={index} data-on={index < Math.round((pct / 100) * 12)} data-tone={tone} />
-        ))}
+      <div className="meter" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${label}: ${caption}`}>
+        <span data-tone={tone} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );

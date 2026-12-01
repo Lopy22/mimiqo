@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { Fraunces, IBM_Plex_Mono, Outfit } from "next/font/google";
+import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
 import { Atmosphere } from "@/components/atmosphere";
-import { CursorSpotlight } from "@/components/cursor-spotlight";
 import { HudBackground } from "@/components/hud-background";
 import { LiveProvider } from "@/components/live-provider";
 import { SiteHeader } from "@/components/site-header";
@@ -9,22 +8,16 @@ import { StatusTicker } from "@/components/status-ticker";
 import { getBook } from "@/lib/book";
 import "./globals.css";
 
-const display = Fraunces({
+const grotesk = Space_Grotesk({
   subsets: ["latin"],
-  variable: "--font-display",
-  weight: ["500", "700"],
+  variable: "--font-grotesk",
+  weight: ["400", "500", "600", "700"],
 });
 
 const mono = IBM_Plex_Mono({
   subsets: ["latin"],
   variable: "--font-plex",
   weight: ["400", "500"],
-});
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  variable: "--font-outfit",
-  weight: ["500", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -38,12 +31,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const book = getBook();
   return (
-    <html lang="en" className={`${display.variable} ${outfit.variable} ${mono.variable}`}>
+    <html lang="en" className={`${grotesk.variable} ${mono.variable}`}>
       <body className="min-h-screen antialiased">
         <LiveProvider book={book}>
         <Atmosphere>
         <HudBackground />
-        <CursorSpotlight />
         <div className="relative z-10">
           <SiteHeader />
           <StatusTicker />
