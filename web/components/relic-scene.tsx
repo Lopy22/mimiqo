@@ -40,7 +40,7 @@ export function Gem({ echo, hot = false, rays = false, lite = false, framed = tr
   const reduce = useReducedMotion();
   useLayoutEffect(() => {
     if (!framed) return;
-    camera.position.set(0, 0.1, rays ? 5.2 : 3.5);
+    camera.position.set(0, 0.35, rays ? 4.8 : 2.85);
     camera.lookAt(0, 0, 0);
   }, [camera, framed, rays]);
   const born = useRef(0);
@@ -75,7 +75,25 @@ export function Gem({ echo, hot = false, rays = false, lite = false, framed = tr
             </mesh>
           ))
         : null}
+      <mesh position={[0, 0, -1.6]}>
+        <circleGeometry args={[1.5, 40]} />
+        <meshBasicMaterial color={accent} transparent opacity={0.22} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.15, 0]}>
+        <circleGeometry args={[0.85, 40]} />
+        <meshStandardMaterial color="#071014" metalness={1} roughness={0.18} />
+      </mesh>
+      <mesh position={[0, -1.05, 0]}>
+        <cylinderGeometry args={[0.62, 0.78, 0.16, family + 5]} />
+        <meshStandardMaterial color="#14181c" metalness={0.85} roughness={0.28} />
+      </mesh>
       {echo.alive ? <Body family={family} color={color} accent={accent} lite={lite} /> : <Shards color={color} accent={accent} />}
+      {echo.alive ? (
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[1.05, 0.018, 8, 48]} />
+          <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={2} metalness={1} roughness={0.15} />
+        </mesh>
+      ) : null}
       <Ribbon freq={4 + trades + (hot ? 3 : 0)} alive={echo.alive} hot={hot} />
     </group>
   );
@@ -137,19 +155,20 @@ function Ribbon({ freq, alive, hot }: { freq: number; alive: boolean; hot: boole
     for (let i = 0; i < count; i += 1) {
       const u = i / (count - 1);
       const y = Math.sin(u * freq + clock.elapsedTime * 3.2) * amp;
+      const half = hot ? 0.045 : 0.032;
       const x = -0.75 + u * 1.5;
       array[i * 6] = x;
-      array[i * 6 + 1] = y + 0.04;
-      array[i * 6 + 2] = 0;
+      array[i * 6 + 1] = y + half;
+      array[i * 6 + 2] = 0.95;
       array[i * 6 + 3] = x;
-      array[i * 6 + 4] = y - 0.04;
-      array[i * 6 + 5] = 0;
+      array[i * 6 + 4] = y - 0.07;
+      array[i * 6 + 5] = 0.95;
     }
     geometry.attributes.position.needsUpdate = true;
   });
   return (
     <mesh geometry={geometry}>
-      <meshBasicMaterial color={alive ? "#fffef8" : "#ffb0a4"} side={DoubleSide} />
+      <meshBasicMaterial color={alive ? "#fffef6" : "#ffb0a4"} side={DoubleSide} toneMapped={false} />
     </mesh>
   );
 }

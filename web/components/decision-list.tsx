@@ -72,6 +72,8 @@ export function DecisionList({ holder, linked = true }: { holder?: string; linke
         <ol className="scanlines space-y-3 overflow-x-hidden" aria-live="polite">
           {shown.map((entry: Entry, index) => {
             const fresh = pulse?.id === entry.id;
+            const stamp = new Date(entry.at).toLocaleString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
+            const previous = index > 0 ? new Date(shown[index - 1].at).toLocaleString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" }) : "";
             return (
               <motion.li
                 key={entry.id}
@@ -80,6 +82,7 @@ export function DecisionList({ holder, linked = true }: { holder?: string; linke
                 animate={{ opacity: 1, x: 0, skewX: 0 }}
                 transition={{ duration: 0.38, delay: fresh ? 0 : Math.min(index * 0.03, 0.24), ease: [0.16, 1, 0.3, 1] }}
               >
+                {stamp !== previous ? <p className="mb-2 font-mono text-[10px] tracking-[0.18em] text-[#f0b429] uppercase">{stamp} UTC</p> : null}
                 <div className="flex items-start gap-3">
                   <div className="h-14 w-14 shrink-0 overflow-hidden">
                     <EchoSigil echo={{ holder: entry.holder, alive: entry.kind !== "death", tradeCount: 2, dayPnlHype: entry.kind === "death" ? "0" : "2" }} lite className="h-14 w-14" />

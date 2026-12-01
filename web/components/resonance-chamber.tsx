@@ -31,21 +31,45 @@ function ChamberRig() {
   useFrame((_, delta) => {
     if (sweep.current) sweep.current.rotation.y += delta * 0.55;
   });
+  const orbit = useRef<Group>(null);
+  useFrame((_, delta) => {
+    if (orbit.current) orbit.current.rotation.y += delta * 0.15;
+  });
   return (
     <>
-      <ambientLight intensity={0.7} />
-      <pointLight position={[0, 3, 2]} intensity={20} color="#3ee0c3" />
-      <group ref={sweep} position={[0, -0.2, 0]}>
-        <mesh rotation={[Math.PI / 2.4, 0, 0]} position={[0, 0.4, 1]}>
-          <coneGeometry args={[0.45, 2.6, 20, 1, true]} />
-          <meshBasicMaterial color="#3ee0c3" transparent opacity={0.12} depthWrite={false} side={2} />
+      <ambientLight intensity={0.8} />
+      <pointLight position={[0, 4, 2]} intensity={30} color="#ffffff" />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.2, 0]}>
+        <ringGeometry args={[1.45, 1.52, 80]} />
+        <meshBasicMaterial color="#3ee0c3" transparent opacity={0.7} side={2} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.2, 0]}>
+        <ringGeometry args={[2.15, 2.22, 80]} />
+        <meshBasicMaterial color="#f0b429" transparent opacity={0.45} side={2} />
+      </mesh>
+      <group ref={sweep}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.15, 0]}>
+          <circleGeometry args={[2.3, 40, 0, 0.7]} />
+          <meshBasicMaterial color="#b8fff2" transparent opacity={0.45} depthWrite={false} side={2} />
         </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, -0.35]} position={[0, -0.16, 0]}>
+          <circleGeometry args={[2.3, 40, 0, 0.9]} />
+          <meshBasicMaterial color="#14685c" transparent opacity={0.28} depthWrite={false} side={2} />
+        </mesh>
+      </group>
+      <group ref={orbit}>
         {book.echoes.slice(0, 6).map((echo, index) => {
           const angle = (index / Math.max(1, book.echoes.length)) * Math.PI * 2;
-          const dist = echo.alive ? 1.6 + (index % 3) * 0.35 : 2.3;
+          const dist = echo.alive ? 1.5 : 2.2;
           return (
-            <group key={echo.holder} position={[Math.cos(angle) * dist, 0.35, Math.sin(angle) * dist]} scale={0.55}>
-              <Gem echo={echo} lite framed={false} />
+            <group key={echo.holder}>
+              <mesh position={[Math.cos(angle) * dist * 0.5, 0.15, Math.sin(angle) * dist * 0.5]} rotation={[0, -angle + Math.PI / 2, Math.PI / 2]}>
+                <cylinderGeometry args={[0.012, 0.012, dist, 6]} />
+                <meshBasicMaterial color="#f0b429" transparent opacity={0.85} />
+              </mesh>
+              <group position={[Math.cos(angle) * dist, 0.45, Math.sin(angle) * dist]} scale={0.42}>
+                <Gem echo={echo} lite framed={false} />
+              </group>
             </group>
           );
         })}

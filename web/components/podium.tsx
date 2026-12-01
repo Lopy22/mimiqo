@@ -35,6 +35,16 @@ export function Podium({ winners }: { winners: Winner[] }) {
 
   return (
     <div className="panel px-3 py-5 sm:px-5">
+      <div className="mb-4 grid h-52 grid-cols-3 items-end gap-3">
+        {winners.map((winner) => (
+          <div key={winner.holder} className="flex h-full flex-col justify-end">
+            <div className={winner.rank === 1 ? "h-40" : winner.rank === 2 ? "h-28" : "h-24"}>
+              <EchoSigil echo={{ holder: winner.holder, alive: true, dayPnlHype: winner.dayPnlHype, tradeCount: winner.tradeCount }} />
+            </div>
+            <div className="h-3 rounded-t bg-[#3ee0c3]/40 shadow-[0_0_18px_#3ee0c3]" />
+          </div>
+        ))}
+      </div>
       <p className="font-mono text-[11px] tracking-[0.18em] text-[#f0b429] uppercase">Next payout · 00:00 UTC · {clock}</p>
       <ol className="mt-4 grid gap-3">
         {winners.map((winner) => (
