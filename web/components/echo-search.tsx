@@ -22,7 +22,7 @@ export function EchoSearch({ initial = "" }: { initial?: string }) {
 
   return (
     <form onSubmit={onSubmit} className="lookup">
-      <label htmlFor="wallet">Wallet that holds $MIMQ, or the Mimiq’s contract wallet</label>
+      <label htmlFor="wallet">Wallet that will activate a broker</label>
       <div className="lookup-row">
         <input
           id="wallet"
@@ -35,12 +35,12 @@ export function EchoSearch({ initial = "" }: { initial?: string }) {
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "wallet-error" : "wallet-hint"}
         />
-        <button type="submit">Look up</button>
+        <button type="submit">Activate</button>
       </div>
       {error ? (
         <p id="wallet-error" className="form-error" role="alert">{error}</p>
       ) : (
-        <p id="wallet-hint" className="form-hint">A Mimiq is tied to one wallet, forever. It cannot be sent.</p>
+        <p id="wallet-hint" className="form-hint">One broker per wallet, forever. The broker cannot be sent.</p>
       )}
     </form>
   );

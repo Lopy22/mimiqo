@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useLive } from "@/components/live-provider";
-import { shortAddress } from "@/lib/present";
+import { callSign } from "@/lib/broker";
 
 export function Leaderboard({ limit }: { limit?: number }) {
   const { book } = useLive();
@@ -10,7 +10,7 @@ export function Leaderboard({ limit }: { limit?: number }) {
   return (
     <section className="panel-block">
       <header className="block-head">
-        <h2>Daily winners</h2>
+        <h2>Top brokers today</h2>
         <span>{book.dayLabel}</span>
       </header>
       <div className="table-scroll">
@@ -18,7 +18,7 @@ export function Leaderboard({ limit }: { limit?: number }) {
           <thead>
             <tr>
               <th className="num">#</th>
-              <th>Mimiq</th>
+              <th>Broker</th>
               <th className="num">Day PnL</th>
               <th className="num">Gain</th>
               <th className="num">Trades</th>
@@ -27,14 +27,14 @@ export function Leaderboard({ limit }: { limit?: number }) {
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={5} className="empty">No Mimiq finished the day alive, in profit, and with a trade.</td>
+                <td colSpan={5} className="empty">No broker finished the day on duty, in profit, and with a trade.</td>
               </tr>
             ) : rows.map((row) => (
               <tr key={row.holder}>
                 <td className="num">{row.rank}</td>
                 <td>
-                  <Link href={`/mimiq/${row.holder}`}>{row.name}</Link>
-                  <span className="sub mono">{shortAddress(row.holder)}</span>
+                  <Link href={`/mimiq/${row.holder}`}>{callSign(row.holder)}</Link>
+                  <span className="sub">{row.name}</span>
                 </td>
                 <td className="num mono">{row.dayPnlHype}</td>
                 <td className="num mono">{row.percentLabel}</td>

@@ -24,7 +24,7 @@ function Pools({ fees, living }: { fees: number; living: number }) {
         <div>
           <dt>Living share</dt>
           <dd>{treasury.toFixed(2)} HYPE</dd>
-          <p>Split across {living} living Mimiqs.</p>
+          <p>Split across {living} brokers on duty.</p>
         </div>
         <div>
           <dt>Daily three</dt>

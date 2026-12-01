@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { shortAddress, type Entry, type Kind } from "@/lib/present";
+import { callSign } from "@/lib/broker";
+import { type Entry, type Kind } from "@/lib/present";
 
 const ACTION: Record<Kind, string> = {
   copy_buy: "Buy",
@@ -13,6 +14,16 @@ const ACTION: Record<Kind, string> = {
   hold: "Hold",
   claim: "Fee",
 };
+
+function logLine(row: Entry, sign: string): string {
+  if (row.kind === "copy_buy") return `${sign} copied a buy in ${row.tokenSymbol}.`;
+  if (row.kind === "copy_sell") return `${sign} copied a sale in ${row.tokenSymbol}.`;
+  if (row.kind === "skip") return `${sign} passed on ${row.tokenSymbol}.`;
+  if (row.kind === "death") return `${sign} retired.`;
+  if (row.kind === "spawn") return `${sign} came on duty.`;
+  if (row.kind === "claim") return `${sign} claimed a fee share.`;
+  return `${sign} stayed on duty.`;
+}
 
 function clock(iso: string): string {
   const date = new Date(iso);
@@ -39,7 +50,7 @@ export function TradeTable({ rows, title = "Copy tape" }: { rows: Entry[]; title
           <thead>
             <tr>
               <th>UTC</th>
-              <th>Mimiq</th>
+              <th>Broker</th>
               <th>Action</th>
               <th>Market</th>
               <th className="num">Size</th>
@@ -54,14 +65,14 @@ export function TradeTable({ rows, title = "Copy tape" }: { rows: Entry[]; title
             ) : rows.map((row, index) => (
               <tr key={row.id} className={index === 0 && flash ? "is-new" : undefined} data-kind={row.kind}>
                 <td className="mono" data-label="UTC">{clock(row.at)}</td>
-                <td data-label="Mimiq">
-                  <Link href={`/mimiq/${row.holder}`}>{row.name}</Link>
-                  <span className="sub mono">{shortAddress(row.holder)}</span>
+                <td data-label="Broker">
+                  <Link href={`/mimiq/${row.holder}`}>{callSign(row.holder)}</Link>
+                  <span className="sub">{row.name}</span>
                 </td>
                 <td data-label="Action"><span className={`pill pill-${row.kind}`}>{ACTION[row.kind]}</span></td>
                 <td className="mono" data-label="Market">{row.tokenSymbol}</td>
                 <td className="num mono" data-label="Size">{row.amount ?? "—"}</td>
-                <td className="col-note" data-label="Note">{row.reason}</td>
+                <td className="col-note" data-label="Log" title={row.reason}>{logLine(row, callSign(row.holder))}</td>
               </tr>
             ))}
           </tbody>

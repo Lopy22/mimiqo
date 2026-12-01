@@ -18,8 +18,8 @@ const STEPS: { kicker: string; title: string; body: string; diagram: ReactNode }
   },
   {
     kicker: "02",
-    title: "The engine mints a Mimiq",
-    body: "You get a soulbound NFT and a separate contract wallet. You do not trade from that wallet. The engine does.",
+    title: "Activate your broker",
+    body: "You get one soulbound broker and a separate contract wallet. You do not trade from that wallet. The broker does, while they are on duty.",
     diagram: (
       <svg viewBox="0 0 64 40" aria-hidden>
         <rect x="6" y="8" width="20" height="24" rx="2" fill="none" stroke="#2ee6c7" />
@@ -44,7 +44,7 @@ const STEPS: { kicker: string; title: string; body: string; diagram: ReactNode }
   {
     kicker: "04",
     title: "Fees split in half",
-    body: "Half of trading fees stay in the treasury. Half is shared by living Mimiqs. When one stops, its unclaimed share and its swept HYPE go to the survivors.",
+    body: "Half of trading fees stay in the treasury. Half is shared by brokers on duty. When one retires, their unclaimed share and swept HYPE go to the brokers still working.",
     diagram: (
       <svg viewBox="0 0 64 40" aria-hidden>
         <rect x="26" y="4" width="12" height="12" fill="none" stroke="#2ee6c7" />
@@ -56,8 +56,8 @@ const STEPS: { kicker: string; title: string; body: string; diagram: ReactNode }
   },
   {
     kicker: "05",
-    title: "Under $10, it stops",
-    body: "Only a sale or transfer that leaves less than $10 of $MIMQ stops the Mimiq. A price drop, with the tokens unmoved, does not.",
+    title: "Under $10, they retire",
+    body: "Only a sale or transfer that leaves less than $10 of $MIMQ retires the broker. A price drop, with the tokens unmoved, does not.",
     diagram: (
       <svg viewBox="0 0 64 40" aria-hidden>
         <path d="M6 28h52" stroke="#93a09c" />
@@ -93,8 +93,8 @@ export default function DocsPage() {
     <article className="stack">
       <header className="page-head">
         <p className="eyebrow">Rules</p>
-        <h1>How a wallet gets a Mimiq.</h1>
-        <p className="hero-copy">$MIMQ is the coin. A Mimiq is the membership that copies a wallet. HYPE is what that membership spends.</p>
+        <h1>How a wallet activates a broker.</h1>
+        <p className="hero-copy">$MIMQ is the coin. A Mimiq is your broker. HYPE is what that broker spends while on duty.</p>
       </header>
       <ol className="steps">
         {STEPS.map((step) => (

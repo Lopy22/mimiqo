@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { EchoSearch } from "@/components/echo-search";
-import { Mark } from "@/components/mark";
+import { BrokerPortrait } from "@/components/broker-portrait";
+import { brokerOf } from "@/lib/broker";
 import { TradeTable } from "@/components/trade-table";
 import { useLive } from "@/components/live-provider";
 import { rankOf } from "@/lib/rank";
@@ -32,6 +33,7 @@ export function WalletView({ wallet }: { wallet: string }) {
     );
   }
   const rank = rankOf(echo);
+  const broker = brokerOf(echo.holder);
   const held = dollars(echo.echoValueUsd);
   const span = held === null ? 0 : Math.max(0, Math.min(100, (held / 50) * 100));
   const rows = entriesFor(book, wallet);
@@ -40,17 +42,18 @@ export function WalletView({ wallet }: { wallet: string }) {
       <header className="wallet-head">
         <div className={echo.alive ? "member wallet-card" : "member wallet-card is-fallen"} style={{ ["--tier" as string]: echo.alive ? rank.color : "#ff5d73" }}>
           <div className="member-top">
-            <span>Mimiq</span>
+            <span>{broker.callSign}</span>
             <span style={{ color: echo.alive ? rank.color : "#ff5d73" }}>{rank.name}</span>
           </div>
           <div className="member-mark">
-            <Mark address={echo.holder} color={echo.alive ? rank.color : "#ff5d73"} size={168} />
+            <BrokerPortrait address={echo.holder} tier={echo.alive ? rank.color : "#ff5d73"} retired={!echo.alive} size={188} />
           </div>
           <div className="member-name">
-            <strong>{echo.name}</strong>
-            <span>{shortAddress(echo.holder)}</span>
+            <strong>{broker.archetype}</strong>
+            <span>{echo.name} · {shortAddress(echo.holder)}</span>
           </div>
-          <p className={echo.alive ? "status-live" : "status-dead"}>{echo.alive ? "Copying" : "Stopped"}</p>
+          <p className="persona">{broker.persona}</p>
+          <p className={echo.alive ? "status-live" : "status-dead"}>{echo.alive ? "On duty" : "Retired"}</p>
         </div>
         <div className="stack">
           <p className="eyebrow">Wallet status</p>

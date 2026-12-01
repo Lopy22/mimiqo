@@ -5,9 +5,9 @@ import { MembershipCard } from "@/components/membership-card";
 import { useLive } from "@/components/live-provider";
 
 const RULES = [
-  ["Mint", "$50 of $MIMQ. One Mimiq per wallet, ever."],
-  ["Copy", "20% of the Mimiq’s HYPE, at least $1, capped at 2% of the pool."],
-  ["Stop", "Only after a sale or transfer leaves under $10. A price drop does not."],
+  ["Activate", "$50 of $MIMQ. One broker per wallet, ever."],
+  ["On duty", "20% of the broker’s HYPE, at least $1, capped at 2% of the pool."],
+  ["Retire", "Only after a sale or transfer leaves under $10. A price drop does not."],
 ];
 
 export function MyMimiq() {
@@ -16,10 +16,9 @@ export function MyMimiq() {
     <div className="stack">
       <header className="page-head">
         <p className="eyebrow">Your wallet</p>
-        <h1>Look up the Mimiq on this address.</h1>
+        <h1>Activate your broker.</h1>
         <p className="hero-copy">
-          Paste the wallet that holds $MIMQ, or the Mimiq’s own contract wallet.
-          If it has never had a Mimiq and holds at least $50, the engine mints one.
+          Paste the wallet that holds $MIMQ. If it has never had a broker and holds at least $50, Mimiqo puts one on duty.
         </p>
       </header>
       <EchoSearch />
@@ -33,7 +32,7 @@ export function MyMimiq() {
       </section>
       <section className="stack">
         <header className="block-head">
-          <h2>In this book</h2>
+          <h2>Brokers in this book</h2>
           <span>{book.echoes.length}</span>
         </header>
         <div className="card-grid">
