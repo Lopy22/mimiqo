@@ -99,8 +99,9 @@ function ChamberCam() {
     const vertical = (32 * Math.PI) / 180;
     const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * aspect);
     const elev = (28 * Math.PI) / 180;
-    const radius = 3.55;
-    const fill = aspect < 1.2 ? 0.88 : 0.85;
+    const mobile = aspect < 1.25;
+    const radius = mobile ? 4.15 : 3.55;
+    const fill = mobile ? 0.82 : 0.85;
     const distW = (radius / fill) / Math.tan(horizontal / 2);
     const discH = radius * Math.sin(elev) + 1.1;
     const distH = (discH / fill) / Math.tan(vertical / 2);
@@ -123,6 +124,7 @@ function LocalEnv() {
       pmrem.dispose();
     }
     scene.environment = sharedEnv;
+    scene.environmentIntensity = 2.6;
   }, [gl, scene]);
   return null;
 }
@@ -137,7 +139,7 @@ function Core() {
     <group>
       <mesh>
         <sphereGeometry args={[0.15, 32, 32]} />
-        <meshStandardMaterial color="#0e4f46" emissive="#1aa892" emissiveIntensity={0.72} roughness={0.42} />
+        <meshStandardMaterial color="#0e4f46" emissive="#1aa892" emissiveIntensity={0.38} roughness={0.5} />
       </mesh>
       <mesh ref={pulse}>
         <sphereGeometry args={[0.42, 64, 64]} />
@@ -145,12 +147,12 @@ function Core() {
           color="#f7fffc"
           transmission={1}
           thickness={0.62}
-          roughness={0.04}
+          roughness={0.14}
           metalness={0}
           ior={1.55}
-          clearcoat={1}
-          clearcoatRoughness={0.08}
-          specularIntensity={0.35}
+          clearcoat={0.22}
+          clearcoatRoughness={0.24}
+          specularIntensity={0.08}
           iridescence={0.4}
           iridescenceIOR={1.25}
           attenuationColor="#b7fff0"
@@ -196,9 +198,10 @@ function MiniRelic({ relic }: { relic: Mini }) {
   });
   return (
     <group ref={ref} scale={0.46}>
-      <pointLight position={[1.5, 2.1, 1.8]} intensity={8} distance={2.4} decay={2} color="#fffaf6" />
-      <pointLight position={[-1.4, -0.2, 1.2]} intensity={6} distance={2.2} decay={2} color={relic.color} />
-      {relic.dead ? <group scale={0.55}><Shards color={relic.color} accent={relic.accent} /></group> : <Body family={relic.family} color={relic.color} accent={relic.accent} lite={false} />}
+      <pointLight position={[1.5, 2.1, 1.8]} intensity={8} distance={2.6} decay={2} color="#fffaf6" />
+      <pointLight position={[-1.4, -0.2, 1.2]} intensity={6} distance={2.4} decay={2} color={relic.color} />
+      <pointLight position={[0.1, -1.1, -1.5]} intensity={3.4} distance={2.8} decay={2} color="#f4fffc" />
+      {relic.dead ? <group scale={0.55}><Shards color={relic.color} accent={relic.accent} /></group> : <Body family={relic.family} color={relic.color} accent={relic.accent} lite={false} env={2.8} />}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.62, 0]}>
         <circleGeometry args={[1.05, 28]} />
         <shaderMaterial
@@ -317,8 +320,10 @@ function ChamberScene() {
   return (
     <>
       <LocalEnv />
-      <ambientLight intensity={0.55} />
-      <pointLight position={[1.1, 2.6, 2.6]} intensity={16} color="#fffaf6" decay={2} distance={12} />
+      <ambientLight intensity={0.72} />
+      <hemisphereLight args={["#f7fffc", "#2a3840", 1.35]} />
+      <directionalLight position={[-3.2, 4.2, 2.4]} intensity={1.15} color="#fffaf6" />
+      <pointLight position={[1.1, 2.6, 2.6]} intensity={10} color="#fffaf6" decay={2} distance={12} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.35, 0]}>
         <circleGeometry args={[8, 64]} />
         <shaderMaterial

@@ -190,7 +190,7 @@ export function relicOf(echo: RelicEcho & { dayPnlHype?: string }): { family: nu
   return { family, color: echo.alive ? rank.color : "#ff6a5a", accent: PALETTES[bytes[2] % PALETTES.length] ?? "#f0b429" };
 }
 
-export function Body({ family, color, accent, lite }: { family: number; color: string; accent: string; lite: boolean }) {
+export function Body({ family, color, accent, lite, env = 1.6 }: { family: number; color: string; accent: string; lite: boolean; env?: number }) {
   return (
     <mesh>
       <Shape family={family} />
@@ -210,7 +210,7 @@ export function Body({ family, color, accent, lite }: { family: number; color: s
           iridescenceIOR={1.4}
           attenuationColor={color}
           attenuationDistance={0.5}
-          envMapIntensity={1.6}
+          envMapIntensity={env}
         />
       )}
     </mesh>
