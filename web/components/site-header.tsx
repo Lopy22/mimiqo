@@ -31,11 +31,12 @@ export function SiteHeader() {
         </Link>
         <div className="flex items-center gap-2">
           <p className="hidden rounded-full border border-[#3de0ff]/30 bg-[#3de0ff]/10 px-3 py-1 text-[11px] tracking-[0.16em] text-[#b8f6ff] uppercase sm:block">
-            Testnet 99801
+            99801
           </p>
-          <button type="button" className="nav-pill" onClick={() => setMode(night ? "day" : "night")} aria-pressed={night}>
-            {night ? "Night" : "Day"}
-          </button>
+          <div className="seg" role="group" aria-label="Day or night">
+            <button type="button" aria-pressed={!night} onClick={() => setMode("day")}>Day</button>
+            <button type="button" aria-pressed={night} onClick={() => setMode("night")}>Night</button>
+          </div>
           <button type="button" className="nav-pill" onClick={() => setSound(!sound)} aria-pressed={sound}>
             {sound ? "Sound on" : "Sound off"}
           </button>

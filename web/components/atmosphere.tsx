@@ -11,6 +11,7 @@ type AtmosphereValue = {
   setMode: (mode: Mode) => void;
   setSound: (on: boolean) => void;
   blip: () => void;
+  thock: () => void;
 };
 
 const AtmosphereContext = createContext<AtmosphereValue | null>(null);
@@ -38,6 +39,10 @@ export function Atmosphere({ children }: { children: ReactNode }) {
 
   const night = mode === "auto" ? utcNight() : mode === "night";
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = night ? "night" : "day";
+  }, [night]);
+
   const blip = useMemo(() => {
     let ctx: AudioContext | null = null;
     return () => {
@@ -58,10 +63,31 @@ export function Atmosphere({ children }: { children: ReactNode }) {
     };
   }, [sound]);
 
+  const thock = useMemo(() => {
+    let ctx: AudioContext | null = null;
+    return () => {
+      if (!sound) return;
+      const AudioCtx = window.AudioContext;
+      if (!AudioCtx) return;
+      ctx = ctx ?? new AudioCtx();
+      void ctx.resume();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.value = 148;
+      gain.gain.value = 0.05;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.07);
+      osc.stop(ctx.currentTime + 0.08);
+    };
+  }, [sound]);
+
   void tick;
 
   return (
-    <AtmosphereContext.Provider value={{ mode, night, sound, setMode, setSound, blip }}>
+    <AtmosphereContext.Provider value={{ mode, night, sound, setMode, setSound, blip, thock }}>
       <div className={night ? "theme-night" : "theme-day"}>{children}</div>
     </AtmosphereContext.Provider>
   );

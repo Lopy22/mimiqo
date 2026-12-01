@@ -3,10 +3,11 @@
 import { useRef, type MouseEvent } from "react";
 import Link from "next/link";
 import { useReducedMotion } from "framer-motion";
+import { ClaySpill } from "@/components/clay-spill";
 import { EchoPortrait } from "@/components/echo-portrait";
 import { useLive } from "@/components/live-provider";
 import { Meter } from "@/components/meter";
-import { hypeFill, traitsFromAddress } from "@/lib/avatar";
+import { hypeFill } from "@/lib/avatar";
 import { rankOf } from "@/lib/rank";
 import { shortAddress, type EchoProfile } from "@/lib/present";
 
@@ -14,7 +15,6 @@ export function EchoCard({ echo }: { echo: EchoProfile }) {
   const reduce = useReducedMotion();
   const face = useRef<HTMLAnchorElement>(null);
   const { pulse } = useLive();
-  const traits = traitsFromAddress(echo.holder);
   const rank = rankOf(echo);
   const hit = pulse?.holder === echo.holder && pulse.id;
   const shatter = hit && pulse?.kind === "death";
@@ -27,10 +27,14 @@ export function EchoCard({ echo }: { echo: EchoProfile }) {
     const box = face.current.getBoundingClientRect();
     const x = (event.clientX - box.left) / box.width - 0.5;
     const y = (event.clientY - box.top) / box.height - 0.5;
-    face.current.style.transform = `rotateY(${x * 14}deg) rotateX(${-y * 12}deg) translateY(-6px)`;
+    face.current.style.setProperty("--card-x", `${(x + 0.5) * 100}%`);
+    face.current.style.setProperty("--card-y", `${(y + 0.5) * 100}%`);
+    face.current.style.transform = `rotateY(${x * 10}deg) rotateX(${-y * 8}deg) translateY(-10px)`;
   }
 
   return (
+    <div className="relative overflow-visible">
+    <ClaySpill color={rank.color} alive={echo.alive} pop={Boolean(born)} />
     <Link
       ref={face}
       href={`/echo/${echo.holder}`}
@@ -43,6 +47,7 @@ export function EchoCard({ echo }: { echo: EchoProfile }) {
     >
       <div className={`echo-breathe relative aspect-[5/4] overflow-hidden border-b border-white/10 ${echo.alive ? "" : "opacity-80"}`}>
         <EchoPortrait echo={echo} />
+        <span className="holo-frame" aria-hidden />
         <span className="foil-sheen" aria-hidden />
         <span className={`absolute top-3 left-3 rank-badge`} style={{ color: "#10140c", background: rank.color, boxShadow: `0 0 16px ${rank.color}` }}>
           {rank.name}
@@ -62,12 +67,13 @@ export function EchoCard({ echo }: { echo: EchoProfile }) {
             <h3 className="font-heading text-3xl leading-none">{echo.name}</h3>
             <p className="mt-1 font-mono text-[11px] text-muted-foreground">{shortAddress(echo.holder)}</p>
           </div>
-          {traits ? <p className="text-[10px] tracking-[0.16em] text-[#d5e6da]/80 uppercase">{traits.signal}</p> : null}
+          <p className="font-mono text-[10px] tracking-[0.16em] uppercase" style={{ color: rank.color }}>{rank.name}</p>
         </div>
         <Meter label="Signal" value={echo.alive ? 1 : 0.08} caption={echo.alive ? "Copying" : "Lost"} tone={echo.alive ? "lime" : "danger"} />
         <Meter label="HYPE" value={hypeFill(echo.hypeBalance)} caption={echo.hypeBalance} tone="cyan" />
         <p className="text-sm leading-5 text-muted-foreground">{echo.summary}</p>
       </div>
     </Link>
+    </div>
   );
 }

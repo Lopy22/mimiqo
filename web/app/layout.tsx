@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Fraunces, IBM_Plex_Mono, Rajdhani } from "next/font/google";
+import { Fraunces, IBM_Plex_Mono, Outfit } from "next/font/google";
 import { Atmosphere } from "@/components/atmosphere";
+import { CursorSpotlight } from "@/components/cursor-spotlight";
 import { HudBackground } from "@/components/hud-background";
 import { LiveProvider } from "@/components/live-provider";
 import { SiteHeader } from "@/components/site-header";
@@ -20,10 +21,10 @@ const mono = IBM_Plex_Mono({
   weight: ["400", "500"],
 });
 
-const rajdhani = Rajdhani({
+const outfit = Outfit({
   subsets: ["latin"],
-  variable: "--font-rajdhani",
-  weight: ["400", "500", "600", "700"],
+  variable: "--font-outfit",
+  weight: ["500", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -37,11 +38,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const book = getBook();
   return (
-    <html lang="en" className={`${display.variable} ${rajdhani.variable} ${mono.variable}`}>
+    <html lang="en" className={`${display.variable} ${outfit.variable} ${mono.variable}`}>
       <body className="min-h-screen antialiased">
         <LiveProvider book={book}>
         <Atmosphere>
         <HudBackground />
+        <CursorSpotlight />
         <div className="relative z-10">
           <SiteHeader />
           <StatusTicker />
