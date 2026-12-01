@@ -261,7 +261,7 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
       } catch {
         if (cancelled) return;
         setLinkedBook(null);
-        timer = window.setTimeout(push, reduce ? 2000 : 900);
+        timer = window.setTimeout(push, reduce ? 8000 : 7000);
         retry = window.setTimeout(() => void connect(), 10000);
       }
     };

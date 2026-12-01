@@ -33,7 +33,6 @@ export function MembershipCard({ echo, featured = false }: { echo: EchoProfile; 
       </div>
       <div className="member-name">
         <strong><Emblem kind={broker.emblem} />{broker.archetype}</strong>
-        <span className="envoy">Envoy of Elysium</span>
         <span>{echo.name} · {shortAddress(echo.holder)}</span>
       </div>
       <p className="persona">{broker.persona}</p>

@@ -107,25 +107,3 @@ export function brokerOf(address: string): Broker {
     discipline: 38 + uniformIndex(address, "discipline", 58),
   };
 }
-
-/** Base body. One file per envoy and metal: `/brokers/herald-bronze.webp`. */
-export function portraitSrc(broker: Broker): string {
-  return `/brokers/${broker.slug}-${broker.materialSlug}.webp`;
-}
-
-/** Transparent layers, painted bottom to top, once the art is in `public/brokers/layers`. */
-export function plannedOverlays(broker: Broker): string[] {
-  return [
-    `/brokers/layers/suit-${broker.suit}.webp`,
-    `/brokers/layers/hair-${broker.hair}.webp`,
-    `/brokers/layers/beard-${broker.beard}.webp`,
-    `/brokers/layers/accessory-${broker.accessory}.webp`,
-  ];
-}
-
-const SHIP_OVERLAYS = false;
-
-/** The card loads the base body only, until the transparent layers are actually in the folder. */
-export function portraitOverlays(broker: Broker): string[] {
-  return SHIP_OVERLAYS ? plannedOverlays(broker) : [];
-}

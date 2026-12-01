@@ -3,7 +3,14 @@ import { EchoSearch } from "@/components/echo-search";
 import { WalletView } from "@/components/wallet-view";
 import { isAddress } from "@/lib/present";
 
-export const metadata: Metadata = { title: "Mimiq" };
+export async function generateMetadata({ params }: { params: Promise<{ wallet: string }> }): Promise<Metadata> {
+  const { wallet } = await params;
+  if (!isAddress(wallet)) return { title: "Mimiq" };
+  return {
+    title: "Mimiq",
+    openGraph: { images: [`/api/mimiq/${wallet}/image.svg`] },
+  };
+}
 
 export default async function MimiqPage({ params }: { params: Promise<{ wallet: string }> }) {
   const { wallet } = await params;

@@ -49,7 +49,6 @@ export function WalletView({ wallet }: { wallet: string }) {
           </div>
           <div className="member-name">
             <strong>{broker.archetype}</strong>
-            <span className="envoy">Envoy of Elysium</span>
             <span>{echo.name} · {shortAddress(echo.holder)}</span>
           </div>
           <p className="persona">{broker.persona}</p>

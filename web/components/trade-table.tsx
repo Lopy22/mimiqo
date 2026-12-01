@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { callSign } from "@/lib/broker";
+import { Sigil } from "@/components/sigil";
+import { useLive } from "@/components/live-provider";
 import { type Entry, type Kind } from "@/lib/present";
 
 const ACTION: Record<Kind, string> = {
@@ -35,6 +37,8 @@ export function TradeTable({ rows, title = "Copy tape" }: { rows: Entry[]; title
   const newest = rows[0]?.id;
   const seen = useRef(newest);
   const flash = newest !== seen.current;
+  const { book } = useLive();
+  const dead = new Set(book.echoes.filter((echo) => !echo.alive).map((echo) => echo.holder.toLowerCase()));
   useEffect(() => {
     seen.current = newest;
   }, [newest]);
@@ -66,8 +70,13 @@ export function TradeTable({ rows, title = "Copy tape" }: { rows: Entry[]; title
               <tr key={row.id} className={index === 0 && flash ? "is-new" : undefined} data-kind={row.kind}>
                 <td className="mono" data-label="UTC">{clock(row.at)}</td>
                 <td data-label="Broker">
-                  <Link href={`/mimiq/${row.holder}`}>{callSign(row.holder)}</Link>
-                  <span className="sub">{row.name}</span>
+                  <span className="tape-broker">
+                    <Sigil address={row.holder} retired={dead.has(row.holder.toLowerCase()) || row.kind === "death"} size={26} depth={false} salt={row.id} />
+                    <span>
+                      <Link href={`/mimiq/${row.holder}`}>{callSign(row.holder)}</Link>
+                      <span className="sub">{row.name}</span>
+                    </span>
+                  </span>
                 </td>
                 <td data-label="Action"><span className={`pill pill-${row.kind}`}>{ACTION[row.kind]}</span></td>
                 <td className="mono" data-label="Market">{row.tokenSymbol}</td>

@@ -29,15 +29,9 @@ Then open [http://127.0.0.1:43123](http://127.0.0.1:43123).
 
 The site opens on a **sample day**, so you can read every kind of decision before anything is deployed. It says so on the page.
 
-## Envoy pictures
+## Sigils
 
-Each card looks for one picture in `web/public/brokers/`. That folder is already there. The file name is the envoy, a dash, and the metal:
-
-`herald-bronze.webp`, `herald-silver.webp`, `herald-gold.webp`, `herald-platinum.webp`, `herald-diamond.webp`, `herald-legend.webp`.
-
-The same six metals exist for `oracle`, `strategos`, `leviathan`, and `lethe`. The wallet seed picks the envoy and the metal. Every pairing is equally likely. Drop a new `.webp` in with the same name when the final art is ready. If a file is missing, the card draws the built-in picture instead.
-
-Hair, beard, suit, and accessory are separate transparent pictures, stacked on that body in this order: suit, hair, beard, accessory. Those files are not in the project yet. When you have them, they go in a new folder named `layers` inside `web/public/brokers`, for example `web/public/brokers/layers/hair-0.webp`. The card does not ask for them until that switch is turned on, so scrolling stays as fast as one picture per card.
+Each Mimiq is drawn as a mask from the wallet seed. The picture files in `web/public/sigils/` are the metals: bronze, silver, gold, platinum, diamond, legend, and the cracked stone used once a Mimiq is retired. That folder is already there. You do not need to add a folder to see the site.
 
 ## Run the tests
 
