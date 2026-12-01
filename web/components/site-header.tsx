@@ -31,7 +31,7 @@ export function SiteHeader() {
           <p className="hidden rounded-full border border-[#3de0ff]/30 bg-[#3de0ff]/10 px-3 py-1 text-[11px] tracking-[0.16em] text-[#b8f6ff] uppercase sm:block">
             Testnet 99801
           </p>
-          <nav aria-label="Main" className="flex max-w-full gap-1 overflow-x-auto">
+          <nav aria-label="Main" className="flex max-w-[62vw] items-center gap-1 overflow-x-auto sm:max-w-none">
             {links.map((link) => {
               const active = link.href === "/" ? path === "/" : path.startsWith(link.href);
               return (

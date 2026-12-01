@@ -179,10 +179,13 @@
 }
 
 .nav-pill {
+  flex: none;
   border-radius: 999px;
-  padding: 0.4rem 0.8rem;
+  padding: 0.35rem 0.75rem;
   font-size: 0.92rem;
   font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
   color: #93a4ba;
 }
 .nav-pill:hover {
@@ -327,10 +330,148 @@
 .rank-medal-2 { color: #1c2430; background: linear-gradient(180deg, #f4f7fb, #9aa8ba); }
 .rank-medal-3 { color: #3a2010; background: linear-gradient(180deg, #f0c09a, #b87348); }
 
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #d6ff4a;
+  box-shadow: 0 0 12px #d6ff4a;
+  animation: pulse-dot 1.2s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+  50% { transform: scale(0.7); opacity: 0.55; }
+}
+
+.ticker-wrap { overflow: hidden; }
+.ticker-track {
+  width: max-content;
+  padding: 0.35rem 0;
+  color: #9fb0c4;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  animation: ticker 36s linear infinite;
+}
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.holo {
+  background:
+    linear-gradient(180deg, rgba(16, 26, 42, 0.88), rgba(6, 8, 14, 0.92));
+  border: 1px solid color-mix(in srgb, var(--rank, #d6ff4a) 55%, transparent);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 18px 40px rgba(0, 0, 0, 0.35), 0 0 28px color-mix(in srgb, var(--rank, #d6ff4a) 25%, transparent);
+}
+.foil-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.22) 46%, transparent 62%);
+  background-size: 220% 100%;
+  mix-blend-mode: screen;
+  animation: foil 3.4s linear infinite;
+  pointer-events: none;
+}
+@keyframes foil {
+  from { background-position: 120% 0; }
+  to { background-position: -40% 0; }
+}
+.echo-breathe { animation: echo-breathe 3.4s ease-in-out infinite; }
+@keyframes echo-breathe {
+  50% { transform: scale(1.035); filter: brightness(1.2); }
+}
+.is-shatter { animation: shatter 0.9s ease both; }
+@keyframes shatter {
+  30% { filter: contrast(1.8) saturate(1.4) brightness(1.7); transform: scale(1.03) rotate(-0.4deg); }
+  100% { filter: grayscale(0.8) brightness(0.7); transform: scale(0.98); }
+}
+.is-born { animation: materialize 0.8s ease both; }
+@keyframes materialize {
+  from { filter: brightness(2.4); opacity: 0.2; transform: scale(0.92); }
+  to { filter: none; opacity: 1; transform: none; }
+}
+.gold-rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
+.gold-rain i {
+  position: absolute;
+  top: -8%;
+  width: 3px;
+  height: 12px;
+  border-radius: 99px;
+  background: #ffd56a;
+  box-shadow: 0 0 8px #ffd56a;
+  animation: gold-fall 1.15s linear both;
+}
+@keyframes gold-fall {
+  to { transform: translateY(320px); opacity: 0; }
+}
+.feed-flash {
+  animation: feed-flash 0.45s ease;
+}
+@keyframes feed-flash {
+  0% { background: rgba(214, 255, 74, 0.28); }
+  100% { background: rgba(10, 14, 22, 0.72); }
+}
+.scanlines { position: relative; }
+.scanlines::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.035) 1px, transparent 1px, transparent 4px);
+  mix-blend-mode: overlay;
+  animation: scan 6s linear infinite;
+}
+@keyframes scan {
+  to { transform: translateY(8px); }
+}
+.spotlight {
+  position: absolute;
+  top: -20%;
+  width: 28%;
+  height: 80%;
+  background: radial-gradient(ellipse at top, rgba(255, 244, 210, 0.28), transparent 70%);
+  filter: blur(6px);
+  animation: spot 4.5s ease-in-out infinite;
+}
+.spotlight-left { left: 8%; }
+.spotlight-mid { left: 36%; animation-delay: -1.2s; background: radial-gradient(ellipse at top, rgba(214, 255, 74, 0.35), transparent 68%); }
+.spotlight-right { right: 8%; animation-delay: -2s; }
+@keyframes spot {
+  50% { opacity: 0.45; transform: translateY(8px); }
+}
+.confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.confetti i {
+  position: absolute;
+  top: -8%;
+  width: 7px;
+  height: 12px;
+  animation: confetti-fall 2.2s ease-in forwards;
+}
+@keyframes confetti-fall {
+  to { transform: translateY(110%) rotate(240deg); opacity: 0; }
+}
+.hero-fallback {
+  background:
+    radial-gradient(circle at 50% 55%, rgba(214, 255, 74, 0.2), transparent 28%),
+    radial-gradient(circle at 30% 40%, rgba(61, 224, 255, 0.16), transparent 24%),
+    #05070b;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .echo-spin,
   .meter > span,
-  .glow-num {
+  .glow-num,
+  .pulse-dot,
+  .ticker-track,
+  .foil-sheen,
+  .echo-breathe,
+  .is-shatter,
+  .is-born,
+  .gold-rain i,
+  .feed-flash,
+  .scanlines::after,
+  .spotlight,
+  .confetti i {
     animation: none !important;
   }
   .echo-card,

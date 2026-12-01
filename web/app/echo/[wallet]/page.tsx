@@ -5,7 +5,7 @@ import { EchoMark } from "@/components/echo-mark";
 import { EchoSearch } from "@/components/echo-search";
 import { Meter } from "@/components/meter";
 import { hypeFill, traitsFromAddress } from "@/lib/avatar";
-import { entriesFor, findEcho, getBook } from "@/lib/book";
+import { findEcho, getBook } from "@/lib/book";
 import { isAddress, shortAddress } from "@/lib/present";
 
 export const metadata: Metadata = { title: "Echo" };
@@ -27,7 +27,6 @@ export default async function EchoPage({ params }: { params: Promise<{ wallet: s
   }
 
   const echo = findEcho(book, wallet);
-  const entries = entriesFor(book, wallet);
 
   if (!echo) {
     return (
@@ -114,11 +113,7 @@ export default async function EchoPage({ params }: { params: Promise<{ wallet: s
       <section className="space-y-3">
         <h2 className="font-heading text-4xl leading-none">Every decision</h2>
         <p className="text-sm text-muted-foreground">Each line is the reason the engine copied, skipped, or stopped.</p>
-        {entries.length === 0 ? (
-          <p className="glass px-4 py-6 text-sm text-muted-foreground">No decisions recorded for this Echo yet.</p>
-        ) : (
-          <DecisionList entries={[...entries].reverse()} linked={false} />
-        )}
+        <DecisionList holder={echo.holder} linked={false} />
       </section>
     </div>
   );
