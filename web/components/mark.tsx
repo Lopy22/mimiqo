@@ -1,29 +1,36 @@
 import { traitsFromAddress } from "@/lib/avatar";
 
-export function Mark({ address, color, size = 72 }: { address: string; color: string; size?: number }) {
+export function Mark({ address, color, size = 168 }: { address: string; color: string; size?: number }) {
   const traits = traitsFromAddress(address);
-  const rings = traits?.rings ?? 3;
-  const turn = traits?.bearing ?? 24;
+  const rings = Math.min(traits?.rings ?? 4, 5);
+  const turn = traits?.bearing ?? 18;
+  const id = `mark-${address.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12)}`;
   return (
-    <svg className="mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden>
-      <rect x="5.5" y="5.5" width="53" height="53" rx="2" fill="none" stroke={color} strokeOpacity="0.35" />
-      <g transform={`rotate(${turn} 32 32)`}>
-        {Array.from({ length: Math.min(rings, 4) }, (_, index) => {
-          const radius = 8 + index * 5;
+    <svg className="mark" width={size} height={size} viewBox="0 0 160 160" aria-hidden>
+      <defs>
+        <linearGradient id={id} x1="18" y1="12" x2="142" y2="148" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#f7fffc" />
+          <stop offset="0.42" stopColor={color} />
+          <stop offset="1" stopColor={color} stopOpacity="0.28" />
+        </linearGradient>
+      </defs>
+      <circle cx="80" cy="80" r="58" fill="none" stroke={`url(#${id})`} strokeOpacity="0.35" />
+      <g transform={`rotate(${turn} 80 80)`} fill="none" stroke={`url(#${id})`} strokeLinecap="round">
+        {Array.from({ length: rings }, (_, index) => {
+          const radius = 18 + index * 12;
           return (
             <path
               key={radius}
-              d={`M32 ${32 - radius} A ${radius} ${radius} 0 0 1 ${32 + radius} 32`}
-              fill="none"
-              stroke={color}
-              strokeWidth="1.4"
-              strokeOpacity={index === Math.min(rings, 4) - 1 ? 1 : 0.4}
+              d={`M80 ${80 - radius} A ${radius} ${radius} 0 0 1 ${80 + radius} 80`}
+              strokeWidth={index === rings - 1 ? 2.2 : 1.3}
+              strokeOpacity={0.35 + index * 0.15}
             />
           );
         })}
-        <line x1="32" y1="32" x2="32" y2="14" stroke={color} strokeWidth="1.4" />
+        <path d="M80 22 V80" strokeWidth="1.6" />
+        <circle cx="80" cy="80" r="3.2" fill={color} stroke="none" />
       </g>
-      <rect x="30.5" y="30.5" width="3" height="3" fill={color} />
+      <circle cx="80" cy="22" r="2" fill={color} />
     </svg>
   );
 }

@@ -38,12 +38,14 @@ export function WalletView({ wallet }: { wallet: string }) {
   return (
     <div className="stack">
       <header className="wallet-head">
-        <div className="member wallet-card" style={{ ["--tier" as string]: rank.color }}>
+        <div className={echo.alive ? "member wallet-card" : "member wallet-card is-fallen"} style={{ ["--tier" as string]: echo.alive ? rank.color : "#ff5d73" }}>
           <div className="member-top">
             <span>Mimiq</span>
-            <span style={{ color: rank.color }}>{rank.name}</span>
+            <span style={{ color: echo.alive ? rank.color : "#ff5d73" }}>{rank.name}</span>
           </div>
-          <Mark address={echo.holder} color={rank.color} size={88} />
+          <div className="member-mark">
+            <Mark address={echo.holder} color={echo.alive ? rank.color : "#ff5d73"} size={168} />
+          </div>
           <div className="member-name">
             <strong>{echo.name}</strong>
             <span>{shortAddress(echo.holder)}</span>

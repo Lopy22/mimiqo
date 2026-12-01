@@ -53,15 +53,15 @@ export function TradeTable({ rows, title = "Copy tape" }: { rows: Entry[]; title
               </tr>
             ) : rows.map((row, index) => (
               <tr key={row.id} className={index === 0 && flash ? "is-new" : undefined} data-kind={row.kind}>
-                <td className="mono">{clock(row.at)}</td>
-                <td>
+                <td className="mono" data-label="UTC">{clock(row.at)}</td>
+                <td data-label="Mimiq">
                   <Link href={`/mimiq/${row.holder}`}>{row.name}</Link>
                   <span className="sub mono">{shortAddress(row.holder)}</span>
                 </td>
-                <td><span className={`pill pill-${row.kind}`}>{ACTION[row.kind]}</span></td>
-                <td className="mono">{row.tokenSymbol}</td>
-                <td className="num mono">{row.amount ?? "—"}</td>
-                <td className="col-note">{row.reason}</td>
+                <td data-label="Action"><span className={`pill pill-${row.kind}`}>{ACTION[row.kind]}</span></td>
+                <td className="mono" data-label="Market">{row.tokenSymbol}</td>
+                <td className="num mono" data-label="Size">{row.amount ?? "—"}</td>
+                <td className="col-note" data-label="Note">{row.reason}</td>
               </tr>
             ))}
           </tbody>

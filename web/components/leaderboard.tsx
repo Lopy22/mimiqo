@@ -44,7 +44,7 @@ export function Leaderboard({ limit }: { limit?: number }) {
           </tbody>
         </table>
       </div>
-      <a className="text-link" href="/api/winners">Download CSV</a>
+      <p className="panel-foot"><a className="text-link" href="/api/winners">Download CSV</a></p>
     </section>
   );
 }

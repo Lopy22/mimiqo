@@ -2,12 +2,12 @@
 
 import { useLive } from "@/components/live-provider";
 
-function cell(label: string, value: string, hint?: string) {
+function cell(label: string, value: string, hint = "\u00a0") {
   return (
     <div className="stat" key={label}>
       <span>{label}</span>
-      <strong>{value}</strong>
-      {hint ? <em>{hint}</em> : null}
+      <strong className="tick" key={value}>{value}</strong>
+      <em>{hint}</em>
     </div>
   );
 }

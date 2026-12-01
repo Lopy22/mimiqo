@@ -6,6 +6,36 @@ import { StatStrip } from "@/components/stat-strip";
 import { TradeTable } from "@/components/trade-table";
 import { useLive } from "@/components/live-provider";
 
+function Pools({ fees, living }: { fees: number; living: number }) {
+  const treasury = fees / 2;
+  const daily = treasury * 0.1;
+  return (
+    <section className="panel-block">
+      <header className="block-head">
+        <h2>Pool and fees</h2>
+        <span>From fees seen</span>
+      </header>
+      <dl className="pools">
+        <div>
+          <dt>Treasury</dt>
+          <dd>{treasury.toFixed(2)} HYPE</dd>
+          <p>Half of fees stay here.</p>
+        </div>
+        <div>
+          <dt>Living share</dt>
+          <dd>{treasury.toFixed(2)} HYPE</dd>
+          <p>Split across {living} living Mimiqs.</p>
+        </div>
+        <div>
+          <dt>Daily three</dt>
+          <dd>{daily.toFixed(2)} HYPE</dd>
+          <p>10% of the treasury, a setting.</p>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
 export function Desk() {
   const live = useLive();
   return (
@@ -16,10 +46,11 @@ export function Desk() {
       ) : null}
       <div className="split">
         <TradeTable rows={live.events} />
-        <div className="stack">
+        <aside className="rail">
           <Leaderboard limit={3} />
+          <Pools fees={live.fees} living={live.living} />
           <Link className="text-link" href="/winners">Open the full board</Link>
-        </div>
+        </aside>
       </div>
     </div>
   );

@@ -3,15 +3,21 @@ import { Mark } from "@/components/mark";
 import { rankOf } from "@/lib/rank";
 import { shortAddress, type EchoProfile } from "@/lib/present";
 
-export function MembershipCard({ echo }: { echo: EchoProfile }) {
+export function MembershipCard({ echo, featured = false }: { echo: EchoProfile; featured?: boolean }) {
   const rank = rankOf(echo);
   return (
-    <Link href={`/mimiq/${echo.holder}`} className="member" style={{ ["--tier" as string]: rank.color }}>
+    <Link
+      href={`/mimiq/${echo.holder}`}
+      className={featured ? "member featured" : echo.alive ? "member" : "member is-fallen"}
+      style={{ ["--tier" as string]: echo.alive ? rank.color : "#ff5d73" }}
+    >
       <div className="member-top">
         <span>Mimiq</span>
-        <span style={{ color: rank.color }}>{rank.name}</span>
+        <span style={{ color: echo.alive ? rank.color : "#ff5d73" }}>{rank.name}</span>
       </div>
-      <Mark address={echo.holder} color={rank.color} />
+      <div className="member-mark">
+        <Mark address={echo.holder} color={echo.alive ? rank.color : "#ff5d73"} size={featured ? 196 : 168} />
+      </div>
       <div className="member-name">
         <strong>{echo.name}</strong>
         <span>{shortAddress(echo.holder)}</span>
