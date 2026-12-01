@@ -31,14 +31,14 @@ function Cam() {
   const size = useThree((state) => state.size);
   useFrame(() => {
     const perspective = camera as PerspectiveCamera;
-    perspective.fov = 34;
-    const vertical = (34 * Math.PI) / 180;
+    perspective.fov = 30;
+    const vertical = (30 * Math.PI) / 180;
     const aspect = size.width / Math.max(1, size.height);
     const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * aspect);
-    const halfWidth = 3.15;
-    const dist = halfWidth / Math.sin((0.86 * horizontal) / 2);
-    perspective.position.set(0, 2.55, Math.max(8.4, dist));
-    perspective.lookAt(0, 1.15, 0);
+    const halfWidth = 3.7;
+    const dist = halfWidth / Math.sin((0.78 * horizontal) / 2);
+    perspective.position.set(0, 1.45, Math.max(10.6, dist));
+    perspective.lookAt(0, 0.62, 0);
     perspective.updateProjectionMatrix();
   }, 50);
   return null;
@@ -61,10 +61,11 @@ const CONE_FRAG = `
 uniform vec3 uColor;
 varying vec2 vUv;
 void main(){
-  float rise = pow(vUv.y, 0.42);
-  float edge = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.28, vUv.x);
-  float alpha = rise * (0.34 + edge * 0.7);
-  vec3 col = mix(uColor, vec3(1.0, 0.97, 0.9), rise * 0.65);
+  float along = vUv.y;
+  float ends = smoothstep(0.0, 0.18, along) * smoothstep(1.0, 0.62, along);
+  float edge = smoothstep(0.0, 0.28, vUv.x) * smoothstep(1.0, 0.42, vUv.x);
+  float alpha = ends * (0.05 + edge * 0.28);
+  vec3 col = mix(uColor, vec3(1.0, 0.97, 0.9), along * 0.45);
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -88,7 +89,7 @@ function Embers() {
       const base = [-2.15, 0, 2.15][index % 3] ?? 0;
       const ang = index * 2.41 + time * 0.22;
       const spread = 0.12 + t * 0.62;
-      child.position.set(base + Math.cos(ang) * spread, 0.05 + t * 3.6, Math.sin(ang) * spread * 0.65);
+      child.position.set(base + Math.cos(ang) * spread, 0.08 + t * 2.15, Math.sin(ang) * spread * 0.65);
       child.scale.setScalar(0.25 + Math.sin(t * Math.PI) * 0.85);
     });
   });
@@ -151,8 +152,8 @@ function Pedestal({ winner }: { winner: Winner }) {
         <meshBasicMaterial color={winner.rank === 1 ? "#f0b429" : "#3ee0c3"} toneMapped={false} />
       </mesh>
       <RankMark rank={winner.rank} y={height * 0.48} />
-      <mesh position={[0, height + 1.55, 0]} renderOrder={2}>
-        <cylinderGeometry args={[0.05, 0.62, 2.35, 28, 1, true]} />
+      <mesh position={[0, height + 1.05, 0]} renderOrder={2}>
+        <cylinderGeometry args={[0.02, 0.48, 1.55, 28, 1, true]} />
         <shaderMaterial
           transparent
           depthWrite={false}
@@ -163,8 +164,8 @@ function Pedestal({ winner }: { winner: Winner }) {
           uniforms={{ uColor: { value: new Color(coneColor(winner.rank)) } }}
         />
       </mesh>
-      <spotLight position={[0, height + 3.4, 0.2]} angle={0.32} penumbra={0.85} intensity={12} color="#fff6d2" distance={9} />
-      <group position={[0, height + 0.78, 0]} scale={0.64}>
+      <spotLight position={[0, height + 2.6, 0.4]} angle={0.38} penumbra={0.95} intensity={3.2} color="#fff6d2" distance={7} decay={2} />
+      <group position={[0, height + 0.62, 0]} scale={0.5}>
         <Gem echo={{ holder: winner.holder, alive: true, dayPnlHype: winner.dayPnlHype, tradeCount: winner.tradeCount }} framed={false} />
       </group>
     </group>
@@ -176,21 +177,31 @@ function Stage({ winners }: { winners: Winner[] }) {
     <>
       <Cam />
       <color attach="background" args={["#07141c"]} />
-      <ambientLight intensity={0.45} />
+      <fog attach="fog" args={["#07141c", 9, 20]} />
+      <ambientLight intensity={0.4} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]}>
+        <circleGeometry args={[7.2, 64]} />
+        <shaderMaterial
+          transparent
+          depthWrite={false}
+          vertexShader="varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
+          fragmentShader="varying vec2 vUv; void main(){ float d = distance(vUv, vec2(0.5)) * 2.0; float a = smoothstep(1.0, 0.28, d); gl_FragColor = vec4(0.015, 0.03, 0.04, a * 0.95); }"
+        />
+      </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
-        <circleGeometry args={[8, 64]} />
+        <circleGeometry args={[3.6, 64]} />
         <MeshReflectorMaterial
-          blur={[70, 28]}
+          blur={[240, 90]}
           resolution={512}
-          mixBlur={0.72}
-          mixStrength={1.55}
-          roughness={0.15}
-          mirror={0.86}
-          depthScale={1.1}
-          minDepthThreshold={0.2}
-          maxDepthThreshold={1.6}
-          color="#143038"
-          metalness={0.62}
+          mixBlur={1}
+          mixStrength={0.42}
+          roughness={0.62}
+          mirror={0.22}
+          depthScale={0.6}
+          minDepthThreshold={0.4}
+          maxDepthThreshold={1.4}
+          color="#070b10"
+          metalness={0.35}
         />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>

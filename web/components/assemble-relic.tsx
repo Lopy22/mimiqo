@@ -59,7 +59,7 @@ function Assembly({ onDone }: { onDone: () => void }) {
   }), []);
   const mote = useMemo(() => new PointsMaterial({
     color: "#b8fff2",
-    size: 0.012,
+    size: 0.022,
     sizeAttenuation: true,
     transparent: true,
     opacity: 0.95,
@@ -102,11 +102,11 @@ function Assembly({ onDone }: { onDone: () => void }) {
     }
     points.attributes.position.needsUpdate = true;
     if (spin.current) spin.current.rotation.y += reduce ? 0 : delta * 0.35;
-    const reveal = Math.min(1, Math.max(0, (t - 0.55) / 0.35));
-    mote.opacity = 1 - reveal;
+    const reveal = Math.min(1, Math.max(0.28, (t + 0.05) / 1.05));
+    mote.opacity = 1 - reveal * 0.85;
     glass.opacity = reveal;
     glass.depthWrite = reveal > 0.72;
-    if (shell.current) shell.current.scale.setScalar(reveal > 0.04 ? 1 : 0.001);
+    if (shell.current) shell.current.scale.setScalar(0.92 + reveal * 0.08);
     if (t > 0.97 && !reported.current) {
       reported.current = true;
       onDone();
@@ -132,9 +132,19 @@ export function AssembleRelic({ onDone }: { onDone: () => void }) {
       <Cam />
       <LocalEnv />
       <color attach="background" args={["#07141c"]} />
+      <fog attach="fog" args={["#07141c", 4.5, 9]} />
       <ambientLight intensity={0.7} />
-      <pointLight position={[2, 2, 2]} intensity={18} color="#ffffff" />
-      <pointLight position={[-2, -1, 1]} intensity={10} color="#f0b429" />
+      <pointLight position={[2, 2.2, 2.4]} intensity={26} color="#ffffff" />
+      <pointLight position={[-1.6, 0.4, 1.4]} intensity={14} color="#3ee0c3" />
+      <pointLight position={[0.4, -0.2, 1.6]} intensity={8} color="#f0b429" />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.15, 0]}>
+        <circleGeometry args={[1.5, 40]} />
+        <meshStandardMaterial color="#121a20" metalness={0.9} roughness={0.3} />
+      </mesh>
+      <mesh position={[0, -0.95, 0]}>
+        <cylinderGeometry args={[0.42, 0.58, 0.18, 28]} />
+        <meshStandardMaterial color="#9aa6b2" metalness={0.88} roughness={0.32} />
+      </mesh>
       <Assembly
         onDone={() => {
           if (!ready) {

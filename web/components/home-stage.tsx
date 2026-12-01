@@ -28,12 +28,12 @@ export function HomeStage() {
   const vault = [...live.book.echoes, ...STUDIES].slice(0, 9);
   return (
     <div className="space-y-20">
-      <section className="hero-bleed relative left-1/2 min-h-[88svh] w-screen -translate-x-1/2 overflow-hidden">
+      <section className="hero-bleed relative left-1/2 w-screen -translate-x-1/2 overflow-hidden lg:min-h-[88svh]">
         <HeroField />
-        <div className="relative z-10 mx-auto grid min-h-[88svh] max-w-6xl items-center gap-10 px-4 py-10 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)] lg:px-10">
-          <div className="order-2 lg:order-1 lg:pr-6">
+        <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-4 px-4 py-6 sm:gap-10 sm:px-8 sm:py-10 lg:min-h-[88svh] lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)] lg:px-10">
+          <div className="order-1 lg:pr-6">
             <p className="font-mono text-[11px] tracking-[0.22em] text-[#3ee0c3] uppercase">Chain 99801 · the return</p>
-            <h1 className="mt-4 text-5xl leading-[0.92] font-medium tracking-tight text-balance sm:text-7xl">
+            <h1 className="mt-3 text-4xl leading-[0.92] font-medium tracking-tight text-balance sm:mt-4 sm:text-7xl">
               {["The signal leaves.", "The Echo brings it home."].map((line) => (
                 <span key={line} className="block">
                   {line.split(" ").map((word, index) => (
@@ -51,7 +51,7 @@ export function HomeStage() {
               ))}
             </h1>
             <motion.p
-              className="mt-5 max-w-xl text-lg leading-8 text-[#c5ddd6]"
+              className="mt-3 max-w-xl text-base leading-6 text-[#c5ddd6] sm:mt-5 sm:text-lg sm:leading-8"
               initial={reduce ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15, duration: 0.5 }}
@@ -59,13 +59,13 @@ export function HomeStage() {
               One relic per wallet. It answers every trade with 20% of its own HYPE, a beat later and a shade quieter. Under $10 held, the core cracks.
             </motion.p>
             <motion.div initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
-              <Link href="/me" className="resonate mt-8 inline-flex text-base">
+              <Link href="/me" className="resonate mt-4 inline-flex text-base sm:mt-8">
                 Tune a wallet
               </Link>
             </motion.div>
           </div>
           {lead ? (
-            <div className="relative order-1 mx-auto h-[58svh] w-full max-w-[440px] bg-transparent sm:h-[520px] lg:order-2 lg:mr-4">
+            <div className="relative order-2 mx-auto h-[26svh] w-full max-w-[220px] bg-transparent sm:h-[520px] sm:max-w-[440px] lg:order-2 lg:mr-4 lg:h-[58svh]">
               <EchoSigil echo={lead} hot rays />
               <p className="absolute bottom-6 left-6 font-mono text-xs tracking-[0.16em] text-white uppercase">{lead.name} · {rankOf(lead).name}</p>
             </div>

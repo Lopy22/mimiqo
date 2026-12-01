@@ -46,7 +46,7 @@ function useCount(target: number) {
 function Cam({ priority }: { priority: number }) {
   const camera = useThree((state) => state.camera);
   useFrame(() => {
-    camera.position.set(0, 0.15, 3.15);
+    camera.position.set(0, 0.05, 3.2);
     camera.lookAt(0, 0, 0);
   }, priority);
   return null;
@@ -72,8 +72,9 @@ function LiquidCore({ level }: { level: number }) {
       <Cam priority={11} />
       <LocalEnv />
       <ambientLight intensity={0.7} />
-      <pointLight position={[1.2, 1.6, 2]} intensity={16} color="#ffffff" />
-      <pointLight position={[-1, -0.4, 1]} intensity={8} color="#3ee0c3" />
+      <pointLight position={[1.2, 1.6, 2]} intensity={22} color="#ffffff" />
+      <pointLight position={[-1, -0.4, 1.2]} intensity={12} color="#3ee0c3" />
+      <pointLight position={[0, -0.2, 1.4]} intensity={8} color="#fff6c8" />
       <mesh ref={body}>
         <sphereGeometry args={[1, 40, 32]} />
         <meshStandardMaterial color="#0b6e60" emissive="#1ec9ad" emissiveIntensity={0.35} roughness={0.25} metalness={0} />
@@ -118,8 +119,14 @@ function OrbitDial({ count }: { count: number }) {
   return (
     <>
       <Cam priority={13} />
-      <ambientLight intensity={0.8} />
-      <pointLight position={[0, 0, 2]} intensity={10} color="#f0b429" />
+      <ambientLight intensity={0.7} />
+      <pointLight position={[0.4, 1.2, 2]} intensity={16} color="#ffffff" />
+      <pointLight position={[-0.8, -0.4, 1.5]} intensity={8} color="#f0b429" />
+      <group rotation={[0.62, 0.15, 0]}>
+      <mesh position={[0, 0, -0.08]}>
+        <circleGeometry args={[1.25, 48]} />
+        <meshPhysicalMaterial color="#f4fffc" transmission={1} thickness={0.4} roughness={0.08} opacity={0.35} transparent attenuationColor="#102028" attenuationDistance={1.2} />
+      </mesh>
       <mesh>
         <torusGeometry args={[1.05, 0.025, 12, 80]} />
         <meshBasicMaterial color="#f0b429" toneMapped={false} />
@@ -157,6 +164,7 @@ function OrbitDial({ count }: { count: number }) {
         <sphereGeometry args={[0.08, 12, 12]} />
         <meshBasicMaterial color="#f0b429" />
       </mesh>
+      </group>
     </>
   );
 }

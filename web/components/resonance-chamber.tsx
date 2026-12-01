@@ -74,9 +74,9 @@ function ChamberCam() {
   const camera = useThree((state) => state.camera);
   useFrame(() => {
     const perspective = camera as { fov: number; updateProjectionMatrix: () => void; position: { set: (x: number, y: number, z: number) => void }; lookAt: (x: number, y: number, z: number) => void };
-    perspective.fov = 38;
-    perspective.position.set(2.4, 3.5, 7.8);
-    perspective.lookAt(0, 0.05, 0);
+    perspective.fov = 34;
+    perspective.position.set(1.7, 2.15, 5.35);
+    perspective.lookAt(0, 0.08, 0);
     perspective.updateProjectionMatrix();
   }, 7);
   return null;
@@ -91,15 +91,20 @@ function Core() {
   return (
     <group>
       <mesh>
-        <icosahedronGeometry args={[0.26, 1]} />
-        <meshStandardMaterial color="#e7fff8" emissive="#3ee0c3" emissiveIntensity={2.4} roughness={0.2} metalness={0.3} />
+        <icosahedronGeometry args={[0.22, 1]} />
+        <meshStandardMaterial color="#e7fff8" emissive="#3ee0c3" emissiveIntensity={2.8} roughness={0.18} />
+      </mesh>
+      <mesh>
+        <icosahedronGeometry args={[0.42, 1]} />
+        <meshPhysicalMaterial color="#f4fffc" transmission={1} thickness={0.8} roughness={0.05} ior={1.6} attenuationColor="#3ee0c3" attenuationDistance={0.4} clearcoat={1} />
       </mesh>
       <mesh ref={pulse}>
-        <sphereGeometry args={[0.48, 28, 28]} />
-        <meshBasicMaterial color="#3ee0c3" transparent opacity={0.16} depthWrite={false} />
+        <sphereGeometry args={[0.62, 28, 28]} />
+        <meshBasicMaterial color="#3ee0c3" transparent opacity={0.12} depthWrite={false} />
       </mesh>
-      <pointLight intensity={28} distance={8} color="#d7fff6" />
-      <pointLight position={[2, 2, 1]} intensity={12} color="#f0b429" />
+      <pointLight intensity={36} distance={9} color="#d7fff6" />
+      <pointLight position={[2.2, 1.6, 1.4]} intensity={16} color="#f0b429" />
+      <pointLight position={[-2, -0.4, 1.2]} intensity={10} color="#7aa2ff" />
     </group>
   );
 }
@@ -153,7 +158,7 @@ function MiniRelic({ relic }: { relic: Mini }) {
       ) : (
         <mesh>
           <MiniShape family={relic.family} />
-          <meshStandardMaterial color={relic.color} emissive={relic.color} emissiveIntensity={0.85} metalness={0.45} roughness={0.22} />
+          <meshPhysicalMaterial color="#f4fffc" transmission={1} thickness={0.7} roughness={0.06} ior={1.6} clearcoat={1} attenuationColor={relic.color} attenuationDistance={0.35} emissive={relic.color} emissiveIntensity={0.35} />
         </mesh>
       )}
       <mesh rotation={[1.1, 0.2, 0]}>
@@ -272,7 +277,12 @@ function ChamberScene() {
   let cursor = 0;
   return (
     <>
-      <ambientLight intensity={0.45} />
+      <ambientLight intensity={0.62} />
+      <pointLight position={[0, 3.2, 2]} intensity={18} color="#ffffff" />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.15, 0]}>
+        <circleGeometry args={[2.6, 48]} />
+        <meshStandardMaterial color="#10181e" metalness={0.9} roughness={0.28} envMapIntensity={1.1} />
+      </mesh>
       <Sweep reduce={reduce} />
       <Core />
       {RINGS.map((ring, ringIndex) => {
