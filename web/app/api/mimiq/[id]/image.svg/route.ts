@@ -10,7 +10,7 @@ function texture(name: string): string {
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  if (!/^0x[a-fA-F0-9]{40}$/.test(id)) {
+  if (!/^0x[a-fA-F0-9]{40,64}$/.test(id)) {
     return new Response("An Elysium address starts with 0x and has 40 letters or numbers.", { status: 400 });
   }
   const retired = new URL(request.url).searchParams.get("retired") === "1";

@@ -32,6 +32,8 @@ export type SigilOptions = {
   depth?: boolean;
   /** Small tape mark: same geometry, fewer painted layers. */
   lite?: boolean;
+  /** Which layer to emit. `all` is the page drawing. The others build the small raster. */
+  part?: "all" | "back" | "mask" | "ink";
   /** Keeps clip ids unique when the same wallet appears twice on a page. */
   salt?: string;
 };
@@ -212,9 +214,10 @@ export function sigilMarkup(options: SigilOptions): string {
   const visor = visorPaths(choice.visor);
   const lines = patternPaths(choice.pattern);
   const legend = choice.metal === "legend" && !retired && !lite;
-  const crystal = choice.material === "diamond";
+  const crystal = choice.material === "diamond" && options.part !== "mask" && options.part !== "back";
+  const part = options.part ?? "all";
 
-  const filter = heavy
+  const filter = heavy && part === "all"
     ? `<filter id="${id}f" x="-18%" y="-14%" width="136%" height="140%"><feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#010806" flood-opacity="0.55"/></filter>`
     : "";
 
@@ -222,13 +225,57 @@ export function sigilMarkup(options: SigilOptions): string {
     ? `${visor.fill ? `<path d="${visor.fill}" fill="#101412"/>` : ""}<path d="${visor.extra[0] ?? visor.fill}" fill="none" stroke="#2a2e2a" stroke-width="3" stroke-linecap="round"/>`
     : `${visor.fill ? `<path d="${visor.fill}" fill="url(#${id}v)"/>` : ""}${visor.extra.map((d) => `<path d="${d}" fill="none" stroke="${ink.deep}" stroke-width="8" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${ink.mid}" stroke-width="3.4" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${ink.core}" stroke-width="1.2" stroke-linecap="round"/>`).join("")}`;
 
+  const back = `<rect width="400" height="460" fill="#031811"/>
+  ${lite ? "" : `<circle cx="200" cy="214" r="132" fill="none" stroke="#1c6d62" stroke-opacity="0.22"/>
+  <circle cx="200" cy="214" r="172" fill="none" stroke="#1c6d62" stroke-opacity="0.14"/>
+  <circle cx="200" cy="214" r="210" fill="none" stroke="#1c6d62" stroke-opacity="0.08"/>`}
+  ${legend ? sparks(options.address) : ""}`;
+
+  const inkLayer = `<g>
+    <g clip-path="url(#${id}c)">
+      <rect x="40" y="20" width="320" height="420" fill="url(#${id}s)"/>
+      ${crystal ? facets() : ""}
+      ${grooves(lines, ink, retired, true)}
+      ${visorDraw}
+      ${!retired && choice.visor === "slit" ? `<ellipse cx="200" cy="198" rx="34" ry="3.2" fill="#ffffff" fill-opacity="0.92"/>` : ""}
+      ${retired ? `<path d="M116 198C156 174 244 174 284 198C244 220 156 220 116 198Z" fill="#0b0e0c"/>` : ""}
+      ${retired ? cracks().map((d) => `<path d="${d}" fill="none" stroke="#0c0e0c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`).join("") : ""}
+    </g>
+    <path d="${cut}" fill="none" stroke="url(#${id}r)" stroke-width="3.4"/>
+    <path d="${cut}" fill="none" stroke="#ffffff" stroke-opacity="${retired ? "0.12" : "0.38"}" stroke-width="1.15"/>
+  </g>
+  ${legend ? wreath() : ""}`;
+
+  const body = part === "mask"
+    ? `<path d="${cut}" fill="#ffffff"/>`
+    : part === "back"
+      ? back
+      : part === "ink"
+        ? inkLayer
+        : `${back}
+  <g ${heavy ? `filter="url(#${id}f)"` : ""}>
+    <g clip-path="url(#${id}c)">
+      <rect x="40" y="20" width="320" height="420" fill="${lite ? ink.rim : `url(#${id}p)`}"/>
+      ${lite ? "" : `<rect x="40" y="20" width="320" height="420" fill="url(#${id}s)"/>`}
+      ${crystal ? facets() : ""}
+      ${grooves(lines, ink, retired, heavy)}
+      ${visorDraw}
+      ${!retired && choice.visor === "slit" ? `<ellipse cx="200" cy="198" rx="34" ry="3.2" fill="#ffffff" fill-opacity="0.92"/>` : ""}
+      ${retired ? `<path d="M116 198C156 174 244 174 284 198C244 220 156 220 116 198Z" fill="#0b0e0c"/>` : ""}
+      ${retired ? cracks().map((d) => `<path d="${d}" fill="none" stroke="#0c0e0c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`).join("") : ""}
+    </g>
+    <path d="${cut}" fill="none" stroke="url(#${id}r)" stroke-width="3.4"/>
+    <path d="${cut}" fill="none" stroke="#ffffff" stroke-opacity="${retired ? "0.12" : "0.38"}" stroke-width="1.15"/>
+  </g>
+  ${legend ? wreath() : ""}`;
+
   return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="460" viewBox="0 0 400 460" role="img" aria-label="${retired ? "Retired sigil" : "Mimiq sigil"}">
   <defs>
     ${filter}
     <clipPath id="${id}c"><path d="${cut}"/></clipPath>
-    ${lite ? "" : `<pattern id="${id}p" patternUnits="userSpaceOnUse" x="50" y="36" width="300" height="390">
+    ${part === "all" && !lite ? `<pattern id="${id}p" patternUnits="userSpaceOnUse" x="50" y="36" width="300" height="390">
       <image href="${href}" x="0" y="0" width="300" height="390" preserveAspectRatio="xMidYMid slice"/>
-    </pattern>`}
+    </pattern>` : ""}
     <radialGradient id="${id}s" cx="50%" cy="40%" r="68%">
       <stop offset="0%" stop-color="#ffffff" stop-opacity="${retired ? "0.05" : "0.22"}"/>
       <stop offset="58%" stop-color="#000000" stop-opacity="0"/>
@@ -245,25 +292,6 @@ export function sigilMarkup(options: SigilOptions): string {
       <stop offset="100%" stop-color="${ink.deep}"/>
     </radialGradient>
   </defs>
-  <rect width="400" height="460" fill="#031811"/>
-  ${lite ? "" : `<circle cx="200" cy="214" r="132" fill="none" stroke="#1c6d62" stroke-opacity="0.22"/>
-  <circle cx="200" cy="214" r="172" fill="none" stroke="#1c6d62" stroke-opacity="0.14"/>
-  <circle cx="200" cy="214" r="210" fill="none" stroke="#1c6d62" stroke-opacity="0.08"/>`}
-  ${legend ? sparks(options.address) : ""}
-  <g ${heavy ? `filter="url(#${id}f)"` : ""}>
-    <g clip-path="url(#${id}c)">
-      <rect x="40" y="20" width="320" height="420" fill="${lite ? ink.rim : `url(#${id}p)`}"/>
-      ${lite ? "" : `<rect x="40" y="20" width="320" height="420" fill="url(#${id}s)"/>`}
-      ${crystal ? facets() : ""}
-      ${grooves(lines, ink, retired, heavy)}
-      ${visorDraw}
-      ${!retired && choice.visor === "slit" ? `<ellipse cx="200" cy="198" rx="34" ry="3.2" fill="#ffffff" fill-opacity="0.92"/>` : ""}
-      ${retired ? `<path d="M116 198C156 174 244 174 284 198C244 220 156 220 116 198Z" fill="#0b0e0c"/>` : ""}
-      ${retired ? cracks().map((d) => `<path d="${d}" fill="none" stroke="#0c0e0c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`).join("") : ""}
-    </g>
-    <path d="${cut}" fill="none" stroke="url(#${id}r)" stroke-width="3.4"/>
-    <path d="${cut}" fill="none" stroke="#ffffff" stroke-opacity="${retired ? "0.12" : "0.38"}" stroke-width="1.15"/>
-  </g>
-  ${legend ? wreath() : ""}
+  ${body}
 </svg>`;
 }

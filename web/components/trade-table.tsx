@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { callSign } from "@/lib/broker";
-import { Sigil } from "@/components/sigil";
 import { useLive } from "@/components/live-provider";
 import { type Entry, type Kind } from "@/lib/present";
 
@@ -38,7 +37,12 @@ export function TradeTable({ rows, title = "Copy tape" }: { rows: Entry[]; title
   const seen = useRef(newest);
   const flash = newest !== seen.current;
   const { book } = useLive();
-  const dead = new Set(book.echoes.filter((echo) => !echo.alive).map((echo) => echo.holder.toLowerCase()));
+  const living = new Set(book.echoes.filter((echo) => echo.alive).map((echo) => echo.holder.toLowerCase()));
+  const seedFor = (holder: string, retired: boolean) => {
+    const matches = book.echoes.filter((echo) => echo.holder.toLowerCase() === holder.toLowerCase());
+    const pick = retired ? matches.find((echo) => !echo.alive) : matches.find((echo) => echo.alive);
+    return pick?.tokenId ?? pick?.holder ?? holder;
+  };
   useEffect(() => {
     seen.current = newest;
   }, [newest]);
@@ -71,7 +75,15 @@ export function TradeTable({ rows, title = "Copy tape" }: { rows: Entry[]; title
                 <td className="mono" data-label="UTC">{clock(row.at)}</td>
                 <td data-label="Broker">
                   <span className="tape-broker">
-                    <Sigil address={row.holder} retired={dead.has(row.holder.toLowerCase()) || row.kind === "death"} size={26} depth={false} salt={row.id} />
+                    <img
+                      className="tape-mark"
+                      alt=""
+                      width={26}
+                      height={30}
+                      decoding="async"
+                      loading="lazy"
+                      src={`/api/mimiq/${seedFor(row.holder, row.kind === "death" || !living.has(row.holder.toLowerCase()))}/mark.webp?retired=${row.kind === "death" || !living.has(row.holder.toLowerCase()) ? 1 : 0}&w=64`}
+                    />
                     <span>
                       <Link href={`/mimiq/${row.holder}`}>{callSign(row.holder)}</Link>
                       <span className="sub">{row.name}</span>

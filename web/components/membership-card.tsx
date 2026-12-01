@@ -29,7 +29,19 @@ export function MembershipCard({ echo, featured = false }: { echo: EchoProfile; 
         <span style={{ color: tone }}>{broker.material}</span>
       </div>
       <div className="member-mark">
-        <BrokerPortrait address={echo.holder} seed={echo.tokenId} tier={tone} retired={!echo.alive} size={featured ? 210 : 176} priority={featured} />
+        {featured ? (
+          <BrokerPortrait address={echo.holder} seed={echo.tokenId} tier={tone} retired={!echo.alive} size={210} priority />
+        ) : (
+          <img
+            className="mark-img"
+            alt={`${callSign(echo.holder)}, ${broker.archetype}`}
+            width={176}
+            height={202}
+            decoding="async"
+            loading="lazy"
+            src={`/api/mimiq/${echo.tokenId ?? echo.holder}/mark.webp?retired=${echo.alive ? 0 : 1}&w=352`}
+          />
+        )}
       </div>
       <div className="member-name">
         <strong><Emblem kind={broker.emblem} />{broker.archetype}</strong>

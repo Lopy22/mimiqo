@@ -7,7 +7,6 @@ import { brokerOf, callSign } from "@/lib/broker";
 import { TradeTable } from "@/components/trade-table";
 import { useLive } from "@/components/live-provider";
 import { echoesFor, entriesFor, findEcho, shortAddress } from "@/lib/present";
-import { Sigil } from "@/components/sigil";
 
 function dollars(label: string): number | null {
   const value = Number(label.replace(/[^0-9.]/g, ""));
@@ -90,13 +89,15 @@ export function WalletView({ wallet }: { wallet: string }) {
           </header>
           <div className="past-row">
             {past.map((item) => (
-              <Sigil
+              <img
                 key={item.tokenId ?? item.echoWallet}
-                address={item.holder}
-                seed={item.tokenId}
-                retired
-                size={88}
-                salt={item.tokenId ?? item.echoWallet}
+                className="past-mark"
+                alt=""
+                width={88}
+                height={101}
+                decoding="async"
+                loading="lazy"
+                src={`/api/mimiq/${item.tokenId ?? item.holder}/mark.webp?retired=1&w=176`}
               />
             ))}
           </div>
