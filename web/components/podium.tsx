@@ -1,51 +1,175 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import { EchoSigil } from "@/components/echo-sigil";
+import { View } from "@react-three/drei";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useLayoutEffect } from "react";
+import { Group, Vector3 } from "three";
+import { Gem } from "@/components/relic-scene";
 import type { Winner } from "@/lib/present";
 
 const place = ["", "1st", "2nd", "3rd"];
+const ORDER = [2, 1, 3];
+const HEIGHT: Record<number, number> = { 1: 1.35, 2: 0.9, 3: 0.62 };
+const X: Record<number, number> = { 2: -1.75, 1: 0, 3: 1.75 };
 
-function untilMidnight(now: number): string {
+function untilMidnight(now: number): { clock: string; fraction: number } {
   const date = new Date(now);
-  const next = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1);
+  const start = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  const next = start + 86_400_000;
   const left = Math.max(0, next - now);
   const hours = Math.floor(left / 3_600_000);
   const minutes = Math.floor((left % 3_600_000) / 60_000);
   const seconds = Math.floor((left % 60_000) / 1000);
-  return [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
+  const clock = [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
+  return { clock, fraction: Math.min(1, (now - start) / 86_400_000) };
+}
+
+function Cam() {
+  const camera = useThree((state) => state.camera);
+  useLayoutEffect(() => {
+    camera.position.set(0, 2.35, 6.4);
+    camera.lookAt(0, 0.7, 0);
+  }, [camera]);
+  return null;
+}
+
+function Sparks() {
+  const reduce = useReducedMotion();
+  const group = useRef<Group>(null);
+  const dirs = useMemo(() => Array.from({ length: 70 }, (_, index) => {
+    const angle = (index / 70) * Math.PI * 2;
+    const lift = 0.4 + (index % 7) * 0.18;
+    return new Vector3(Math.cos(angle) * (0.6 + (index % 5) * 0.25), lift, Math.sin(angle) * (0.6 + (index % 4) * 0.2));
+  }), []);
+  useFrame(({ clock }) => {
+    const node = group.current;
+    if (!node) return;
+    const t = reduce ? 1 : Math.min(1, clock.elapsedTime / 1.6);
+    node.children.forEach((child, index) => {
+      const dir = dirs[index];
+      child.position.set(dir.x * t * 1.7, 1.35 + dir.y * t * 1.3, dir.z * t * 1.7);
+      const linger = index < 18 ? 0.45 : 0.001;
+      child.scale.setScalar(Math.max(linger, 1 - t));
+    });
+  });
+  return (
+    <group ref={group}>
+      {dirs.map((_, index) => (
+        <mesh key={index}>
+          <sphereGeometry args={[0.045, 6, 6]} />
+          <meshBasicMaterial color={index % 2 ? "#fff6c8" : "#3ee0c3"} toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function Pedestal({ winner }: { winner: Winner }) {
+  const height = HEIGHT[winner.rank] ?? 0.7;
+  const x = X[winner.rank] ?? 0;
+  return (
+    <group position={[x, 0, 0]}>
+      <mesh position={[x * 0, height / 2, 0]}>
+        <cylinderGeometry args={[0.62, 0.72, height, 28]} />
+        <meshStandardMaterial color="#9aa6b2" metalness={0.88} roughness={0.32} />
+      </mesh>
+      <mesh position={[0, height - 0.04, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.64, 0.025, 8, 40]} />
+        <meshBasicMaterial color={winner.rank === 1 ? "#f0b429" : "#3ee0c3"} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, height + 1.15, 0]}>
+        <cylinderGeometry args={[0.04, 0.42, 1.5, 16, 1, true]} />
+        <meshBasicMaterial color="#fff6d0" transparent opacity={0.14} side={2} depthWrite={false} />
+      </mesh>
+      <spotLight position={[0, height + 3.2, 0.4]} angle={0.38} penumbra={0.7} intensity={30} color="#fff8e8" distance={8} />
+      <group position={[0, height + 0.2, 0]} scale={0.38}>
+        <Gem echo={{ holder: winner.holder, alive: true, dayPnlHype: winner.dayPnlHype, tradeCount: winner.tradeCount }} framed={false} lite />
+      </group>
+    </group>
+  );
+}
+
+function Stage({ winners }: { winners: Winner[] }) {
+  return (
+    <>
+      <Cam />
+      <color attach="background" args={["#07141c"]} />
+      <ambientLight intensity={0.45} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
+        <circleGeometry args={[3.4, 48]} />
+        <meshStandardMaterial color="#121a20" metalness={0.7} roughness={0.45} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
+        <ringGeometry args={[2.6, 2.68, 64]} />
+        <meshBasicMaterial color="#3ee0c3" transparent opacity={0.7} toneMapped={false} />
+      </mesh>
+      {winners.map((winner) => (
+        <Pedestal key={winner.holder} winner={winner} />
+      ))}
+      <Sparks />
+    </>
+  );
 }
 
 export function Podium({ winners }: { winners: Winner[] }) {
   const reduce = useReducedMotion();
   const [clock, setClock] = useState("--:--:--");
+  const [fraction, setFraction] = useState(0.4);
 
   useEffect(() => {
-    const tick = () => setClock(untilMidnight(Date.now()));
+    const tick = () => {
+      const next = untilMidnight(Date.now());
+      setClock(next.clock);
+      setFraction(next.fraction);
+    };
     tick();
     const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
   }, []);
 
   if (winners.length === 0) {
-    return <p className="glass rounded-2xl px-4 py-8 text-sm text-muted-foreground">No Echo finished the day alive, in profit, and with a trade. There is nothing to pay.</p>;
+    return <p className="panel rounded-2xl px-4 py-8 text-sm text-muted-foreground">No Echo finished the day alive, in profit, and with a trade. There is nothing to pay.</p>;
   }
+
+  const shown = ORDER.map((rank) => winners.find((winner) => winner.rank === rank)).filter((winner): winner is Winner => Boolean(winner));
+  const ring = 2 * Math.PI * 18;
 
   return (
     <div className="panel px-3 py-5 sm:px-5">
-      <div className="mb-4 grid h-52 grid-cols-3 items-end gap-3">
-        {winners.map((winner) => (
-          <div key={winner.holder} className="flex h-full flex-col justify-end">
-            <div className={winner.rank === 1 ? "h-40" : winner.rank === 2 ? "h-28" : "h-24"}>
-              <EchoSigil echo={{ holder: winner.holder, alive: true, dayPnlHype: winner.dayPnlHype, tradeCount: winner.tradeCount }} />
-            </div>
-            <div className="h-3 rounded-t bg-[#3ee0c3]/40 shadow-[0_0_18px_#3ee0c3]" />
-          </div>
-        ))}
+      <div id="podium" className="relative h-[460px] overflow-hidden">
+        <View className="absolute inset-0">
+          <Stage winners={shown} />
+        </View>
+        <div className="pointer-events-none absolute inset-x-0 bottom-16 grid grid-cols-3 text-center">
+          {shown.map((winner) => (
+            <p key={winner.holder} className="font-mono text-xs tracking-[0.16em] text-[#d7fff6] uppercase">{place[winner.rank]} · {winner.name}</p>
+          ))}
+        </div>
+        <div className="absolute bottom-3 left-3 z-10 flex items-center gap-3 rounded-full border border-[rgba(62,224,195,0.35)] bg-[#07141cf2] px-3 py-2">
+          <svg viewBox="0 0 48 48" className="h-11 w-11" aria-hidden>
+            <circle cx="24" cy="24" r="18" fill="none" stroke="#1d4a44" strokeWidth="3" />
+            <circle
+              cx="24"
+              cy="24"
+              r="18"
+              fill="none"
+              stroke="#3ee0c3"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeDasharray={ring}
+              strokeDashoffset={ring * (1 - fraction)}
+              transform="rotate(-90 24 24)"
+            />
+          </svg>
+          <span>
+            <span className="block font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">Next payout</span>
+            <span className="font-mono text-sm text-[#f0b429] tabular-nums">{clock}</span>
+          </span>
+        </div>
       </div>
-      <p className="font-mono text-[11px] tracking-[0.18em] text-[#f0b429] uppercase">Next payout · 00:00 UTC · {clock}</p>
       <ol className="mt-4 grid gap-3">
         {winners.map((winner) => (
           <motion.li
@@ -56,7 +180,9 @@ export function Podium({ winners }: { winners: Winner[] }) {
           >
             <Link href={`/echo/${winner.holder}`} className="grid grid-cols-[4.5rem_1fr] items-center gap-3 border border-[rgba(62,224,195,0.16)] bg-[#071016] p-2 sm:grid-cols-[6rem_1fr_auto]">
               <span className="aspect-square overflow-hidden">
-                <EchoSigil echo={{ holder: winner.holder, alive: true, dayPnlHype: winner.dayPnlHype, tradeCount: winner.tradeCount }} />
+                <View className="h-full w-full">
+                  <Gem echo={{ holder: winner.holder, alive: true, dayPnlHype: winner.dayPnlHype, tradeCount: winner.tradeCount }} lite />
+                </View>
               </span>
               <span>
                 <span className="font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">{place[winner.rank]}</span>
