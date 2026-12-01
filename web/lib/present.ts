@@ -68,6 +68,19 @@ export function shortAddress(value: string): string {
   return `${value.slice(0, 6)}…${value.slice(-4)}`;
 }
 
+export function findEcho(book: Book, wallet: string): EchoProfile | undefined {
+  const needle = wallet.toLowerCase();
+  return book.echoes.find(
+    (echo) => echo.holder.toLowerCase() === needle || echo.echoWallet.toLowerCase() === needle,
+  );
+}
+
+export function entriesFor(book: Book, wallet: string): Entry[] {
+  const echo = findEcho(book, wallet);
+  const needle = (echo?.holder ?? wallet).toLowerCase();
+  return book.entries.filter((entry) => entry.holder.toLowerCase() === needle);
+}
+
 export function kindLabel(kind: Kind): string {
   switch (kind) {
     case "copy_buy":

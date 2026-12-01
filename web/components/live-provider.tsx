@@ -1,8 +1,19 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useReducedMotion } from "framer-motion";
 import type { Book, Entry, Kind } from "@/lib/present";
+
+function usePrefersReducedMotion(): boolean {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReduce(query.matches);
+    const onChange = () => setReduce(query.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+  return reduce;
+}
 
 export type Pulse = {
   id: string;
@@ -97,7 +108,7 @@ function holderFor(book: Book, name: string): string {
 }
 
 export function LiveProvider({ book, children }: { book: Book; children: ReactNode }) {
-  const reduce = useReducedMotion();
+  const reduce = usePrefersReducedMotion();
   const [events, setEvents] = useState<Entry[]>(book.entries);
   const [linkedBook, setLinkedBook] = useState<Book | null>(null);
   const [pulse, setPulse] = useState<Pulse | null>(null);

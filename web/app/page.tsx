@@ -1,5 +1,11 @@
-import { HomeStage } from "@/components/home-stage";
+import { Desk } from "@/components/desk";
+import { Hero } from "@/components/hero";
 
 export default function HomePage() {
-  return <HomeStage />;
+  return (
+    <>
+      <Hero />
+      <Desk />
+    </>
+  );
 }

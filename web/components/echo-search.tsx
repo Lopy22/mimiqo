@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { isAddress } from "@/lib/present";
 
 export function EchoSearch({ initial = "" }: { initial?: string }) {
@@ -23,12 +21,10 @@ export function EchoSearch({ initial = "" }: { initial?: string }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="glass hud-corners space-y-3 p-4 sm:p-5">
-      <label htmlFor="wallet" className="block text-sm font-semibold tracking-wide">
-        Wallet that holds $MIMQ, or the Mimiq&apos;s own contract wallet
-      </label>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Input
+    <form onSubmit={onSubmit} className="lookup">
+      <label htmlFor="wallet">Wallet that holds $MIMQ, or the Mimiq’s contract wallet</label>
+      <div className="lookup-row">
+        <input
           id="wallet"
           name="wallet"
           value={value}
@@ -36,22 +32,15 @@ export function EchoSearch({ initial = "" }: { initial?: string }) {
           placeholder="0x…"
           autoComplete="off"
           spellCheck={false}
-          className="h-12 font-mono text-sm"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "wallet-error" : "wallet-hint"}
         />
-        <Button type="submit" size="lg" className="h-12 px-5">
-          Look up
-        </Button>
+        <button type="submit">Look up</button>
       </div>
       {error ? (
-        <p id="wallet-error" className="text-sm text-[#ff8b9a]" role="alert">
-          {error}
-        </p>
+        <p id="wallet-error" className="form-error" role="alert">{error}</p>
       ) : (
-        <p id="wallet-hint" className="text-sm text-muted-foreground">
-          A Mimiq is tied to one wallet, forever. It cannot be sent to anyone else.
-        </p>
+        <p id="wallet-hint" className="form-hint">A Mimiq is tied to one wallet, forever. It cannot be sent.</p>
       )}
     </form>
   );

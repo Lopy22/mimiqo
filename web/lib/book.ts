@@ -1,9 +1,9 @@
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
-import type { Book, EchoProfile, Entry } from "./present";
+import type { Book } from "./present";
 
 export type { Book, EchoProfile, Entry, Kind, Position, Winner } from "./present";
-export { isAddress, kindLabel, shortAddress } from "./present";
+export { entriesFor, findEcho, isAddress, kindLabel, shortAddress } from "./present";
 
 const ADA = "0x1111111111111111111111111111111111111111";
 const BO = "0x2222222222222222222222222222222222222222";
@@ -305,16 +305,4 @@ export function getBook(): Book {
   return sampleBook;
 }
 
-export function findEcho(book: Book, wallet: string): EchoProfile | undefined {
-  const needle = wallet.toLowerCase();
-  return book.echoes.find(
-    (echo) => echo.holder.toLowerCase() === needle || echo.echoWallet.toLowerCase() === needle,
-  );
-}
-
-export function entriesFor(book: Book, wallet: string): Entry[] {
-  const echo = findEcho(book, wallet);
-  const needle = (echo?.holder ?? wallet).toLowerCase();
-  return book.entries.filter((entry) => entry.holder.toLowerCase() === needle);
-}
 

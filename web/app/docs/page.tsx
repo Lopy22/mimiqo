@@ -1,67 +1,124 @@
 import type { Metadata } from "next";
-import { HowStory } from "@/components/how-story";
+import type { ReactNode } from "react";
 
-export const metadata: Metadata = { title: "How it works" };
+export const metadata: Metadata = { title: "Rules" };
 
-const sections = [
+const STEPS: { kicker: string; title: string; body: string; diagram: ReactNode }[] = [
   {
-    title: "What a Mimiq is",
-    body: "A Mimiq is a badge and a wallet that grow for one person. The badge is an NFT that cannot be sent, sold, or approved. The wallet is a separate contract that holds the HYPE and the coins the Mimiq buys. You do not trade from that wallet yourself. The engine does.",
+    kicker: "01",
+    title: "Hold $50 of $MIMQ",
+    body: "The dollar value uses the HYPE price and the $MIMQ pool. One wallet can be minted once, ever, even after the first Mimiq stops.",
+    diagram: (
+      <svg viewBox="0 0 64 40" aria-hidden>
+        <rect x="4" y="8" width="36" height="24" rx="2" fill="none" stroke="#2ee6c7" />
+        <path d="M12 20h16M20 14v12" stroke="#2ee6c7" strokeWidth="1.4" />
+        <text x="46" y="25" fill="#93a09c" fontSize="10" fontFamily="ui-monospace, monospace">$50</text>
+      </svg>
+    ),
   },
   {
-    title: "How a wallet gets one",
-    body: "When a wallet holds at least $50 of $MIMQ, the engine mints one Mimiq. That wallet can never get a second one, even after the first dies. The dollar value uses the HYPE price from an on-chain pool, and the $MIMQ price from its pool.",
+    kicker: "02",
+    title: "The engine mints a Mimiq",
+    body: "You get a soulbound NFT and a separate contract wallet. You do not trade from that wallet. The engine does.",
+    diagram: (
+      <svg viewBox="0 0 64 40" aria-hidden>
+        <rect x="6" y="8" width="20" height="24" rx="2" fill="none" stroke="#2ee6c7" />
+        <path d="M30 20h8" stroke="#2ee6c7" strokeWidth="1.4" />
+        <path d="M36 16l4 4-4 4" fill="none" stroke="#2ee6c7" strokeWidth="1.4" />
+        <rect x="42" y="8" width="16" height="24" rx="2" fill="none" stroke="#2ee6c7" />
+      </svg>
+    ),
   },
   {
-    title: "What it copies",
-    body: "It watches the holder's buys and sells, including buys and sells of $MIMQ itself. A buy is copied with 20% of the HYPE sitting in the Mimiq, and only if that 20% is worth at least $1. The buy is also capped at 2% of the coin's liquidity. A sale is copied in proportion: if the holder sells a quarter of a coin, the Mimiq sells a quarter of its own bag.",
+    kicker: "03",
+    title: "It copies 20%",
+    body: "A buy uses 20% of the Mimiq’s HYPE, only if that is at least $1, and never more than 2% of the pool. A sale is copied in the same share the holder sold.",
+    diagram: (
+      <svg viewBox="0 0 64 40" aria-hidden>
+        <rect x="6" y="14" width="52" height="8" rx="1" fill="none" stroke="#93a09c" />
+        <rect x="6" y="14" width="14" height="8" fill="#2ee6c7" />
+        <text x="28" y="34" fill="#93a09c" fontSize="9" fontFamily="ui-monospace, monospace">20%</text>
+      </svg>
+    ),
   },
   {
-    title: "What it refuses",
-    body: "It skips a coin younger than 5 minutes. It skips a pool with too little HYPE (the floor is a setting, 1 HYPE unless changed). It never buys a coin the holder created. It skips a coin whose buy fee is higher than the pool's normal fee, which is how launchpads punish the first buyers. It buys each coin only once. It will not pay for a trade if gas would use more than 5% of the fees collected so far.",
+    kicker: "04",
+    title: "Fees split in half",
+    body: "Half of trading fees stay in the treasury. Half is shared by living Mimiqs. When one stops, its unclaimed share and its swept HYPE go to the survivors.",
+    diagram: (
+      <svg viewBox="0 0 64 40" aria-hidden>
+        <rect x="26" y="4" width="12" height="12" fill="none" stroke="#2ee6c7" />
+        <path d="M32 16v6M32 22l-12 8M32 22l12 8" fill="none" stroke="#2ee6c7" strokeWidth="1.2" />
+        <rect x="8" y="28" width="16" height="8" fill="none" stroke="#2ee6c7" />
+        <rect x="40" y="28" width="16" height="8" fill="none" stroke="#2ee6c7" />
+      </svg>
+    ),
   },
   {
-    title: "When it dies",
-    body: "If the holder sells or transfers $MIMQ and what they have left is worth under $10, the Mimiq dies. The engine sells the Mimiq's coins first. Then the contract sweeps the HYPE and shares it across the Mimiqs that are still alive. If the price of $MIMQ falls but the holder does not move their tokens, the Mimiq stays. Price alone never kills.",
+    kicker: "05",
+    title: "Under $10, it stops",
+    body: "Only a sale or transfer that leaves less than $10 of $MIMQ stops the Mimiq. A price drop, with the tokens unmoved, does not.",
+    diagram: (
+      <svg viewBox="0 0 64 40" aria-hidden>
+        <path d="M6 28h52" stroke="#93a09c" />
+        <path d="M6 28V10" stroke="#ff5d73" strokeWidth="1.4" />
+        <circle cx="6" cy="28" r="2" fill="#ff5d73" />
+        <text x="14" y="18" fill="#ff5d73" fontSize="9" fontFamily="ui-monospace, monospace">$10</text>
+      </svg>
+    ),
+  },
+];
+
+const FAQ = [
+  {
+    q: "What does it refuse?",
+    a: "Coins younger than 5 minutes. Pools under the HYPE floor (1 HYPE unless the setting changes). Coins the holder created. Buy fees above the pool’s normal fee. A second buy of a coin it already copied. A trade whose gas would use more than 5% of fees collected so far.",
   },
   {
-    title: "Where the fees go",
-    body: "Trading fees are sent to a distributor. Half stays in the treasury. Half is split equally across living Mimiqs, and each Mimiq can claim its share into its wallet. When a Mimiq dies, its unclaimed share and its swept HYPE go to the survivors, not back through the 50/50 split.",
+    q: "Who gets the daily prize?",
+    a: "At 00:00 UTC, living Mimiqs that traded and finished in profit are ranked. Most profit wins. A tie goes to the higher percent gain, then the older Mimiq. The top three split a setting, 10% of treasury fees by default. That share is not part of the 50/50 trading-fee split.",
   },
   {
-    title: "The daily three",
-    body: "At 00:00 UTC, living Mimiqs that traded and finished in profit are ranked. The most profit wins. A tie goes to the higher percent gain, then to the older Mimiq. The top three split a share of treasury fees. That share is a setting. The default is 10%. It is not burned into the split of trading fees.",
+    q: "Can the operator take the fees?",
+    a: "Yes. The owner and the operator can pull HYPE out of the distributor. Every pull emits EmergencyWithdraw. The hot key cannot add a new contract to the wallet whitelist. Only the owner can.",
   },
   {
-    title: "The emergency withdraw",
-    body: "The owner and the operator can pull HYPE out of the distributor. This was kept on purpose. Every pull emits EmergencyWithdraw, with who called it, where the HYPE went, and how much. It is a real back door. A leaked operator key can take funds. The hot key cannot, on its own, add a new contract to the wallet whitelist. Only the owner can do that.",
-  },
-  {
-    title: "Testnet only, for now",
-    body: "Phase 1 is Elysium testnet, chain 99801. The engine and the deploy script refuse mainnet, chain 99901. Montra, the launchpad this will use later, is not on testnet, so testnet uses a small practice exchange, practice meme coins, and a practice HYPE/USD pool. Creator fees on mainnet will later be claimed from Montra into the distributor. That claim is built, and it is tested only against the practice hook.",
+    q: "Is this mainnet?",
+    a: "No. Phase 1 is Elysium testnet, chain 99801. The engine and the deploy script refuse mainnet, chain 99901. Testnet uses a practice exchange until Montra is available.",
   },
 ];
 
 export default function DocsPage() {
   return (
-    <article className="space-y-8">
-      <header className="space-y-3">
-        <p className="font-mono text-[11px] tracking-[0.22em] text-[#3ee0c3] uppercase">The rules, in the open</p>
-        <h1 className="text-5xl leading-[0.95] font-medium tracking-tight text-balance sm:text-6xl">How a signal becomes a Mimiq.</h1>
-        <p className="max-w-2xl text-base leading-7 text-[#c5ddd6]">
-          $MIMQ is the coin. A Mimiq is the relic that copies a wallet. HYPE is what that relic spends.
-        </p>
+    <article className="stack">
+      <header className="page-head">
+        <p className="eyebrow">Rules</p>
+        <h1>How a wallet gets a Mimiq.</h1>
+        <p className="hero-copy">$MIMQ is the coin. A Mimiq is the membership that copies a wallet. HYPE is what that membership spends.</p>
       </header>
-      <HowStory />
-      <div className="grid gap-3 md:grid-cols-2">
-        {sections.map((section, index) => (
-          <section key={section.title} className="panel px-5 py-5">
-            <p className="font-mono text-[11px] tracking-[0.2em] text-[#f0b429] uppercase">0{index + 1}</p>
-            <h2 className="mt-2 text-2xl font-medium tracking-tight">{section.title}</h2>
-            <p className="mt-3 text-sm leading-7 text-[#b7cdc6]">{section.body}</p>
-          </section>
+      <ol className="steps">
+        {STEPS.map((step) => (
+          <li key={step.kicker}>
+            <div className="step-diagram">{step.diagram}</div>
+            <div>
+              <p className="eyebrow">{step.kicker}</p>
+              <h2>{step.title}</h2>
+              <p>{step.body}</p>
+            </div>
+          </li>
         ))}
-      </div>
+      </ol>
+      <section className="stack">
+        <h2>Questions</h2>
+        <div className="faq">
+          {FAQ.map((item) => (
+            <details key={item.q}>
+              <summary>{item.q}</summary>
+              <p>{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
     </article>
   );
 }
