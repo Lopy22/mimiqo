@@ -16,6 +16,20 @@ import { applyStep, type Address, type EngineState, type PlannedAction } from ".
 import { tradesInRange } from "./observations.js";
 import { saveState } from "./store.js";
 
+/** The public testnet RPC rate-limits bursts. Retry with backoff instead of dropping a copy. */
+const RPC_RETRY = { retryCount: Number(process.env.RPC_RETRY_COUNT ?? 8), retryDelay: Number(process.env.RPC_RETRY_DELAY_MS ?? 500) };
+const MAX_ACTION_ATTEMPTS = 5;
+
+type RetryItem = { action: PlannedAction; attempts: number };
+
+function encodeAction(action: PlannedAction): unknown {
+  return JSON.parse(JSON.stringify(action, (_k, v) => (typeof v === "bigint" ? `${v}n` : v)));
+}
+
+function decodeAction(raw: unknown): PlannedAction {
+  return JSON.parse(JSON.stringify(raw), (_k, v) => (typeof v === "string" && /^\d+n$/.test(v) ? BigInt(v.slice(0, -1)) : v)) as PlannedAction;
+}
+
 const spawnedEvent = parseAbiItem("event Spawned(address indexed holder, uint256 indexed tokenId, address indexed wallet, uint256 valueUsd)");
 const killedEvent = parseAbiItem("event Killed(address indexed holder, address indexed wallet, uint256 hypeSwept, string reason)");
 const feesEvent = parseAbiItem("event FeesDeposited(uint256 total, uint256 toEchoes, uint256 toTreasury, uint256 liveCount)");
@@ -76,7 +90,7 @@ export function walletFromEnv(): WalletClient | null {
   const key = process.env.OPERATOR_PRIVATE_KEY;
   if (!key) return null;
   const account = privateKeyToAccount(normalizeKey(key));
-  return createWalletClient({ account, transport: http(process.env.ELYSIM_RPC_URL ?? DEFAULTS.rpcUrl) });
+  return createWalletClient({ account, transport: http(process.env.ELYSIM_RPC_URL ?? DEFAULTS.rpcUrl, RPC_RETRY) });
 }
 
 export function normalizeKey(key: string): `0x${string}` {
@@ -156,11 +170,46 @@ export async function runTick(input: {
     }
   }
 
+  // Protocol contracts and Echo wallets are never holders. Without this, the venue's $ECHO pool
+  // looks like a wallet holding more than $50 and the engine would try to spawn an Echo for it.
+  const notHolders = new Set<string>([
+    "0x0000000000000000000000000000000000000000",
+    input.addresses.bay,
+    input.addresses.router,
+    input.addresses.venue,
+    input.addresses.distributor,
+    input.addresses.echoToken,
+    ...input.state.echoes.map((echo) => echo.wallet),
+    ...spawned.map((born) => born.wallet),
+  ].map((a) => a.toLowerCase()));
   const holders = new Set<string>(input.state.echoes.map((echo) => echo.holder));
   for (const transfer of transfers) {
     if (transfer.token === input.addresses.echoToken) {
-      holders.add(transfer.from);
-      holders.add(transfer.to);
+      if (!notHolders.has(transfer.from)) holders.add(transfer.from);
+      if (!notHolders.has(transfer.to)) holders.add(transfer.to);
+    }
+  }
+
+  // Holder balances now, per traded coin, so a sell is sized against the holder's own bag
+  // (before = now + sold). The old code used the Echo's position here by mistake.
+  const holderBalances = new Map<string, bigint>();
+  for (const holder of holders) {
+    for (const token of swapTokens) {
+      if (token === input.addresses.echoToken) continue;
+      const touched = transfers.some((t) => t.token === token && (t.from === holder || t.to === holder));
+      if (!touched) continue;
+      const bal = await input.client.readContract({ address: token as ViemAddress, abi: erc20Abi, functionName: "balanceOf", args: [holder as ViemAddress] });
+      holderBalances.set(`${holder}:${token}`, bal);
+    }
+  }
+
+  // Echo positions come from the chain, not from local quotes (quotes are deferred to the router).
+  for (const echo of input.state.echoes) {
+    if (!echo.alive) continue;
+    const tokens = new Set<string>([...Object.keys(echo.positions), ...echo.copied, ...swapTokens.filter((t) => t !== input.addresses.echoToken)]);
+    for (const token of tokens) {
+      const bal = await input.client.readContract({ address: token as ViemAddress, abi: erc20Abi, functionName: "balanceOf", args: [echo.wallet as ViemAddress] });
+      echo.positions[token] = bal.toString();
     }
   }
 
@@ -173,7 +222,7 @@ export async function runTick(input: {
     balanceOf: (holder, token) => {
       const echo = input.state.echoes.find((item) => item.holder === holder.toLowerCase());
       if (token.toLowerCase() === input.addresses.echoToken) return echo?.echoBalance ?? 0n;
-      return BigInt(echo?.positions[token.toLowerCase()] ?? "0");
+      return holderBalances.get(`${holder.toLowerCase()}:${token.toLowerCase()}`) ?? 0n;
     },
   }).map((trade) => ({ ...trade, at: Math.floor(Date.now() / 1000) }));
 
@@ -301,23 +350,70 @@ export async function runTick(input: {
   stepped.state.cursor = to.toString();
   let sent = 0;
   if (input.execute && input.wallet) {
-    for (const action of stepped.actions) {
+    // Actions that failed to send in an earlier tick (for example an RPC rate limit) go first.
+    const queued: RetryItem[] = ((stepped.state as EngineState & { retry?: { action: unknown; attempts: number }[] }).retry ?? []).map((item) => ({
+      action: decodeAction(item.action),
+      attempts: item.attempts,
+    }));
+    const work: RetryItem[] = [...queued, ...stepped.actions.map((action) => ({ action, attempts: 0 }))];
+    const retry: RetryItem[] = [];
+    const failedHolders = new Set<string>();
+    for (const item of work) {
+      const action = item.action;
+      const owner = "holder" in action ? action.holder : "";
+      if (owner && failedHolders.has(owner)) {
+        console.error(`Action ${action.type} for ${owner} queued: an earlier action for this Echo failed in this tick.`);
+        retry.push(item);
+        continue;
+      }
+      let hash: `0x${string}` | undefined;
       try {
-        await sendAction(input.wallet, input.addresses, action);
+        if (item.attempts > 0) await requote(input.client, input.addresses, action);
+        hash = await sendAction(input.wallet, input.addresses, action);
+        // Wait for each receipt. A sell needs its approve mined first, and nonces must not collide.
+        const receipt = await input.client.waitForTransactionReceipt({ hash, timeout: 90_000 });
+        if (receipt.status !== "success") throw new Error(`reverted in tx ${hash}`);
+        console.log(`Sent ${action.type}${"holder" in action ? ` for ${action.holder}` : ""}: ${hash} (block ${receipt.blockNumber})${item.attempts > 0 ? ` after ${item.attempts} retr${item.attempts === 1 ? "y" : "ies"}` : ""}`);
+        attachTx(stepped.state, action, hash);
         sent += 1;
       } catch (error) {
+        if (owner) failedHolders.add(owner);
+        // Only retry when nothing reached the chain. If a hash exists, retrying could double a trade.
+        if (!hash && action.type !== "spawn" && item.attempts + 1 < MAX_ACTION_ATTEMPTS) {
+          retry.push({ action, attempts: item.attempts + 1 });
+          console.error(`Action ${action.type} will be retried next tick (attempt ${item.attempts + 1}).`);
+        }
         if (action.type === "spawn") {
           stepped.state.pendingSpawns = stepped.state.pendingSpawns.filter((holder) => holder !== action.holder);
         }
         console.error(`Action ${action.type} failed: ${error instanceof Error ? error.message : "unknown"}`);
       }
     }
+    (stepped.state as EngineState & { retry?: unknown[] }).retry = retry.map((item) => ({ action: encodeAction(item.action), attempts: item.attempts }));
   }
   await saveState(input.file, stepped.state);
   return { state: stepped.state, actions: stepped.actions, sent };
 }
 
-async function sendAction(wallet: WalletClient, addresses: Addresses, action: PlannedAction) {
+/** Refresh minOut before a retried trade, so a stale floor does not revert it. */
+async function requote(client: PublicClient, addresses: Addresses, action: PlannedAction) {
+  if (action.type === "copy_buy") {
+    const quoted = await client.readContract({ address: addresses.router, abi: routerAbi, functionName: "quoteBuy", args: [action.token, action.hypeIn] });
+    action.minOut = (quoted * 9900n) / 10_000n || 1n;
+  } else if (action.type === "copy_sell") {
+    const quoted = await client.readContract({ address: addresses.router, abi: routerAbi, functionName: "quoteSell", args: [action.token, action.tokenIn] });
+    action.minOut = (quoted * 9900n) / 10_000n || 1n;
+  }
+}
+
+function attachTx(state: EngineState, action: PlannedAction, hash: string) {
+  if (action.type === "approve" || action.type === "pay_winners") return;
+  const kind = action.type === "claim" || action.type === "kill" ? "death" : action.type;
+  const event = state.events.find((item) => !item.tx && item.kind === kind && item.holder === action.holder);
+  if (event) event.tx = hash;
+}
+
+async function sendAction(wallet: WalletClient, addresses: Addresses, action: PlannedAction): Promise<`0x${string}`> {
   const account = wallet.account;
   if (!account) throw new Error("operator account missing");
   const chainId = await wallet.getChainId?.();
@@ -361,5 +457,5 @@ function decodeAny(log: { address: ViemAddress; topics: [] | [signature: `0x${st
 }
 
 export function publicClient(rpcUrl: string): PublicClient {
-  return createPublicClient({ transport: http(rpcUrl) });
+  return createPublicClient({ transport: http(rpcUrl, RPC_RETRY) });
 }

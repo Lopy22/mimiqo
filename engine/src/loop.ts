@@ -39,6 +39,8 @@ export type PublicEvent = {
   tokenSymbol: string;
   reason: string;
   amount?: string;
+  /** Transaction hash, filled in by the runner after the operator sends it. */
+  tx?: string;
 };
 
 export type EngineState = {
@@ -342,7 +344,10 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
 
   for (const move of input.echoMoves) {
     const echo = findEcho(state, move.holder);
-    const before = echo?.echoBalance ?? move.balanceBefore;
+    // The runner reads balanceBefore from saved state before it refreshes echo.echoBalance,
+    // so it is the authoritative "before". Reading echo.echoBalance here saw the new balance
+    // and turned every real drop into a "price only" hold, so no Echo could ever die.
+    const before = move.balanceBefore;
     const decision = decideDeath({
       balanceBefore: before,
       balanceAfter: move.balanceAfter,
@@ -374,6 +379,10 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
       deathUsdWad: cfg.deathUsdWad,
     });
     if (decision.kind === "death") continue;
+    // Price checks run every tick. Only log a hold when it says something new for this holder,
+    // otherwise identical "left it alive" rows push real copies out of the 200-event feed.
+    const last = state.events.find((event) => event.holder === echo.holder);
+    if (last && last.kind === "hold" && last.reason === decision.reason) continue;
     record(state, echo, "hold", "ECHO", decision.reason, `price-${check.holder}-${input.block}`);
   }
 
@@ -435,7 +444,8 @@ function unwind(
     if (amount <= 0n) continue;
     const quoted = input.quoteSell(addr(token), amount);
     const floor = minOut(quoted, slippageBps);
-    if (floor === 0n || !spend(echo.holder, "sell", echo.symbolByToken[token] ?? "TOKEN")) return false;
+    // With deferred quotes the runner fills minOut from the router, so a zero local quote is expected.
+    if ((floor === 0n && !input.deferQuotes) || !spend(echo.holder, "sell", echo.symbolByToken[token] ?? "TOKEN")) return false;
     actions.push({ type: "approve", holder: echo.holder, wallet: echo.wallet, token: addr(token), amount });
     actions.push({
       type: "copy_sell",

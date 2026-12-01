@@ -122,6 +122,24 @@ describe("engine loop", () => {
     expect(price.state.events[0]?.reason).toContain("Price drops alone never kill");
   });
 
+  it("kills on a real drop even when the runner already refreshed echoBalance", () => {
+    const state = base();
+    state.echoes[0]!.echoBalance = WAD; // runner wrote the new balance before applyStep
+    const died = applyStep(state, {
+      ...input(),
+      trades: [],
+      echoMoves: [{ id: "m2", holder: HOLDER, balanceBefore: 10n * WAD, balanceAfter: WAD, valueUsdAfter: 9n * WAD }],
+    });
+    expect(died.actions.map((action) => action.type)).toContain("kill");
+    expect(died.state.echoes[0]?.alive).toBe(false);
+  });
+
+  it("does not repeat an identical price-check hold every tick", () => {
+    const once = applyStep(base(), { ...input(), trades: [], priceChecks: [{ holder: HOLDER, balance: 10n * WAD, valueUsd: 4n * WAD }] });
+    const twice = applyStep(once.state, { ...input(), trades: [], priceChecks: [{ holder: HOLDER, balance: 10n * WAD, valueUsd: 4n * WAD }] });
+    expect(twice.state.events.length).toBe(once.state.events.length);
+  });
+
   it("spawns a new wallet at $50 and will not spawn it twice", () => {
     const funded = emptyState();
     funded.fees = (10n * WAD).toString();

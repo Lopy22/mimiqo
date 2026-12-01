@@ -68,9 +68,12 @@ for (const name of names) {
   const tokenIn = pool[4] > 0n ? (HYPE_IN * pool[5]) / pool[4] : 1_000_000n * 10n ** 18n;
   const minted = await wallet.writeContract({ address: venue, abi, functionName: "mintMeme", args: [tokens[name], account.address, tokenIn], account, chain: chainDef });
   await publicClient.waitForTransactionReceipt({ hash: minted });
+  console.log(`${name} mintMeme tx ${minted}`);
   const erc20 = parseAbi(["function approve(address spender, uint256 amount) returns (bool)"]);
   const approved = await wallet.writeContract({ address: tokens[name], abi: erc20, functionName: "approve", args: [venue, tokenIn], account, chain: chainDef });
   await publicClient.waitForTransactionReceipt({ hash: approved });
+  console.log(`${name} approve tx ${approved}`);
   const added = await wallet.writeContract({ address: venue, abi, functionName: "addLiquidity", args: [tokens[name], tokenIn], value: HYPE_IN, account, chain: chainDef });
-  console.log(`${name} liquidity tx ${added}`);
+  const receipt = await publicClient.waitForTransactionReceipt({ hash: added });
+  console.log(`${name} liquidity tx ${added} (${receipt.status})`);
 }

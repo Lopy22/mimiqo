@@ -57,3 +57,5 @@ const hash = await wallet.writeContract({
   chain: { id: 99801, name: "Elysium testnet", nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 }, rpcUrls: { default: { http: [RPC] } } },
 });
 console.log(`setOperator sent: ${hash}`);
+const receipt = await createPublicClient({ transport: http(RPC) }).waitForTransactionReceipt({ hash });
+console.log(`setOperator ${receipt.status} in block ${receipt.blockNumber}`);

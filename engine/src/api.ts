@@ -64,7 +64,7 @@ export function startApi(port: number, read: () => Snapshot): Promise<{ port: nu
 
   return new Promise((resolve, reject) => {
     server.once("error", reject);
-    server.listen(port, "0.0.0.0", () => {
+    server.listen(port, process.env.ENGINE_HOST ?? "127.0.0.1", () => {
       const addr = server.address();
       const bound = typeof addr === "object" && addr ? addr.port : port;
       resolve({
