@@ -119,6 +119,23 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const script = useRef(0);
   const seen = useRef(new Set(book.entries.map((entry) => entry.id)));
+  const scrolling = useRef(false);
+
+  useEffect(() => {
+    let idle = 0;
+    const onScroll = () => {
+      scrolling.current = true;
+      window.clearTimeout(idle);
+      idle = window.setTimeout(() => {
+        scrolling.current = false;
+      }, 180);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(idle);
+    };
+  }, []);
 
   useEffect(() => {
     let stop = false;
@@ -147,7 +164,9 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
       }
     };
     void pollBlock();
-    const timer = window.setInterval(pollBlock, 2000);
+    const timer = window.setInterval(() => {
+      if (!scrolling.current) void pollBlock();
+    }, 2000);
     return () => {
       stop = true;
       window.clearInterval(timer);
@@ -185,6 +204,10 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
     };
 
     const push = () => {
+      if (scrolling.current) {
+        timer = window.setTimeout(push, 200);
+        return;
+      }
       const template = EXTRA[script.current % EXTRA.length];
       script.current += 1;
       const holder = holderFor(book, template.name);

@@ -46,7 +46,7 @@ export function WalletView({ wallet }: { wallet: string }) {
             <span style={{ color: echo.alive ? rank.color : "#ff5d73" }}>{rank.name}</span>
           </div>
           <div className="member-mark">
-            <BrokerPortrait address={echo.holder} tier={echo.alive ? rank.color : "#ff5d73"} retired={!echo.alive} size={188} />
+            <BrokerPortrait address={echo.holder} tier={echo.alive ? rank.color : "#ff5d73"} retired={!echo.alive} size={188} priority />
           </div>
           <div className="member-name">
             <strong>{broker.archetype}</strong>

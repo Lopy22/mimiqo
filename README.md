@@ -29,6 +29,14 @@ Then open [http://127.0.0.1:43123](http://127.0.0.1:43123).
 
 The site opens on a **sample day**, so you can read every kind of decision before anything is deployed. It says so on the page.
 
+## Broker pictures
+
+Each card looks for a picture in `web/public/brokers/`. That folder is already there. The file name is the role, a dash, and a number from 1 to 3:
+
+`scout-1.webp`, `scout-2.webp`, `scout-3.webp`, and the same pattern for `analyst`, `whale`, `contrarian`, and `night`.
+
+The wallet picks the number. Drop a new `.webp` in with the same name when the final art is ready. If a file is missing, the card draws the built-in picture instead.
+
 ## Run the tests
 
 Install [Foundry](https://book.getfoundry.sh/getting-started/installation) once, so the `forge` command exists. Then, from this folder:
