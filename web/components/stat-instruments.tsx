@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { View } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Group, Mesh, PMREMGenerator, type Texture } from "three";
+import { Group, Mesh, PerspectiveCamera, PMREMGenerator, type Texture } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 let sharedEnv: Texture | null = null;
@@ -45,9 +45,18 @@ function useCount(target: number) {
 
 function Cam({ priority }: { priority: number }) {
   const camera = useThree((state) => state.camera);
+  const size = useThree((state) => state.size);
   useFrame(() => {
-    camera.position.set(0, 0.05, 3.2);
-    camera.lookAt(0, 0, 0);
+    const perspective = camera as PerspectiveCamera;
+    perspective.fov = 30;
+    const vertical = (30 * Math.PI) / 180;
+    const aspect = size.width / Math.max(1, size.height);
+    const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * aspect);
+    const span = Math.min(vertical, horizontal) * 0.62;
+    const dist = 0.78 / Math.sin(span / 2);
+    perspective.position.set(0, 0.42, dist);
+    perspective.lookAt(0, -0.22, 0);
+    perspective.updateProjectionMatrix();
   }, priority);
   return null;
 }
@@ -68,7 +77,7 @@ function LiquidCore({ level }: { level: number }) {
     }
   });
   return (
-    <>
+    <group position={[0, -0.28, 0]} scale={0.72}>
       <Cam priority={11} />
       <LocalEnv />
       <ambientLight intensity={0.7} />
@@ -84,11 +93,11 @@ function LiquidCore({ level }: { level: number }) {
         <meshBasicMaterial color="#b8fff2" transparent opacity={0.45} toneMapped={false} />
       </mesh>
       <mesh>
-        <sphereGeometry args={[0.98, 64, 64]} />
+        <sphereGeometry args={[0.92, 64, 64]} />
         <meshPhysicalMaterial
           color="#f4fffc"
           transmission={1}
-          thickness={2.8}
+          thickness={2.2}
           roughness={0.02}
           ior={1.52}
           clearcoat={1}
@@ -99,10 +108,10 @@ function LiquidCore({ level }: { level: number }) {
         />
       </mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.84, 0.018, 8, 48]} />
+        <torusGeometry args={[0.78, 0.016, 8, 48]} />
         <meshBasicMaterial color="#d7fff6" transparent opacity={0.8} toneMapped={false} />
       </mesh>
-    </>
+    </group>
   );
 }
 
@@ -122,13 +131,13 @@ function OrbitDial({ count }: { count: number }) {
       <ambientLight intensity={0.7} />
       <pointLight position={[0.4, 1.2, 2]} intensity={16} color="#ffffff" />
       <pointLight position={[-0.8, -0.4, 1.5]} intensity={8} color="#f0b429" />
-      <group rotation={[0.62, 0.15, 0]}>
+      <group position={[0, -0.22, 0]} scale={0.62} rotation={[0.38, 0.12, 0]}>
       <mesh position={[0, 0, -0.08]}>
-        <circleGeometry args={[1.25, 48]} />
+        <circleGeometry args={[1.05, 48]} />
         <meshPhysicalMaterial color="#f4fffc" transmission={1} thickness={0.4} roughness={0.08} opacity={0.35} transparent attenuationColor="#102028" attenuationDistance={1.2} />
       </mesh>
       <mesh>
-        <torusGeometry args={[1.05, 0.025, 12, 80]} />
+        <torusGeometry args={[0.92, 0.022, 12, 80]} />
         <meshBasicMaterial color="#f0b429" toneMapped={false} />
       </mesh>
       <mesh>
@@ -138,7 +147,7 @@ function OrbitDial({ count }: { count: number }) {
       {Array.from({ length: 12 }, (_, index) => {
         const angle = (index / 12) * Math.PI * 2;
         return (
-          <mesh key={index} position={[Math.cos(angle) * 1.05, Math.sin(angle) * 1.05, 0]}>
+          <mesh key={index} position={[Math.cos(angle) * 0.92, Math.sin(angle) * 0.92, 0]}>
             <boxGeometry args={[0.035, index % 3 === 0 ? 0.14 : 0.07, 0.02]} />
             <meshBasicMaterial color="#d7fff6" />
           </mesh>
@@ -147,7 +156,7 @@ function OrbitDial({ count }: { count: number }) {
       <group ref={spin}>
         {Array.from({ length: dots }, (_, index) => {
           const angle = (index / dots) * Math.PI * 2;
-          const radius = index % 2 === 0 ? 0.78 : 1.05;
+          const radius = index % 2 === 0 ? 0.68 : 0.92;
           return (
             <mesh key={index} position={[Math.cos(angle) * radius, Math.sin(angle) * radius, 0.02]}>
               <sphereGeometry args={[index % 2 === 0 ? 0.055 : 0.04, 10, 10]} />
@@ -184,7 +193,7 @@ function FeeVessel({ amount }: { amount: number }) {
       const radius = settled ? 0.08 + (index % 5) * 0.06 : 0.05 + (index % 4) * 0.04;
         child.position.set(
         Math.cos(angle) * radius * 0.7,
-        settled ? -0.28 + (index % 5) * 0.045 : 1.15 - phase * 1.45,
+        settled ? -0.28 + (index % 5) * 0.045 : 0.36 - phase * 0.62,
         Math.sin(angle) * radius * 0.7,
       );
     });
@@ -195,6 +204,7 @@ function FeeVessel({ amount }: { amount: number }) {
       <LocalEnv />
       <ambientLight intensity={0.65} />
       <pointLight position={[0, 1.2, 2]} intensity={12} color="#ffffff" />
+      <group position={[0, -0.32, 0]} scale={0.78}>
       <mesh position={[0, -0.78, 0]}>
         <cylinderGeometry args={[0.46, 0.5, 0.06, 32]} />
         <meshStandardMaterial color="#9aa6b2" metalness={0.92} roughness={0.28} />
@@ -232,6 +242,7 @@ function FeeVessel({ amount }: { amount: number }) {
             <meshBasicMaterial color={index % 3 === 0 ? "#fff6c8" : "#f0b429"} toneMapped={false} />
           </mesh>
         ))}
+      </group>
       </group>
     </>
   );

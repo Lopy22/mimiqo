@@ -253,12 +253,12 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
       shards.current.visible = burstAmt > 0.04;
       const count = shards.current.children.length;
       const park = smooth(fees / 0.35);
-      shards.current.scale.setScalar(1 + burstAmt * (1 - park) * 1.55);
+      shards.current.scale.setScalar(0.72 + burstAmt * (1 - park) * 0.3);
       shards.current.children.forEach((child, index) => {
         const y = 1 - ((index + 0.5) / count) * 2;
         const ring = Math.sqrt(Math.max(0, 1 - y * y));
         const theta = Math.PI * (3 - Math.sqrt(5)) * index;
-        const reach = 0.34 + (index % 5) * 0.1;
+        const reach = 0.28 + (index % 5) * 0.05;
         const fly = reach * burstAmt;
         const burstPos = new Vector3(Math.cos(theta) * ring * fly, y * fly * 0.9, Math.sin(theta) * ring * fly);
         const nest = ((index % 5) - 2) * 0.055;
@@ -271,7 +271,7 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
         }
         const glass = child.children[0] as Mesh;
         const glassMat = glass.material as MeshPhysicalMaterial;
-        glassMat.opacity = 1 - park * 0.38;
+        glassMat.opacity = 0.28 * (1 - park * 0.35);
         glassMat.emissiveIntensity = park > 0.6 ? (index % 4 === 0 ? 0.55 : 0.08) : (1 - park) * (0.35 + flareAmt * 0.45);
         const edge = child.children[1] as Mesh;
         if (edge?.material && "opacity" in edge.material) (edge.material as { opacity: number }).opacity = park > 0.6 ? (index % 3 === 0 ? 0.9 : 0.4) : 0.95;
@@ -290,10 +290,10 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
       core.current.visible = show;
       halo.current.visible = show;
       wash.current.visible = show;
-      core.current.scale.setScalar(1.05 + flareAmt * 0.85);
-      halo.current.scale.setScalar(1.1 + flareAmt * 0.7);
-      (halo.current.material as { opacity: number }).opacity = 0.1 + flareAmt * 0.32;
-      (wash.current.material as { opacity: number }).opacity = flareAmt * 0.42;
+      core.current.scale.setScalar(0.9 + flareAmt * 0.45);
+      halo.current.scale.setScalar(0.65 + flareAmt * 0.2);
+      (halo.current.material as { opacity: number }).opacity = 0.05 + flareAmt * 0.1;
+      (wash.current.material as { opacity: number }).opacity = flareAmt * 0.55;
       flareLight.current.intensity = show ? 4 + flareAmt * 26 : 0;
     }
     if (treasury.current) treasury.current.visible = fees > 0.08;
@@ -426,7 +426,7 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
         ))}
       </group>
       <mesh ref={halo} position={[0, 0.32, 0]} visible={false}>
-        <sphereGeometry args={[0.28, 24, 24]} />
+        <sphereGeometry args={[0.18, 24, 24]} />
         <meshBasicMaterial color="#ff4a12" transparent opacity={0.18} toneMapped={false} blending={AdditiveBlending} depthWrite={false} />
       </mesh>
       <mesh ref={core} position={[0, 0.32, 0]} visible={false}>
@@ -441,7 +441,7 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
           depthWrite={false}
           blending={AdditiveBlending}
           vertexShader={SHAFT_VERT}
-          fragmentShader="varying vec2 vUv; void main(){ float d = distance(vUv, vec2(0.5)) * 2.0; float a = smoothstep(1.05, 0.05, d); gl_FragColor = vec4(1.0, 0.32, 0.08, a * 0.55); }"
+          fragmentShader="varying vec2 vUv; void main(){ float d = distance(vUv, vec2(0.5)) * 2.0; float a = pow(smoothstep(1.0, 0.0, d), 1.8); gl_FragColor = vec4(1.0, 0.62, 0.38, a * 0.28); }"
         />
       </mesh>
       <group ref={sparks} position={[0, 0.32, 0]} visible={false}>
@@ -463,24 +463,25 @@ function StoryScene({ progress }: { progress: React.RefObject<number> }) {
               <meshPhysicalMaterial
                 color="#f4fffc"
                 transmission={1}
-                thickness={0.55}
-                ior={2.15}
+                ior={1.7}
                 roughness={0.03}
                 clearcoat={1}
                 clearcoatRoughness={0.04}
                 iridescence={1}
                 iridescenceIOR={1.6}
                 attenuationColor={index % 3 === 0 ? "#ffc8a8" : "#b8fff0"}
-                attenuationDistance={0.28}
-                envMapIntensity={2.1}
-                emissive={index % 3 === 0 ? "#ffb089" : "#d7fff6"}
-                emissiveIntensity={0.12}
+                attenuationDistance={0.55}
+                thickness={0.12}
+                envMapIntensity={1.4}
+                emissive={index % 3 === 0 ? "#ffd0c0" : "#e7fff8"}
+                emissiveIntensity={0.02}
                 transparent
-                opacity={1}
+                opacity={0.28}
+                depthWrite={false}
               />
             </mesh>
             <lineSegments geometry={edges}>
-              <lineBasicMaterial color="#fffaf2" transparent opacity={0.95} toneMapped={false} />
+              <lineBasicMaterial color="#f4fffc" transparent opacity={0.8} toneMapped={false} />
             </lineSegments>
           </group>
         ))}

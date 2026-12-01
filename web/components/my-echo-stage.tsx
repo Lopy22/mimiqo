@@ -26,7 +26,13 @@ export function MyEchoStage() {
         </p>
       </section>
       <div id="my-echo" className="grid items-center gap-6 lg:grid-cols-[340px_1fr]">
-        <div className="h-80 overflow-hidden rounded-2xl border border-[rgba(62,224,195,0.16)]">
+        <div
+          className="h-80"
+          style={{
+            maskImage: "radial-gradient(ellipse at 50% 54%, #000 58%, transparent 82%)",
+            WebkitMaskImage: "radial-gradient(ellipse at 50% 54%, #000 58%, transparent 82%)",
+          }}
+        >
           <AssembleRelic onDone={() => setOpen(true)} />
         </div>
         <EchoSearch />

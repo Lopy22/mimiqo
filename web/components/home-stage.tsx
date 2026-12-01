@@ -27,7 +27,7 @@ export function HomeStage() {
   const lead = live.book.echoes.find((echo) => echo.alive) ?? live.book.echoes[0];
   const vault = [...live.book.echoes, ...STUDIES].slice(0, 9);
   return (
-    <div className="space-y-20">
+    <div className="space-y-10 lg:space-y-12">
       <section className="hero-bleed relative left-1/2 w-screen -translate-x-1/2 overflow-hidden lg:min-h-[88svh]">
         <HeroField />
         <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-4 px-4 py-6 sm:gap-10 sm:px-8 sm:py-10 lg:min-h-[88svh] lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)] lg:px-10">

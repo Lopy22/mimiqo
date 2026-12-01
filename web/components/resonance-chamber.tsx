@@ -74,9 +74,9 @@ function ChamberCam() {
   const camera = useThree((state) => state.camera);
   useFrame(() => {
     const perspective = camera as { fov: number; updateProjectionMatrix: () => void; position: { set: (x: number, y: number, z: number) => void }; lookAt: (x: number, y: number, z: number) => void };
-    perspective.fov = 34;
-    perspective.position.set(1.7, 2.15, 5.35);
-    perspective.lookAt(0, 0.08, 0);
+    perspective.fov = 32;
+    perspective.position.set(1.45, 2.45, 6.7);
+    perspective.lookAt(0, 0.2, 0);
     perspective.updateProjectionMatrix();
   }, 7);
   return null;
