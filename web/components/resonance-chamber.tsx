@@ -76,12 +76,20 @@ export function ResonanceChamber() {
       ctx.lineTo(cx, cy + radius);
       ctx.stroke();
 
-      const sweep = reduce ? -Math.PI / 2 : (time / 4000) * Math.PI * 2;
-      ctx.strokeStyle = "rgba(62, 224, 195, 0.55)";
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(sweep) * radius, cy + Math.sin(sweep) * radius);
-      ctx.stroke();
+      const sweep = reduce ? -Math.PI / 2 : (time / 2800) * Math.PI * 2;
+      for (let trail = 8; trail >= 0; trail -= 1) {
+        const ang = sweep - trail * 0.08;
+        ctx.strokeStyle = `rgba(62, 224, 195, ${0.55 - trail * 0.06})`;
+        ctx.lineWidth = 8 - trail * 0.6;
+        ctx.shadowColor = "#3ee0c3";
+        ctx.shadowBlur = trail === 0 ? 22 : 0;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(ang) * radius, cy + Math.sin(ang) * radius);
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 1;
 
       for (const echo of book.echoes.slice(0, 12)) {
         const ang = angleOf(echo.holder);
@@ -97,10 +105,14 @@ export function ResonanceChamber() {
           ctx.stroke();
           ctx.globalAlpha = 1;
         } else {
-          const pulseSize = reduce ? 4 : 3.5 + Math.sin(time / 280 + ang) * 1.4;
-          ctx.fillStyle = "#3ee0c3";
+          const pulseSize = reduce ? 7 : 6 + Math.sin(time / 280 + ang) * 2.2;
+          const blob = ctx.createRadialGradient(x, y, 0, x, y, pulseSize * 3);
+          blob.addColorStop(0, "#ffffff");
+          blob.addColorStop(0.35, "#3ee0c3");
+          blob.addColorStop(1, "transparent");
+          ctx.fillStyle = blob;
           ctx.beginPath();
-          ctx.arc(x, y, pulseSize, 0, Math.PI * 2);
+          ctx.arc(x, y, pulseSize * 3, 0, Math.PI * 2);
           ctx.fill();
           ctx.strokeStyle = "rgba(62, 224, 195, 0.4)";
           ctx.beginPath();
@@ -124,10 +136,13 @@ export function ResonanceChamber() {
         const progress = Math.min(1, age / span);
         ctx.strokeStyle = ripple.color;
         ctx.globalAlpha = (1 - progress) * (ripple.echo ? 0.55 : 0.9);
-        ctx.lineWidth = ripple.echo ? 1 : 2;
+        ctx.lineWidth = ripple.echo ? 2 : 4;
+        ctx.shadowColor = ripple.color;
+        ctx.shadowBlur = 16;
         ctx.beginPath();
-        ctx.arc(ripple.x, ripple.y, 8 + progress * radius * (ripple.echo ? 0.45 : 0.85), 0, Math.PI * 2);
+        ctx.arc(ripple.x, ripple.y, 8 + progress * radius * (ripple.echo ? 0.55 : 1), 0, Math.PI * 2);
         ctx.stroke();
+        ctx.shadowBlur = 0;
         ctx.globalAlpha = 1;
       }
 
@@ -147,11 +162,23 @@ export function ResonanceChamber() {
   }, [book.echoes, reduce, sample]);
 
   return (
-    <section id="chamber" className="panel overflow-hidden" aria-label="Resonance chamber">
-      <canvas ref={canvasRef} className="block h-[68svh] w-full sm:h-[560px]" />
-      <p className="border-t border-[rgba(62,224,195,0.15)] px-4 py-2 font-mono text-[11px] tracking-wide text-[#9fb8b2]">
-        A holder trade leaves the center. The copy comes back from that Echo, later and thinner. A flat line is a dead signal.
-      </p>
+    <section id="chamber" className="grid gap-3 lg:grid-cols-[200px_1fr_220px]" aria-label="Resonance chamber">
+      <aside className="panel flex flex-col justify-between p-4">
+        <p className="font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">Signal</p>
+        <p className="font-mono text-4xl text-[#3ee0c3]">{book.echoes.filter((echo) => echo.alive).length}</p>
+        <p className="text-sm text-[#c5ddd6]">Living cores on the scope. A red tick is a flatline.</p>
+      </aside>
+      <div className="panel overflow-hidden">
+        <canvas ref={canvasRef} className="block h-[68svh] w-full sm:h-[560px]" />
+        <p className="border-t border-[rgba(62,224,195,0.15)] px-4 py-2 font-mono text-[11px] tracking-wide text-[#9fb8b2]">
+          {sample ? "Preview, not the chain. " : ""}A holder trade leaves the center. The copy comes back later and thinner.
+        </p>
+      </div>
+      <aside className="panel space-y-3 p-4">
+        <p className="font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">Last return</p>
+        <p className="text-sm leading-6 text-[#e7f6f2]">{pulse?.reason ?? "Waiting for the next trade."}</p>
+        <p className="font-mono text-xs text-[#f0b429]">{pulse ? `${pulse.name} · ${pulse.tokenSymbol}` : "—"}</p>
+      </aside>
     </section>
   );
 }
