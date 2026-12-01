@@ -38,7 +38,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Atmosphere>
         <HudBackground />
         <World />
-        <div className="sticky top-0 z-40">
+        <div className="sticky top-0 z-40" data-chrome="">
           <SiteHeader />
           <StatusTicker />
         </div>

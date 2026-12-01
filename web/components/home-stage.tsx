@@ -131,8 +131,12 @@ function HeroField() {
       const width = canvas.clientWidth || 1200;
       const height = canvas.clientHeight || 700;
       const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.floor(width * ratio);
-      canvas.height = Math.floor(height * ratio);
+      const nextWidth = Math.floor(width * ratio);
+      const nextHeight = Math.floor(height * ratio);
+      if (canvas.width !== nextWidth || canvas.height !== nextHeight) {
+        canvas.width = nextWidth;
+        canvas.height = nextHeight;
+      }
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       const wash = ctx.createLinearGradient(0, 0, width, height);
       wash.addColorStop(0, "#071810");

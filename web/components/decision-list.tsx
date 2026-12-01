@@ -76,7 +76,8 @@ export function DecisionList({ holder, linked = true }: { holder?: string; linke
           <span className="pointer-events-none absolute top-2 bottom-2 left-[15px] w-px bg-[#1d4a44]" aria-hidden />
           <span className="pointer-events-none absolute top-2 bottom-2 left-[14px] w-[3px] bg-[#3ee0c3] opacity-80 shadow-[0_0_16px_#3ee0c3]" aria-hidden />
           {shown.map((entry: Entry, index) => {
-            const fresh = pulse?.id === entry.id;
+            const fresh = index === 0;
+            const justIn = pulse?.id === entry.id;
             const stamp = minuteOf(entry.at);
             const previous = index > 0 ? minuteOf(shown[index - 1].at) : "";
             const color = nodeColor(entry.kind);
@@ -96,7 +97,10 @@ export function DecisionList({ holder, linked = true }: { holder?: string; linke
                   style={{ background: color, boxShadow: fresh ? `0 0 18px 4px ${color}` : `0 0 12px ${color}` }}
                   aria-hidden
                 />
-                <div className={`panel flex items-start gap-3 p-3 ${fresh ? "feed-flash feed-live" : ""}`}>
+                <div
+                  className={`panel flex items-start gap-3 p-3 ${fresh ? "feed-live" : ""}`}
+                  style={fresh ? { background: "linear-gradient(102deg, rgba(62,224,195,0.66) 0%, rgba(62,224,195,0.3) 34%, rgba(240,180,41,0.36) 70%, #12302c 100%)" } : undefined}
+                >
                   <div className="h-14 w-14 shrink-0 overflow-hidden">
                     <EchoSigil echo={{ holder: entry.holder, alive: entry.kind !== "death", tradeCount: 2, dayPnlHype: entry.kind === "death" ? "0" : "2" }} lite className="h-14 w-14" />
                   </div>
@@ -105,7 +109,7 @@ export function DecisionList({ holder, linked = true }: { holder?: string; linke
                       <span className="feed-code" style={{ color }}>{code(entry.kind)}</span>
                       <span className="text-sm font-semibold">{kindLabel(entry.kind)}</span>
                       <span className="text-sm text-[#f0b429]">{entry.tokenSymbol}</span>
-                      {fresh ? <span className="text-[10px] tracking-[0.18em] text-[#3ee0c3] uppercase">Just in</span> : null}
+                      {justIn || fresh ? <span className="text-[10px] tracking-[0.18em] text-[#3ee0c3] uppercase">Just in</span> : null}
                       <span className="ml-auto font-mono text-[11px] text-[#8aa39c]">
                         {new Date(entry.at).toLocaleString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23", timeZone: "UTC" })}
                       </span>

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import { View } from "@react-three/drei";
+import { MeshReflectorMaterial, View } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { AdditiveBlending, CanvasTexture, Color, DoubleSide, Group, type PerspectiveCamera } from "three";
 import { Gem } from "@/components/relic-scene";
@@ -75,11 +75,6 @@ function coneColor(rank: number) {
   return "#7aa2ff";
 }
 
-function familyOf(holder: string) {
-  const byte = Number.parseInt(holder.replace(/^0x/i, "").slice(0, 2), 16) || 0;
-  return byte % 6;
-}
-
 function Embers() {
   const reduce = useReducedMotion();
   const group = useRef<Group>(null);
@@ -142,15 +137,6 @@ function RankMark({ rank, y }: { rank: number; y: number }) {
   );
 }
 
-function ReflectShape({ family }: { family: number }) {
-  if (family === 0) return <icosahedronGeometry args={[0.9, 0]} />;
-  if (family === 1) return <octahedronGeometry args={[1, 0]} />;
-  if (family === 2) return <torusGeometry args={[0.62, 0.22, 12, 24]} />;
-  if (family === 3) return <coneGeometry args={[0.7, 1.4, 6]} />;
-  if (family === 4) return <dodecahedronGeometry args={[0.85, 0]} />;
-  return <torusKnotGeometry args={[0.48, 0.16, 64, 8]} />;
-}
-
 function Pedestal({ winner }: { winner: Winner }) {
   const height = HEIGHT[winner.rank] ?? 0.7;
   const x = X[winner.rank] ?? 0;
@@ -191,29 +177,21 @@ function Stage({ winners }: { winners: Winner[] }) {
       <Cam />
       <color attach="background" args={["#07141c"]} />
       <ambientLight intensity={0.45} />
-      <group position={[0, -0.001, 0]} scale={[1, -1, 1]}>
-        {winners.map((winner) => {
-          const height = HEIGHT[winner.rank] ?? 0.7;
-          const x = X[winner.rank] ?? 0;
-          return (
-            <group key={winner.holder}>
-              <mesh position={[x, height / 2, 0]}>
-                <cylinderGeometry args={[0.62, 0.72, height, 24]} />
-                <meshBasicMaterial color="#8fd9cf" transparent opacity={0.34} />
-              </mesh>
-              <group position={[x, height + 0.78, 0]} scale={0.55}>
-                <mesh>
-                  <ReflectShape family={familyOf(winner.holder)} />
-                  <meshBasicMaterial color={coneColor(winner.rank)} transparent opacity={0.42} />
-                </mesh>
-              </group>
-            </group>
-          );
-        })}
-      </group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
         <circleGeometry args={[8, 64]} />
-        <meshStandardMaterial color="#041018" metalness={1} roughness={0.08} transparent opacity={0.38} envMapIntensity={1.6} />
+        <MeshReflectorMaterial
+          blur={[70, 28]}
+          resolution={512}
+          mixBlur={0.72}
+          mixStrength={1.55}
+          roughness={0.15}
+          mirror={0.86}
+          depthScale={1.1}
+          minDepthThreshold={0.2}
+          maxDepthThreshold={1.6}
+          color="#143038"
+          metalness={0.62}
+        />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
         <ringGeometry args={[3.15, 3.22, 80]} />
