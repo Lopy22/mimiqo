@@ -41,7 +41,7 @@ export function StatusTicker() {
         <span>
           Cycle {cycle ?? "—"} · next payout in {clock}
         </span>
-        <span>{live.living} Echoes hunting</span>
+        <span>{live.living} Mimiqs hunting</span>
         <span>Block {live.block === null ? "—" : live.block.toLocaleString("en-US")} {live.blockLive ? "live" : "sim"}</span>
         <span>Latency {live.latencyMs === null ? "—" : `${live.latencyMs} ms`}</span>
         <span className="text-[#3ee0c3]">{live.hypeCopied.toFixed(2)} HYPE copied</span>

@@ -21,8 +21,8 @@ export type Fill = {
 };
 
 /**
- * Top 3 living Echoes that traded today and finished in profit.
- * Higher HYPE profit wins. A tie goes to the higher percent gain, then to the older Echo.
+ * Top 3 living Mimiqs that traded today and finished in profit.
+ * Higher HYPE profit wins. A tie goes to the higher percent gain, then to the older Mimiq.
  */
 export function rankWinners(candidates: Candidate[]): Candidate[] {
   return candidates
@@ -49,7 +49,7 @@ export function winnersToCsv(ranked: Candidate[]): string {
 type Lot = { tokens: bigint; cost: bigint; boughtToday: bigint; costToday: bigint };
 
 /**
- * One Echo's trading profit for a UTC day, in HYPE wei.
+ * One Mimiq's trading profit for a UTC day, in HYPE wei.
  * Sells realize profit against average cost. Tokens bought that day and still held
  * are marked at `markHypePerToken` (HYPE wei per 1e18 tokens). Fee distributions are not profit.
  * Percent gain uses HYPE spent on buys that day, or the cost closed by sells if the day had no buys.

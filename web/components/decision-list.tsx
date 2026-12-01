@@ -117,7 +117,7 @@ export function DecisionList({ holder, linked = true }: { holder?: string; linke
                     <p className="mt-1 text-sm leading-6 text-[#d5ebe4]">{entry.reason}</p>
                     <p className="mt-1 text-xs text-[#8aa39c]">
                       {linked && entry.echoWallet.startsWith("0x") ? (
-                        <Link className="underline-offset-4 hover:text-[#e7f6f2] hover:underline" href={`/echo/${entry.holder}`}>
+                        <Link className="underline-offset-4 hover:text-[#e7f6f2] hover:underline" href={`/mimiq/${entry.holder}`}>
                           {entry.name} · {shortAddress(entry.holder)}
                         </Link>
                       ) : (

@@ -6,8 +6,8 @@ import {Ownable} from "./lib/Ownable.sol";
 import {ReentrancyGuard} from "./lib/ReentrancyGuard.sol";
 
 /// @title Distributor
-/// @notice Fees split 50/50. Half stays in the treasury. Half is shared equally by living Echoes.
-///         When an Echo dies, its HYPE is recycled to the Echoes still alive.
+/// @notice Fees split 50/50. Half stays in the treasury. Half is shared equally by living Mimiqs.
+///         When a Mimiq dies, its HYPE is recycled to the Mimiqs still alive.
 ///         Owner or operator can emergency-withdraw. That power is deliberate and evented.
 contract Distributor is Ownable, ReentrancyGuard {
     /// @notice Half of every deposit. 5000 / 10000.
@@ -63,7 +63,7 @@ contract Distributor is Ownable, ReentrancyGuard {
         require(msg.sender == bay, "bay");
         require(holder != address(0), "holder");
         require(!living[holder], "living");
-        // Flush dust to Echoes that were already alive, then let the new one start from here.
+        // Flush dust to Mimiqs that were already alive, then let the new one start from here.
         if (carriedEchoFees > 0 && liveCount > 0) {
             uint256 carried = carriedEchoFees;
             carriedEchoFees = 0;
@@ -75,7 +75,7 @@ contract Distributor is Ownable, ReentrancyGuard {
         emit Registered(holder);
     }
 
-    /// @notice Split msg.value 50/50 between the treasury and living Echoes.
+    /// @notice Split msg.value 50/50 between the treasury and living Mimiqs.
     function deposit() external payable nonReentrant {
         require(msg.value > 0, "value");
         uint256 toTreasury = (msg.value * TREASURY_BPS) / BPS;
@@ -85,7 +85,7 @@ contract Distributor is Ownable, ReentrancyGuard {
         emit FeesDeposited(msg.value, toEchoes, toTreasury, liveCount);
     }
 
-    /// @notice HYPE owed to one living Echo that has not been claimed yet.
+    /// @notice HYPE owed to one living Mimiq that has not been claimed yet.
     function pending(address holder) public view returns (uint256) {
         if (!living[holder]) return 0;
         return (accHypePerEcho - rewardDebt[holder]) / ACC_PRECISION;
@@ -96,7 +96,7 @@ contract Distributor is Ownable, ReentrancyGuard {
         return pending(holder);
     }
 
-    /// @notice Send an Echo's claimable HYPE to its contract wallet. Anyone may kick this.
+    /// @notice Send a Mimiq's claimable HYPE to its contract wallet. Anyone may kick this.
     function claim(address holder) external nonReentrant returns (uint256 amount) {
         require(living[holder], "not living");
         amount = pending(holder);
@@ -111,7 +111,7 @@ contract Distributor is Ownable, ReentrancyGuard {
     }
 
     /// @notice Called by Bay during kill. `swept` HYPE is already in this contract.
-    ///         The dead Echo's unclaimed rewards plus the swept balance go to living Echoes.
+    ///         The dead Mimiq's unclaimed rewards plus the swept balance go to living Mimiqs.
     ///         If nobody is left alive, that HYPE joins the treasury.
     function recycle(address holder, uint256 swept) external nonReentrant {
         require(msg.sender == bay, "bay");
@@ -152,7 +152,7 @@ contract Distributor is Ownable, ReentrancyGuard {
         emit EmergencyWithdraw(msg.sender, to, amount);
     }
 
-    /// @notice Pay up to three living Echoes an equal slice of `winnerShareBps` of the treasury.
+    /// @notice Pay up to three living Mimiqs an equal slice of `winnerShareBps` of the treasury.
     function payWinners(address[] calldata holders) external nonReentrant {
         require(_isAuthorized(msg.sender), "auth");
         require(holders.length > 0 && holders.length <= 3, "winners");

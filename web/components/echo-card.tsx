@@ -27,7 +27,7 @@ export function EchoCard({ echo }: { echo: EchoProfile }) {
 
   return (
     <Link
-      href={`/echo/${echo.holder}`}
+      href={`/mimiq/${echo.holder}`}
       onMouseMove={move}
       onMouseLeave={(event) => {
         setHot(false);

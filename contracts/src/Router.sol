@@ -5,7 +5,7 @@ import {IVenue} from "./interfaces/IVenue.sol";
 import {Ownable} from "./lib/Ownable.sol";
 
 /// @title Router
-/// @notice The only swap entry Echo wallets are whitelisted to call.
+/// @notice The only swap entry Mimiq wallets are whitelisted to call.
 ///         Every buy and sell reverts unless the venue will return at least minOut.
 contract Router is Ownable {
     IVenue public venue;

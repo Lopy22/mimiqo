@@ -34,7 +34,7 @@ export function HomeStage() {
           <div className="order-1 lg:pr-6">
             <p className="font-mono text-[11px] tracking-[0.22em] text-[#3ee0c3] uppercase">Chain 99801 · the return</p>
             <h1 className="mt-2 text-4xl leading-[0.92] font-medium tracking-tight text-balance sm:mt-4 sm:text-7xl">
-              {["The signal leaves.", "The Echo brings it home."].map((line) => (
+              {["The signal leaves.", "The Mimiq brings it home."].map((line) => (
                 <span key={line} className="block">
                   {line.split(" ").map((word, index) => (
                     <motion.span

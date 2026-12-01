@@ -20,7 +20,7 @@ const { privateKeyToAccount } = require("viem/accounts");
 const RPC = process.env.ELYSIM_RPC_URL || "https://testnet-rpc.elysium.kinetiq.xyz";
 const file = path.join(ROOT, "deployments/99801.json");
 const deployed = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
-const bay = process.env.ECHO_BAY || deployed.BAY;
+const bay = process.env.MIMQ_BAY || process.env.ECHO_BAY || deployed.BAY;
 const deployerKey = process.env.DEPLOYER_PRIVATE_KEY;
 const operatorKey = process.env.OPERATOR_PRIVATE_KEY;
 
@@ -29,7 +29,7 @@ function fail(message) {
   process.exit(2);
 }
 
-if (!bay) fail("Need ECHO_BAY or deployments/99801.json BAY. No transaction was sent.");
+if (!bay) fail("Need MIMQ_BAY, ECHO_BAY, or deployments/99801.json BAY. No transaction was sent.");
 if (!deployerKey || !operatorKey) {
   fail("Need DEPLOYER_PRIVATE_KEY and a different OPERATOR_PRIVATE_KEY in .env. Neither key is printed. No transaction was sent.");
 }

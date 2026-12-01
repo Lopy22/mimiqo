@@ -6,7 +6,7 @@ import { useAtmosphere } from "@/components/atmosphere";
 
 const links = [
   { href: "/", label: "Feed" },
-  { href: "/me", label: "My Echo" },
+  { href: "/me", label: "My Mimiq" },
   { href: "/winners", label: "Winners" },
   { href: "/docs", label: "How it works" },
 ];
@@ -22,7 +22,7 @@ export function SiteHeader() {
             <span className="size-2 rounded-full bg-[#3ee0c3]" />
           </span>
           <span>
-            <span className="block font-mono text-lg leading-none tracking-[0.18em]">ECHOES</span>
+            <span className="block font-mono text-lg leading-none tracking-[0.18em]">MIMIQO</span>
             <span className="font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">Testnet 99801</span>
           </span>
         </Link>

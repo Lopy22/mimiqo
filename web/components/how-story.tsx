@@ -722,7 +722,7 @@ export function HowStory() {
   const active = STEPS[step];
 
   return (
-    <section id="how" ref={section} className="relative h-[520vh]" aria-label="How a signal becomes an Echo">
+    <section id="how" ref={section} className="relative h-[520vh]" aria-label="How a signal becomes a Mimiq">
       <div
         className="sticky flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_300px]"
         style={{ top: chrome + 8, height: `calc(100svh - ${chrome + 16}px)` }}

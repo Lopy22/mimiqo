@@ -25,8 +25,8 @@ export function Comms() {
 
   const spoken = events.length ? events[chatter % events.length] : undefined;
   const lead = spoken ?? latest;
-  const name = lead?.name ?? book.echoes[0]?.name ?? "Echo";
-  const line = lead?.reason ?? "Waiting for the first word from an Echo.";
+  const name = lead?.name ?? book.echoes[0]?.name ?? "Mimiq";
+  const line = lead?.reason ?? "Waiting for the first word from a Mimiq.";
   const prior = earlier && earlier !== lead ? earlier : events.find((item) => item !== lead);
 
   return (

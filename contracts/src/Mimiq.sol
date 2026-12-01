@@ -4,11 +4,11 @@ pragma solidity 0.8.28;
 import {IERC5192} from "./interfaces/IERC5192.sol";
 import {Base64} from "./lib/Base64.sol";
 
-/// @title Echo
-/// @notice Soulbound ERC-721 (ERC-5192 locked). One Echo per holder address. Only Bay mints and burns.
-contract Echo is IERC5192 {
-    string public constant name = "Echo";
-    string public constant symbol = "ECHOES";
+/// @title Mimiq
+/// @notice Soulbound ERC-721 (ERC-5192 locked). One Mimiq per holder address. Only Bay mints and burns.
+contract Mimiq is IERC5192 {
+    string public constant name = "Mimiq";
+    string public constant symbol = "MIMIQO";
 
     address public immutable deployer;
     address public bay;
@@ -143,7 +143,7 @@ contract Echo is IERC5192 {
             '">',
             _glyph(traits.glyph),
             "</text>",
-            '<text x="24" y="372" font-family="ui-monospace,monospace" font-size="14" letter-spacing="2" fill="#d5e6da">ECHO ',
+            '<text x="24" y="372" font-family="ui-monospace,monospace" font-size="14" letter-spacing="2" fill="#d5e6da">MIMQ ',
             _u(traits.bearing),
             "</text></svg>"
         );
@@ -157,9 +157,9 @@ contract Echo is IERC5192 {
     function _json(uint256 tokenId) internal pure returns (string memory) {
         Traits memory traits = traitsOf(tokenId);
         string memory json = string.concat(
-            '{"name":"Echo ',
+            '{"name":"Mimiq ',
             _short(tokenId),
-            '","description":"A soulbound Echo on Elysium. One per wallet, ever. It cannot be transferred. Its contract wallet copies the holder\'s trades.",',
+            '","description":"A soulbound Mimiq on Elysium. One per wallet, ever. It cannot be transferred. Its contract wallet copies the holder\'s trades.",',
             '"attributes":[{"trait_type":"Tide","value":"',
             _tide(traits.tide),
             '"},{"trait_type":"Signal","value":"',

@@ -5,8 +5,8 @@ import {Test} from "forge-std/Test.sol";
 import {Base64} from "../src/lib/Base64.sol";
 import {Bay} from "../src/Bay.sol";
 import {Distributor} from "../src/Distributor.sol";
-import {Echo} from "../src/Echo.sol";
-import {EchoWallet} from "../src/EchoWallet.sol";
+import {Mimiq} from "../src/Mimiq.sol";
+import {MimiqWallet} from "../src/MimiqWallet.sol";
 import {MontraFeeAdapter} from "../src/MontraFeeAdapter.sol";
 import {PoolPriceOracle} from "../src/oracle/PoolPriceOracle.sol";
 import {Router} from "../src/Router.sol";
@@ -26,8 +26,8 @@ contract EchoesTest is Test {
     uint256 internal constant HYPE_USD = 20e18;
     uint256 internal constant ONE = 1e18;
 
-    Echo internal echoNft;
-    EchoWallet internal implementation;
+    Mimiq internal echoNft;
+    MimiqWallet internal implementation;
     MockERC20 internal echoToken;
     MockPriceOracle internal oracle;
     MockVenue internal venue;
@@ -49,11 +49,11 @@ contract EchoesTest is Test {
         vm.deal(address(this), 1_000 ether);
 
         oracle = new MockPriceOracle(HYPE_USD);
-        echoToken = new MockERC20("Echo", "ECHO", address(this));
+        echoToken = new MockERC20("Mimiqo", "MIMQ", address(this));
         distributor = new Distributor();
         venue = new MockVenue(address(distributor), address(this));
-        echoNft = new Echo();
-        implementation = new EchoWallet();
+        echoNft = new Mimiq();
+        implementation = new MimiqWallet();
         bay = new Bay(
             address(echoNft),
             address(echoToken),
@@ -115,7 +115,7 @@ contract EchoesTest is Test {
         assertEq(echoNft.ownerOf(uint256(uint160(ada))), ada);
         assertEq(echoNft.balanceOf(ada), 1);
         assertTrue(echoNft.locked(uint256(uint160(ada))));
-        assertEq(EchoWallet(payable(wallet)).holder(), ada);
+        assertEq(MimiqWallet(payable(wallet)).holder(), ada);
         assertTrue(bay.everSpawned(ada));
         assertTrue(distributor.living(ada));
         assertEq(echoNft.minted(), 1);
@@ -207,9 +207,9 @@ contract EchoesTest is Test {
         string memory svg = echoNft.svgOf(tokenId);
         assertEq(keccak256(bytes(svg)), keccak256(bytes(echoNft.svgOf(tokenId))));
         assertTrue(_contains(svg, "<svg"));
-        assertTrue(_contains(svg, "ECHO"));
+        assertTrue(_contains(svg, "MIMQ"));
 
-        Echo.Traits memory traits = echoNft.traitsOf(tokenId);
+        Mimiq.Traits memory traits = echoNft.traitsOf(tokenId);
         assertGe(traits.rings, 2);
         assertLe(traits.rings, 6);
         assertLt(traits.bearing, 360);
@@ -251,7 +251,7 @@ contract EchoesTest is Test {
 
     function test_executeOnlyReachesWhitelistedTargets() public {
         address wallet = _spawn(ada);
-        EchoWallet echoWallet = EchoWallet(payable(wallet));
+        MimiqWallet echoWallet = MimiqWallet(payable(wallet));
 
         vm.expectRevert(bytes("not allowed"));
         echoWallet.execute(address(echoNft), 0, "");
@@ -281,19 +281,19 @@ contract EchoesTest is Test {
         vm.deal(wallet, 3 ether);
         vm.prank(stranger);
         vm.expectRevert(bytes("bay"));
-        EchoWallet(payable(wallet)).sweep(stranger);
+        MimiqWallet(payable(wallet)).sweep(stranger);
 
         bay.kill(ada, "wind down");
         assertEq(wallet.balance, 0);
         vm.expectRevert(bytes("dead"));
-        EchoWallet(payable(wallet)).execute(address(router), 0, "");
+        MimiqWallet(payable(wallet)).execute(address(router), 0, "");
     }
 
     function test_pauseBlocksExecuteButKillStillWorks() public {
         address wallet = _spawn(ada);
         bay.pause();
         vm.expectRevert(bytes("paused"));
-        EchoWallet(payable(wallet)).execute(
+        MimiqWallet(payable(wallet)).execute(
             address(router), 0, abi.encodeWithSelector(Router.quoteBuy.selector, address(echoToken), ONE)
         );
         bay.kill(ada, "paused wind-down");
@@ -334,15 +334,15 @@ contract EchoesTest is Test {
         vm.deal(wallet, hypeIn);
 
         uint256 quoted = router.quoteBuy(meme, hypeIn);
-        EchoWallet(payable(wallet)).execute(
+        MimiqWallet(payable(wallet)).execute(
             address(router), hypeIn, abi.encodeWithSelector(Router.buy.selector, meme, hypeIn, quoted)
         );
         assertEq(MockERC20(meme).balanceOf(wallet), quoted);
 
-        EchoWallet(payable(wallet)).approveToken(meme, address(router), quoted);
+        MimiqWallet(payable(wallet)).approveToken(meme, address(router), quoted);
         uint256 sellQuote = router.quoteSell(meme, quoted);
         uint256 before = wallet.balance;
-        EchoWallet(payable(wallet)).execute(
+        MimiqWallet(payable(wallet)).execute(
             address(router), 0, abi.encodeWithSelector(Router.sell.selector, meme, quoted, sellQuote)
         );
         assertEq(wallet.balance - before, sellQuote);
@@ -355,7 +355,7 @@ contract EchoesTest is Test {
         vm.deal(wallet, 1 ether);
         uint256 quoted = router.quoteBuy(meme, 1 ether);
         vm.expectRevert(bytes("minOut"));
-        EchoWallet(payable(wallet)).execute(
+        MimiqWallet(payable(wallet)).execute(
             address(router), 1 ether, abi.encodeWithSelector(Router.buy.selector, meme, 1 ether, quoted + 1)
         );
     }
@@ -436,7 +436,7 @@ contract EchoesTest is Test {
         assertEq(distributor.pending(ada), 0);
 
         _spawn(ada);
-        // Registering the first Echo does not hand it fees that arrived when nobody was alive
+        // Registering the first Mimiq does not hand it fees that arrived when nobody was alive
         // until the next credit. A second deposit flushes the carried half plus the new half.
         assertEq(distributor.pending(ada), 0);
         distributor.deposit{value: 10 ether}();
@@ -576,7 +576,7 @@ contract EchoesTest is Test {
         hook.fund{value: 40 ether}(poolId);
 
         adapter.claimCreatorFees(poolId);
-        // 40 in: 20 treasury, 10 each Echo.
+        // 40 in: 20 treasury, 10 each Mimiq.
         assertEq(distributor.treasuryBalance(), 20 ether);
         assertEq(distributor.pending(ada), 10 ether);
         assertEq(distributor.pending(bo), 10 ether);

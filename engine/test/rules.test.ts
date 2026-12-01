@@ -37,7 +37,7 @@ function buy(overrides: Partial<BuyContext> = {}): BuyContext {
 }
 
 describe("buy sizing", () => {
-  it("uses 20% of the Echo HYPE when that is at least $1", () => {
+  it("uses 20% of the Mimiq HYPE when that is at least $1", () => {
     const sized = sizeBuy({
       echoHypeBalance: 1n * HYPE,
       copyBps: 2_000n,
@@ -50,7 +50,7 @@ describe("buy sizing", () => {
     if (sized.ok) {
       expect(sized.amount).toBe(HYPE / 5n);
       expect(sized.capped).toBe(false);
-      expect(sized.reason).toBe("Copied the buy with 20% of this Echo's HYPE (0.2000 HYPE).");
+      expect(sized.reason).toBe("Copied the buy with 20% of this Mimiq's HYPE (0.2000 HYPE).");
     }
   });
 
@@ -66,7 +66,7 @@ describe("buy sizing", () => {
     expect(sized.ok).toBe(false);
     if (!sized.ok) {
       expect(sized.code).toBe("below_min_notional");
-      expect(sized.reason).toBe("Skipped. 20% of this Echo's HYPE is worth less than $1.");
+      expect(sized.reason).toBe("Skipped. 20% of this Mimiq's HYPE is worth less than $1.");
     }
   });
 
@@ -102,7 +102,7 @@ describe("buy sizing", () => {
 });
 
 describe("sell sizing", () => {
-  it("sells the same share of the Echo bag", () => {
+  it("sells the same share of the Mimiq bag", () => {
     const sized = sizeSell(1_000n, 250n, 80n);
     expect(sized.amount).toBe(20n);
     expect(sized.shareBps).toBe(2_500n);
@@ -118,7 +118,7 @@ describe("sell sizing", () => {
 });
 
 describe("buy guardrails", () => {
-  it("copies a clean buy, including a buy of $ECHO itself", () => {
+  it("copies a clean buy, including a buy of $MIMQ itself", () => {
     const decision = decideBuy(buy({ token: "0xECHO", tokenIsEcho: true }));
     expect(decision.kind).toBe("copy_buy");
     expect(decision.amountHype).toBe(HYPE / 5n);
@@ -148,11 +148,11 @@ describe("buy guardrails", () => {
     expect(decideBuy(buy({ buyFeeBps: 100, normalFeeBps: 100 })).kind).toBe("copy_buy");
   });
 
-  it("buys each coin only once per Echo", () => {
+  it("buys each coin only once per Mimiq", () => {
     expect(decideBuy(buy({ alreadyCopied: true })).code).toBe("already_copied");
   });
 
-  it("does not copy buys for a dead Echo", () => {
+  it("does not copy buys for a dead Mimiq", () => {
     expect(decideBuy(buy({ echoAlive: false })).code).toBe("echo_not_alive");
   });
 });
@@ -165,7 +165,7 @@ describe("sell decisions", () => {
     expect(decision.reason).toContain("25.00%");
   });
 
-  it("skips when the Echo does not hold the coin", () => {
+  it("skips when the Mimiq does not hold the coin", () => {
     const decision = decideSell({ echoAlive: true, ownerBalanceBefore: 100n, ownerSold: 10n, echoPosition: 0n });
     expect(decision.code).toBe("no_position");
   });
@@ -175,7 +175,7 @@ describe("sell decisions", () => {
     expect(decision.code).toBe("zero_share");
   });
 
-  it("still copies a sale of a coin the holder created, if the Echo holds it", () => {
+  it("still copies a sale of a coin the holder created, if the Mimiq holds it", () => {
     const decision = decideSell({ echoAlive: true, ownerBalanceBefore: 10n, ownerSold: 10n, echoPosition: 4n });
     expect(decision.kind).toBe("copy_sell");
     expect(decision.amountTokens).toBe(4n);
@@ -192,7 +192,7 @@ describe("spawn and death", () => {
     );
   });
 
-  it("will not spawn a second Echo for a wallet that already had one", () => {
+  it("will not spawn a second Mimiq for a wallet that already had one", () => {
     expect(decideSpawn({ everSpawned: true, alive: false, valueUsdWad: 100n * WAD, mintUsdWad: 50n * WAD }).code).toBe(
       "once_per_wallet",
     );
@@ -333,7 +333,7 @@ describe("trade detection", () => {
     expect(trades).toEqual([]);
   });
 
-  it("copies detection of $ECHO the same way as any other coin", () => {
+  it("copies detection of $MIMQ the same way as any other coin", () => {
     const trades = detectHolderTrades({
       txFrom: holder,
       router,
@@ -375,7 +375,7 @@ describe("daily winners", () => {
     { holder: "0xH", echoWallet: "0xWh", alive: true, pnl: -1n, percentBps: 0n, tradeCount: 2, spawnedAt: 1 },
   ];
 
-  it("ranks by profit, then percent gain, then older Echo, and keeps three", () => {
+  it("ranks by profit, then percent gain, then older Mimiq, and keeps three", () => {
     expect(rankWinners(rows).map((row) => row.holder)).toEqual(["0xD", "0xB", "0xA"]);
   });
 

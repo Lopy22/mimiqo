@@ -15,14 +15,14 @@ export type Addresses = {
 
 export function loadAddresses(file = process.env.DEPLOYMENTS_FILE ?? path.resolve("deployments/99801.json")): Addresses {
   const fromFile = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Record<string, string>) : {};
-  const pick = (envName: string, ...keys: string[]): string | undefined =>
-    process.env[envName] || keys.map((key) => fromFile[key]).find(Boolean);
+  const pick = (...names: string[]): string | undefined =>
+    names.map((name) => process.env[name] || fromFile[name]).find(Boolean);
 
-  const bay = pick("ECHO_BAY", "BAY", "bay");
-  const router = pick("ECHO_ROUTER", "ROUTER", "router");
-  const venue = pick("ECHO_VENUE", "VENUE", "venue");
-  const echoToken = pick("ECHO_TOKEN", "ECHO_TOKEN", "echoToken");
-  const distributor = pick("ECHO_DISTRIBUTOR", "DISTRIBUTOR", "distributor");
+  const bay = pick("MIMQ_BAY", "ECHO_BAY", "BAY", "bay");
+  const router = pick("MIMQ_ROUTER", "ECHO_ROUTER", "ROUTER", "router");
+  const venue = pick("MIMQ_VENUE", "ECHO_VENUE", "VENUE", "venue");
+  const echoToken = pick("MIMQ_TOKEN", "ECHO_TOKEN", "echoToken");
+  const distributor = pick("MIMQ_DISTRIBUTOR", "ECHO_DISTRIBUTOR", "DISTRIBUTOR", "distributor");
   const missing = [
     ["ECHO_BAY", bay],
     ["ECHO_ROUTER", router],
@@ -46,7 +46,7 @@ export function loadAddresses(file = process.env.DEPLOYMENTS_FILE ?? path.resolv
     venue: venue!.toLowerCase() as Address,
     echoToken: echoToken!.toLowerCase() as Address,
     distributor: distributor!.toLowerCase() as Address,
-    oracle: pick("ECHO_ORACLE", "ORACLE", "oracle")?.toLowerCase() as Address | undefined,
+    oracle: pick("MIMQ_ORACLE", "ECHO_ORACLE", "ORACLE", "oracle")?.toLowerCase() as Address | undefined,
     startBlock: start ? BigInt(start) : undefined,
     memes,
   };

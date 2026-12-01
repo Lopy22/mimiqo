@@ -7,8 +7,8 @@ import { EchoSearch } from "@/components/echo-search";
 import { LiveRoster } from "@/components/live-roster";
 
 const RULES = [
-  ["$50 to be born", "The wallet must hold at least $50 of $ECHO. One Echo per wallet, ever."],
-  ["20% a copy", "Each new coin uses 20% of the Echo's HYPE, and only if that is at least $1."],
+  ["$50 to be born", "The wallet must hold at least $50 of $MIMQ. One Mimiq per wallet, ever."],
+  ["20% a copy", "Each new coin uses 20% of the Mimiq's HYPE, and only if that is at least $1."],
   ["$10 to die", "Death happens after a sale or transfer, not because the price moved."],
 ];
 
@@ -21,7 +21,7 @@ export function MyEchoStage() {
         <p className="font-mono text-[11px] tracking-[0.22em] text-[#3ee0c3] uppercase">Your wallet</p>
         <h1 className="text-5xl leading-[0.95] font-medium tracking-tight text-balance sm:text-6xl">Tune the relic that answers this wallet.</h1>
         <p className="max-w-2xl text-base leading-7 text-muted-foreground">
-          Paste the address that holds $ECHO. If that wallet has at least $50 of $ECHO and has never had an Echo, the
+          Paste the address that holds $MIMQ. If that wallet has at least $50 of $MIMQ and has never had a Mimiq, the
           engine mints one. You will see every copy and every skip, in plain language.
         </p>
       </section>
@@ -51,7 +51,7 @@ export function MyEchoStage() {
         ))}
       </motion.section>
       <section className="space-y-4">
-        <h2 className="font-heading text-4xl leading-none">Echoes in this book</h2>
+        <h2 className="font-heading text-4xl leading-none">Mimiqs in this book</h2>
         <LiveRoster />
       </section>
     </div>

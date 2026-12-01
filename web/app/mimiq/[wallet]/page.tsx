@@ -8,7 +8,7 @@ import { hypeFill, traitsFromAddress } from "@/lib/avatar";
 import { findEcho, getBook } from "@/lib/book";
 import { isAddress, shortAddress } from "@/lib/present";
 
-export const metadata: Metadata = { title: "Echo" };
+export const metadata: Metadata = { title: "Mimiq" };
 
 export default async function EchoPage({ params }: { params: Promise<{ wallet: string }> }) {
   const { wallet } = await params;
@@ -31,17 +31,17 @@ export default async function EchoPage({ params }: { params: Promise<{ wallet: s
   if (!echo) {
     return (
       <div className="space-y-6">
-        <h1 className="font-heading text-5xl leading-none text-balance">No Echo for this wallet yet.</h1>
+        <h1 className="font-heading text-5xl leading-none text-balance">No Mimiq for this wallet yet.</h1>
         <p className="max-w-xl text-sm leading-6 text-muted-foreground">
-          {shortAddress(wallet)} has no Echo in this book. An Echo is minted once, for a wallet that holds at least $50 of
-          $ECHO, and never again for that same wallet.
+          {shortAddress(wallet)} has no Mimiq in this book. A Mimiq is minted once, for a wallet that holds at least $50 of
+          $MIMQ, and never again for that same wallet.
         </p>
         <div className="glass max-w-xs overflow-hidden rounded-2xl">
           <EchoSigil echo={{ holder: wallet, alive: true, dayPnlHype: "0" }} />
         </div>
         <EchoSearch initial={wallet} />
         <Link href="/docs" className="inline-block text-sm text-[#d6ff4a] underline-offset-4 hover:underline">
-          Read how a wallet gets an Echo
+          Read how a wallet gets a Mimiq
         </Link>
       </div>
     );
@@ -57,7 +57,7 @@ export default async function EchoPage({ params }: { params: Promise<{ wallet: s
             <EchoSigil echo={echo} />
           </div>
           <div className="space-y-1 p-4">
-            <p className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">{traits ? `${traits.signal} · ${traits.tide}` : "Echo"}</p>
+            <p className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">{traits ? `${traits.signal} · ${traits.tide}` : "Mimiq"}</p>
             <p className="font-mono text-xs break-all text-muted-foreground">{echo.holder}</p>
           </div>
         </div>
@@ -67,7 +67,7 @@ export default async function EchoPage({ params }: { params: Promise<{ wallet: s
             <span className="text-sm text-muted-foreground">{echo.name}</span>
           </div>
           <h1 className="font-heading text-5xl leading-[0.9] text-balance sm:text-6xl">
-            {echo.alive ? "This Echo is still copying." : "This Echo has died."}
+            {echo.alive ? "This Mimiq is still copying." : "This Mimiq has died."}
           </h1>
           <p className="max-w-2xl text-base leading-7 text-muted-foreground">{echo.summary}</p>
           <Meter label="Signal" value={echo.alive ? 1 : 0.08} caption={echo.alive ? "Copying trades" : "Signal lost"} tone={echo.alive ? "lime" : "danger"} />
@@ -78,8 +78,8 @@ export default async function EchoPage({ params }: { params: Promise<{ wallet: s
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {[
           ["Holder", echo.holder],
-          ["Echo wallet", echo.echoWallet],
-          ["$ECHO held", echo.echoValueUsd],
+          ["Mimiq wallet", echo.echoWallet],
+          ["$MIMQ held", echo.echoValueUsd],
           ["Today's trading profit", echo.dayPnlHype],
           ["Trades today", String(echo.tradeCount)],
           ["Mark", traits ? `${traits.glyph} · ${traits.bearing}°` : "—"],
@@ -95,7 +95,7 @@ export default async function EchoPage({ params }: { params: Promise<{ wallet: s
         <h2 className="font-heading text-4xl leading-none">Inventory</h2>
         {echo.positions.length === 0 ? (
           <p className="glass px-4 py-6 text-sm text-muted-foreground">
-            This Echo holds no coins. A dead Echo&apos;s coins are sold before its HYPE is shared out.
+            This Mimiq holds no coins. A dead Mimiq&apos;s coins are sold before its HYPE is shared out.
           </p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">

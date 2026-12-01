@@ -1,6 +1,6 @@
-# Echoes website
+# Mimiqo website
 
-This is the Echoes site. From the repository root, the guide is `README.md`.
+This is the Mimiqo site. From the repository root, the guide is `README.md`.
 
 ```bash
 npm install

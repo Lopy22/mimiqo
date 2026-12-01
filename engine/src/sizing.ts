@@ -10,7 +10,7 @@ export type SizeResult =
     };
 
 /**
- * A copy buy is 20% of the Echo's HYPE, at least $1, and never more than 2% of the pool.
+ * A copy buy is 20% of the Mimiq's HYPE, at least $1, and never more than 2% of the pool.
  * If 20% is under $1, we do not top it up. If the liquidity cap pushes it under $1, we skip.
  */
 export function sizeBuy(input: {
@@ -28,7 +28,7 @@ export function sizeBuy(input: {
       ok: false,
       amount: 0n,
       code: "below_min_notional",
-      reason: "Skipped. 20% of this Echo's HYPE is worth less than $1.",
+      reason: "Skipped. 20% of this Mimiq's HYPE is worth less than $1.",
     };
   }
 
@@ -55,11 +55,11 @@ export function sizeBuy(input: {
     ok: true,
     amount: desired,
     capped: false,
-    reason: `Copied the buy with 20% of this Echo's HYPE (${formatHype(desired)} HYPE).`,
+    reason: `Copied the buy with 20% of this Mimiq's HYPE (${formatHype(desired)} HYPE).`,
   };
 }
 
-/** The Echo sells the same share of its bag that the holder just sold of theirs. */
+/** The Mimiq sells the same share of its bag that the holder just sold of theirs. */
 export function sizeSell(ownerBalanceBefore: bigint, ownerSold: bigint, echoPosition: bigint): {
   amount: bigint;
   shareBps: bigint;

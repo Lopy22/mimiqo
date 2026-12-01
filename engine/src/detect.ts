@@ -17,7 +17,7 @@ export type DetectedTrade = {
 /**
  * Holder trades are ERC-20 transfers to or from a tracked wallet, confirmed by a swap.
  * On Uniswap v4 the Swap event's sender is the router, so tx.from is not the trader.
- * We trust the transfer legs. $ECHO is included when it is one of the swapped tokens.
+ * We trust the transfer legs. $MIMQ is included when it is one of the swapped tokens.
  * A plain wallet-to-wallet transfer is not a trade, so it is not copied (death watches those separately).
  */
 export function detectHolderTrades(input: {

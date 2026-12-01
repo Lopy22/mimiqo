@@ -1,23 +1,23 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-import {Echo} from "./Echo.sol";
+import {Mimiq} from "./Mimiq.sol";
 import {IDistributor} from "./interfaces/IDistributor.sol";
-import {IEchoWallet} from "./interfaces/IEchoWallet.sol";
+import {IMimiqWallet} from "./interfaces/IMimiqWallet.sol";
 import {IPriceOracle} from "./interfaces/IPriceOracle.sol";
 import {IVenue} from "./interfaces/IVenue.sol";
 import {IERC20} from "./interfaces/IERC20.sol";
 import {Ownable} from "./lib/Ownable.sol";
 
 /// @title Bay
-/// @notice Factory and registry. Spawns one soulbound Echo and one clone wallet per holder, ever.
+/// @notice Factory and registry. Spawns one soulbound Mimiq and one clone wallet per holder, ever.
 ///         Kill does not look at price. The engine calls kill only after the holder sells or
-///         transfers $ECHO below $10. A price drop by itself must never call kill.
+///         transfers $MIMQ below $10. A price drop by itself must never call kill.
 contract Bay is Ownable {
-    /// @notice A wallet must hold at least $50 of $ECHO to be spawned. 18-decimal USD.
+    /// @notice A wallet must hold at least $50 of $MIMQ to be spawned. 18-decimal USD.
     uint256 public constant MINT_USD = 50e18;
 
-    Echo public immutable echoNft;
+    Mimiq public immutable echoNft;
     IERC20 public immutable echoToken;
     IPriceOracle public oracle;
     IVenue public venue;
@@ -56,7 +56,7 @@ contract Bay is Ownable {
         require(walletImplementation_ != address(0), "impl");
         require(distributor_ != address(0), "dist");
         require(operator_ != address(0), "operator");
-        echoNft = Echo(echoNft_);
+        echoNft = Mimiq(echoNft_);
         echoToken = IERC20(echoToken_);
         oracle = IPriceOracle(oracle_);
         venue = IVenue(venue_);
@@ -89,7 +89,7 @@ contract Bay is Ownable {
         emit VenueSet(nextVenue);
     }
 
-    /// @notice Whitelist of contracts an Echo wallet may call. Owner only, so the hot operator key cannot add a drainer.
+    /// @notice Whitelist of contracts a Mimiq wallet may call. Owner only, so the hot operator key cannot add a drainer.
     function setAllowedTarget(address target, bool allowed) external onlyOwner {
         require(target != address(0), "target");
         isAllowedTarget[target] = allowed;
@@ -107,7 +107,7 @@ contract Bay is Ownable {
         emit Unpaused(msg.sender);
     }
 
-    /// @notice USD value of a holder's $ECHO, using the venue spot and the HYPE/USD oracle.
+    /// @notice USD value of a holder's $MIMQ, using the venue spot and the HYPE/USD oracle.
     function holderValueUsd(address holder) public view returns (uint256) {
         uint256 balance = echoToken.balanceOf(holder);
         if (balance == 0) return 0;
@@ -134,13 +134,13 @@ contract Bay is Ownable {
         return walletOf[holder];
     }
 
-    /// @notice Token id of a living Echo, or 0 if that holder has none right now.
+    /// @notice Token id of a living Mimiq, or 0 if that holder has none right now.
     function echoOf(address holder) external view returns (uint256) {
         if (walletOf[holder] == address(0)) return 0;
         return uint256(uint160(holder));
     }
 
-    /// @notice Mint the soulbound Echo and deploy its wallet. One per holder, ever.
+    /// @notice Mint the soulbound Mimiq and deploy its wallet. One per holder, ever.
     function spawn(address holder) external onlyOperator returns (address wallet) {
         require(!paused, "paused");
         require(holder != address(0), "holder");
@@ -151,18 +151,18 @@ contract Bay is Ownable {
         everSpawned[holder] = true;
         uint256 tokenId = echoNft.mint(holder);
         wallet = _deployClone(holder);
-        IEchoWallet(wallet).initialize(holder);
+        IMimiqWallet(wallet).initialize(holder);
         walletOf[holder] = wallet;
         distributor.register(holder);
         emit Spawned(holder, tokenId, wallet, valueUsd);
     }
 
-    /// @notice Burn the Echo, sweep HYPE into the distributor, and recycle it.
+    /// @notice Burn the Mimiq, sweep HYPE into the distributor, and recycle it.
     ///         This function does not read price. Calling it is the engine's decision.
     function kill(address holder, string calldata reason) external onlyOperator returns (uint256 swept) {
         address wallet = walletOf[holder];
         require(wallet != address(0), "no echo");
-        swept = IEchoWallet(wallet).sweep(address(distributor));
+        swept = IMimiqWallet(wallet).sweep(address(distributor));
         distributor.recycle(holder, swept);
         echoNft.burn(uint256(uint160(holder)));
         delete walletOf[holder];

@@ -2,11 +2,11 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/Test.sol";
-import {EchoAnimated} from "../src/EchoAnimated.sol";
+import {MimiqAnimated} from "../src/MimiqAnimated.sol";
 
-contract EchoAnimatedTest is Test {
+contract MimiqAnimatedTest is Test {
     function test_svgIsAnimatedAndDeterministic() public {
-        EchoAnimated art = new EchoAnimated();
+        MimiqAnimated art = new MimiqAnimated();
         string memory svg = art.animatedSvgOf(4);
         assertEq(keccak256(bytes(svg)), keccak256(bytes(art.animatedSvgOf(4))));
         assertTrue(_has(svg, "<animate"));

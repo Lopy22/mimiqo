@@ -3,10 +3,10 @@ pragma solidity 0.8.28;
 
 import {IBay} from "./interfaces/IBay.sol";
 
-/// @title EchoWallet
+/// @title MimiqWallet
 /// @notice Implementation behind each EIP-1167 clone. One clone per holder, keyed by CREATE2.
 ///         execute() can only reach targets Bay has whitelisted. sweep() belongs to Bay, for death.
-contract EchoWallet {
+contract MimiqWallet {
     address public bay;
     address public holder;
     bool public initialized;
@@ -55,7 +55,7 @@ contract EchoWallet {
         _;
     }
 
-    /// @notice Call a whitelisted target. Used by the engine to trade through the Echo.
+    /// @notice Call a whitelisted target. Used by the engine to trade through the Mimiq.
     function execute(address target, uint256 value, bytes calldata data)
         external
         onlyOperator
@@ -77,7 +77,7 @@ contract EchoWallet {
         return ret;
     }
 
-    /// @notice Approve a whitelisted spender (the router) to pull a coin this Echo holds.
+    /// @notice Approve a whitelisted spender (the router) to pull a coin this Mimiq holds.
     function approveToken(address token, address spender, uint256 amount) external onlyOperator whileAlive {
         require(!IBay(bay).paused(), "paused");
         require(IBay(bay).isAllowedTarget(spender), "not allowed");

@@ -21,7 +21,7 @@ const RPC = process.env.ELYSIM_RPC_URL || "https://testnet-rpc.elysium.kinetiq.x
 const HYPE_IN = BigInt(process.env.DEEPEN_HYPE_WEI || String(25n * 10n ** 17n));
 const file = path.join(ROOT, "deployments/99801.json");
 const deployed = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
-const venue = process.env.ECHO_VENUE || deployed.VENUE;
+const venue = process.env.MIMQ_VENUE || process.env.ECHO_VENUE || deployed.VENUE;
 const names = ["KELP", "DRIFT", "GLASS"];
 const tokens = Object.fromEntries(names.map((name) => [name, process.env[`${name}_TOKEN`] || deployed[`MEME_${name}`]]));
 const missing = names.filter((name) => !tokens[name]);

@@ -1,6 +1,6 @@
-# Echoes contracts
+# Mimiqo contracts
 
-Solidity for the Echoes protocol. Tests live in `test/Echoes.t.sol`.
+Solidity for the Mimiqo protocol. Tests live in `test/Echoes.t.sol`.
 
 ```bash
 forge test --root contracts

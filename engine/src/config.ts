@@ -6,7 +6,7 @@ export const DEFAULTS = {
   chainId: TESTNET_CHAIN_ID,
   rpcUrl: "https://testnet-rpc.elysium.kinetiq.xyz",
   explorerUrl: "https://testnet.elysium.kinetiq.xyz",
-  /** Copy buys with this share of the Echo's HYPE. 20%. */
+  /** Copy buys with this share of the Mimiq's HYPE. 20%. */
   copyBps: 2_000n,
   /** A copy buy must be worth at least $1. 18-decimal USD. */
   minBuyUsdWad: 10n ** 18n,
@@ -32,10 +32,10 @@ export const DEFAULTS = {
 export function assertTestnet(chainId: number): void {
   if (chainId === MAINNET_CHAIN_ID) {
     throw new Error(
-      "Refusing chain 99901 (Elysium mainnet). Echoes phase 1 is testnet 99801 only, and it will not send a mainnet transaction.",
+      "Refusing chain 99901 (Elysium mainnet). Mimiqo phase 1 is testnet 99801 only, and it will not send a mainnet transaction.",
     );
   }
   if (chainId !== TESTNET_CHAIN_ID) {
-    throw new Error(`Refusing chain ${chainId}. Echoes phase 1 only runs on Elysium testnet 99801.`);
+    throw new Error(`Refusing chain ${chainId}. Mimiqo phase 1 only runs on Elysium testnet 99801.`);
   }
 }

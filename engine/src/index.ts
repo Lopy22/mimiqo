@@ -44,7 +44,7 @@ async function main() {
   let block: number | null = null;
   let latencyMs: number | null = null;
   const api = await startApi(port, () => snapshotOf(state, Math.floor(Date.now() / 1000), block, latencyMs));
-  console.log(`Echoes engine listening on :${port}. Chain ${liveChain}. ${execute ? "Sending with the operator key." : "Watch-only. No transactions will be sent."}`);
+  console.log(`Mimiqo engine listening on :${port}. Chain ${liveChain}. ${execute ? "Sending with the operator key." : "Watch-only. No transactions will be sent."}`);
   const interval = Number(process.env.POLL_INTERVAL_MS ?? DEFAULTS.pollIntervalMs);
   let stopped = false;
   const shutdown = async () => {

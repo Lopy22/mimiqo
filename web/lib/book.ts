@@ -33,7 +33,7 @@ export const sampleBook: Book = {
       echoValueUsd: "$128.00",
       positions: [
         { symbol: "KELP", amount: "1,240,000", valueHype: "3.10 HYPE" },
-        { symbol: "ECHO", amount: "1.5", valueHype: "1.50 HYPE" },
+        { symbol: "MIMQ", amount: "1.5", valueHype: "1.50 HYPE" },
       ],
       dayPnlHype: "4.20 HYPE",
       tradeCount: 3,
@@ -80,7 +80,7 @@ export const sampleBook: Book = {
       dayPnlHype: "9.00 HYPE",
       tradeCount: 4,
       percentLabel: "120%",
-      summary: "Dead. Dee sold $ECHO down under $10. The bag was sold, the HYPE was shared with the living Echoes, and a dead Echo cannot win the day.",
+      summary: "Dead. Dee sold $MIMQ down under $10. The bag was sold, the HYPE was shared with the living Mimiqs, and a dead Mimiq cannot win the day.",
     },
   ],
   winners: [
@@ -130,7 +130,7 @@ export const sampleBook: Book = {
       echoWallet: WADA,
       kind: "claim",
       tokenSymbol: "HYPE",
-      reason: "Claimed 1.80 HYPE of fee share into this Echo's wallet, ready for the next copy.",
+      reason: "Claimed 1.80 HYPE of fee share into this Mimiq's wallet, ready for the next copy.",
       amount: "1.80 HYPE",
     },
     {
@@ -141,7 +141,7 @@ export const sampleBook: Book = {
       echoWallet: WADA,
       kind: "copy_buy",
       tokenSymbol: "KELP",
-      reason: "Copied the buy with 20% of this Echo's HYPE (1.2000 HYPE).",
+      reason: "Copied the buy with 20% of this Mimiq's HYPE (1.2000 HYPE).",
       amount: "1.20 HYPE",
     },
     {
@@ -152,7 +152,7 @@ export const sampleBook: Book = {
       echoWallet: WBO,
       kind: "skip",
       tokenSymbol: "KELP",
-      reason: "Skipped. This coin is only 42 seconds old, and Echoes wait 5 minutes.",
+      reason: "Skipped. This coin is only 42 seconds old, and Mimiqs wait 5 minutes.",
     },
     {
       id: "e4",
@@ -173,7 +173,7 @@ export const sampleBook: Book = {
       echoWallet: WCID,
       kind: "skip",
       tokenSymbol: "NOVA",
-      reason: "Skipped. The holder created this coin, and an Echo never buys a coin its holder created.",
+      reason: "Skipped. The holder created this coin, and a Mimiq never buys a coin its holder created.",
     },
     {
       id: "e6",
@@ -203,7 +203,7 @@ export const sampleBook: Book = {
       echoWallet: WBO,
       kind: "skip",
       tokenSymbol: "DUST",
-      reason: "Skipped. 20% of this Echo's HYPE is worth less than $1.",
+      reason: "Skipped. 20% of this Mimiq's HYPE is worth less than $1.",
     },
     {
       id: "e9",
@@ -212,8 +212,8 @@ export const sampleBook: Book = {
       name: "Ada",
       echoWallet: WADA,
       kind: "copy_buy",
-      tokenSymbol: "ECHO",
-      reason: "Copied the buy with 20% of this Echo's HYPE (0.9000 HYPE). Echoes copy $ECHO itself, the same as any other coin.",
+      tokenSymbol: "MIMQ",
+      reason: "Copied the buy with 20% of this Mimiq's HYPE (0.9000 HYPE). Mimiqs copy $MIMQ itself, the same as any other coin.",
       amount: "0.90 HYPE",
     },
     {
@@ -224,7 +224,7 @@ export const sampleBook: Book = {
       echoWallet: WADA,
       kind: "copy_sell",
       tokenSymbol: "KELP",
-      reason: "Copied the sale. The holder sold 25.00% of their bag, so this Echo sold the same share.",
+      reason: "Copied the sale. The holder sold 25.00% of their bag, so this Mimiq sold the same share.",
       amount: "310,000 KELP",
     },
     {
@@ -235,7 +235,7 @@ export const sampleBook: Book = {
       echoWallet: WCID,
       kind: "copy_buy",
       tokenSymbol: "GLASS",
-      reason: "Copied the buy with 20% of this Echo's HYPE (0.4000 HYPE).",
+      reason: "Copied the buy with 20% of this Mimiq's HYPE (0.4000 HYPE).",
       amount: "0.40 HYPE",
     },
     {
@@ -245,8 +245,8 @@ export const sampleBook: Book = {
       name: "Dee",
       echoWallet: WDEE,
       kind: "hold",
-      tokenSymbol: "ECHO",
-      reason: "Left it alive. The price fell, but the holder did not sell or transfer. Price drops alone never kill an Echo.",
+      tokenSymbol: "MIMQ",
+      reason: "Left it alive. The price fell, but the holder did not sell or transfer. Price drops alone never kill a Mimiq.",
     },
     {
       id: "e13",
@@ -255,8 +255,8 @@ export const sampleBook: Book = {
       name: "Dee",
       echoWallet: WDEE,
       kind: "death",
-      tokenSymbol: "ECHO",
-      reason: "This Echo dies. The holder sold or transferred $ECHO and now holds less than $10. Positions were sold, then the HYPE was recycled to the Echoes still alive.",
+      tokenSymbol: "MIMQ",
+      reason: "This Mimiq dies. The holder sold or transferred $MIMQ and now holds less than $10. Positions were sold, then the HYPE was recycled to the Mimiqs still alive.",
       amount: "under $10",
     },
     {
@@ -267,7 +267,7 @@ export const sampleBook: Book = {
       echoWallet: WBO,
       kind: "skip",
       tokenSymbol: "KELP",
-      reason: "Skipped. This Echo already bought this coin once.",
+      reason: "Skipped. This Mimiq already bought this coin once.",
     },
     {
       id: "e15",
@@ -276,8 +276,8 @@ export const sampleBook: Book = {
       name: "New wallet",
       echoWallet: "—",
       kind: "spawn",
-      tokenSymbol: "ECHO",
-      reason: "Minted an Echo. This wallet holds at least $50 of $ECHO, and it has never had an Echo before.",
+      tokenSymbol: "MIMQ",
+      reason: "Minted a Mimiq. This wallet holds at least $50 of $MIMQ, and it has never had a Mimiq before.",
     },
   ],
 };

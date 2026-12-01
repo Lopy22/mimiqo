@@ -270,7 +270,7 @@ export function StatInstruments({ hype, hunting, fees }: { hype: number; hunting
         </View>
         <div className="pointer-events-none relative z-10 p-4">
           <p className="font-mono text-4xl text-[#f0b429] tabular-nums drop-shadow-[0_2px_8px_#07141c]">{Math.round(huntShown)}</p>
-          <p className="mt-1 font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">Echoes hunting</p>
+          <p className="mt-1 font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">Mimiqs hunting</p>
         </div>
       </article>
       <article className="panel relative h-64 overflow-hidden">

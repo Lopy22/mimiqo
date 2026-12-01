@@ -4,8 +4,8 @@ pragma solidity 0.8.28;
 import {Script, console2} from "forge-std/Script.sol";
 import {Bay} from "../src/Bay.sol";
 import {Distributor} from "../src/Distributor.sol";
-import {Echo} from "../src/Echo.sol";
-import {EchoWallet} from "../src/EchoWallet.sol";
+import {Mimiq} from "../src/Mimiq.sol";
+import {MimiqWallet} from "../src/MimiqWallet.sol";
 import {MontraFeeAdapter} from "../src/MontraFeeAdapter.sol";
 import {PoolPriceOracle} from "../src/oracle/PoolPriceOracle.sol";
 import {Router} from "../src/Router.sol";
@@ -13,12 +13,12 @@ import {MockERC20} from "../src/mocks/MockERC20.sol";
 import {MockLaunchHook} from "../src/mocks/MockLaunchHook.sol";
 import {MockVenue} from "../src/mocks/MockVenue.sol";
 
-/// @notice Deploys Echoes to Elysium testnet (chain 99801) only.
+/// @notice Deploys Mimiqo to Elysium testnet (chain 99801) only.
 ///         Reverts on every other chain, including mainnet 99901.
 ///         Run through script/deploy-testnet.mjs so a missing key never reaches this broadcast.
 contract DeployTestnet is Script {
     function run() external {
-        require(block.chainid == 99801, "Refusing to deploy: Echoes phase 1 is Elysium testnet 99801 only");
+        require(block.chainid == 99801, "Refusing to deploy: Mimiqo phase 1 is Elysium testnet 99801 only");
 
         uint256 pk = vm.envUint("DEPLOYER_PRIVATE_KEY");
         address deployer = vm.addr(pk);
@@ -27,12 +27,12 @@ contract DeployTestnet is Script {
 
         vm.startBroadcast(pk);
 
-        MockERC20 echoToken = new MockERC20("Echo", "ECHO", deployer);
+        MockERC20 echoToken = new MockERC20("Mimiqo", "MIMQ", deployer);
         MockERC20 stable = new MockERC20("Test USD", "USDC", deployer);
         Distributor distributor = new Distributor();
         MockVenue venue = new MockVenue(address(distributor), deployer);
-        Echo echoNft = new Echo();
-        EchoWallet implementation = new EchoWallet();
+        Mimiq echoNft = new Mimiq();
+        MimiqWallet implementation = new MimiqWallet();
         PoolPriceOracle oracle = new PoolPriceOracle(address(venue), address(stable));
         Bay bay = new Bay(
             address(echoNft),
@@ -51,7 +51,8 @@ contract DeployTestnet is Script {
         MockLaunchHook hook = new MockLaunchHook();
         MontraFeeAdapter adapter = new MontraFeeAdapter(address(distributor), address(hook), deployer);
 
-        // $ECHO pool: equal HYPE and ECHO, so 1 ECHO starts at 1 HYPE. The stable pool prices HYPE at $20.
+        // $MIMQ pool: equal HYPE and MIMQ, so 1 MIMQ starts at 1 HYPE. The stable pool prices HYPE at $20.
+        // Log keys stay ECHO_TOKEN and ECHO_NFT so they match deployments/99801.json.
         echoToken.mint(deployer, 1_000_000 ether);
         echoToken.approve(address(venue), type(uint256).max);
         venue.list(address(echoToken), deployer, 100, 100);

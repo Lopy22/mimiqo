@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-/// @title EchoAnimated
+/// @title MimiqAnimated
 /// @notice Proposal only. Not part of the testnet deploy. A later upgrade can point tokenURI here.
 ///         The SVG uses SMIL so a wallet that keeps animation will show a breathing creature.
-contract EchoAnimated {
+contract MimiqAnimated {
     function animatedSvgOf(uint256 tokenId) public pure returns (string memory) {
         string memory ink = _ink(tokenId % 4);
         return string.concat(

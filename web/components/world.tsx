@@ -119,7 +119,7 @@ export function World() {
     <Canvas
       className="pointer-events-none !fixed inset-0 z-20"
       dpr={[1, 1.25]}
-      gl={{ alpha: true, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true }}
+      gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
       eventSource={undefined}
       onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
     >

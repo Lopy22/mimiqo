@@ -18,7 +18,7 @@ export type EchoTraits = {
   glyph: string;
 };
 
-/** Same packing as Echo.sol: keccak256(abi.encodePacked("ECHOES.seed.v1", uint256(uint160(holder)))). */
+/** Same packing as Mimiq.sol: keccak256(abi.encodePacked("ECHOES.seed.v1", uint256(uint160(holder)))). The seed text stays so each wallet keeps the same rings and colors. */
 export function traitsFromAddress(address: string): EchoTraits | null {
   if (!/^0x[a-fA-F0-9]{40}$/.test(address)) return null;
   const prefix = new TextEncoder().encode("ECHOES.seed.v1");

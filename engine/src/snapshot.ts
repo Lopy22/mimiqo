@@ -31,7 +31,7 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
       dayPnlHype: `${formatHype(pnl.pnl)} HYPE`,
       tradeCount: pnl.tradeCount,
       percentLabel: `${(Number(pnl.percentBps) / 100).toFixed(0)}%`,
-      summary: echo.alive ? "Alive. The engine is watching this wallet's trades." : "Dead. Its HYPE was recycled to the Echoes still alive.",
+      summary: echo.alive ? "Alive. The engine is watching this wallet's trades." : "Dead. Its HYPE was recycled to the Mimiqs still alive.",
     };
   });
   const winners = rankWinners(

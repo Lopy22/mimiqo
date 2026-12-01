@@ -63,7 +63,7 @@ contract MockVenue is IVenue {
         owner = nextOwner;
     }
 
-    /// @notice List an existing token (used for $ECHO, which is deployed on its own). Owner only so a listing cannot be front-run.
+    /// @notice List an existing token (used for $MIMQ, which is deployed on its own). Owner only so a listing cannot be front-run.
     function list(address token, address creator, uint256 normalFee, uint256 buyFee) external onlyOwner {
         require(token.code.length > 0, "token");
         require(!pools[token].exists, "exists");

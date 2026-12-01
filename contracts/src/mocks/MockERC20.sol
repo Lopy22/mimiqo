@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-/// @notice Simple ERC-20 used for $ECHO and mock meme coins on testnet.
+/// @notice Simple ERC-20 used for $MIMQ and mock meme coins on testnet.
 contract MockERC20 {
     string public name;
     string public symbol;

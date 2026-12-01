@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Deploy Echoes to Elysium testnet (chain 99801) only.
+ * Deploy Mimiqo to Elysium testnet (chain 99801) only.
  * Stops before any transaction if the key is missing, the RPC is not testnet,
  * or the deployer does not have enough testnet HYPE.
  * Never prints the private key.
@@ -31,10 +31,10 @@ function fail(message) {
 
 const requested = Number(process.env.CHAIN_ID || TESTNET);
 if (requested === MAINNET) {
-  fail("Refusing chain 99901 (Elysium mainnet). Echoes phase 1 deploys to testnet 99801 only. No transaction was sent.");
+  fail("Refusing chain 99901 (Elysium mainnet). Mimiqo phase 1 deploys to testnet 99801 only. No transaction was sent.");
 }
 if (requested !== TESTNET) {
-  fail(`Refusing chain ${requested}. Echoes phase 1 deploys to testnet 99801 only. No transaction was sent.`);
+  fail(`Refusing chain ${requested}. Mimiqo phase 1 deploys to testnet 99801 only. No transaction was sent.`);
 }
 
 let chainId;

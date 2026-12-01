@@ -1,5 +1,5 @@
 {
-  "name": "@echoes/engine",
+  "name": "@mimiqo/engine",
   "private": true,
   "type": "module",
   "scripts": {

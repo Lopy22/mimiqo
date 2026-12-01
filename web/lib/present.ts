@@ -77,9 +77,9 @@ export function kindLabel(kind: Kind): string {
     case "skip":
       return "Skipped";
     case "spawn":
-      return "Echo born";
+      return "Mimiq born";
     case "death":
-      return "Echo died";
+      return "Mimiq died";
     case "hold":
       return "Left alive";
     case "claim":

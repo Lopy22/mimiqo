@@ -5,24 +5,24 @@ import type { BuyContext, Decision, SellContext, SpawnContext } from "./types.js
 /**
  * Decide whether to copy one holder buy.
  * Order: dead, holder created the coin, too young, thin pool, anti-snipe fee,
- * already copied once, then size. $ECHO is not excluded.
+ * already copied once, then size. $MIMQ is not excluded.
  */
 export function decideBuy(ctx: BuyContext): Decision {
   if (!ctx.echoAlive) {
-    return { kind: "skip", code: "echo_not_alive", reason: "Skipped. This Echo is dead." };
+    return { kind: "skip", code: "echo_not_alive", reason: "Skipped. This Mimiq is dead." };
   }
   if (ctx.creator && sameAddress(ctx.creator, ctx.holder)) {
     return {
       kind: "skip",
       code: "owner_created_coin",
-      reason: "Skipped. The holder created this coin, and an Echo never buys a coin its holder created.",
+      reason: "Skipped. The holder created this coin, and a Mimiq never buys a coin its holder created.",
     };
   }
   if (ctx.coinAgeSec < ctx.minCoinAgeSec) {
     return {
       kind: "skip",
       code: "coin_too_young",
-      reason: `Skipped. This coin is only ${ctx.coinAgeSec} seconds old, and Echoes wait 5 minutes.`,
+      reason: `Skipped. This coin is only ${ctx.coinAgeSec} seconds old, and Mimiqs wait 5 minutes.`,
     };
   }
   if (ctx.liquidityHype < ctx.minLiquidityHype) {
@@ -43,7 +43,7 @@ export function decideBuy(ctx: BuyContext): Decision {
     return {
       kind: "skip",
       code: "already_copied",
-      reason: "Skipped. This Echo already bought this coin once.",
+      reason: "Skipped. This Mimiq already bought this coin once.",
     };
   }
 
@@ -64,13 +64,13 @@ export function decideBuy(ctx: BuyContext): Decision {
 /** Copy a holder sale in proportion. Creator and age rules do not block a sale. */
 export function decideSell(ctx: SellContext): Decision {
   if (!ctx.echoAlive) {
-    return { kind: "skip", code: "echo_not_alive", reason: "Skipped. This Echo is dead." };
+    return { kind: "skip", code: "echo_not_alive", reason: "Skipped. This Mimiq is dead." };
   }
   if (ctx.echoPosition === 0n) {
     return {
       kind: "skip",
       code: "no_position",
-      reason: "Skipped. The holder sold, but this Echo does not hold that coin.",
+      reason: "Skipped. The holder sold, but this Mimiq does not hold that coin.",
     };
   }
   const sized = sizeSell(ctx.ownerBalanceBefore, ctx.ownerSold, ctx.echoPosition);
@@ -78,13 +78,13 @@ export function decideSell(ctx: SellContext): Decision {
     return {
       kind: "skip",
       code: "zero_share",
-      reason: "Skipped. The holder's sale is so small this Echo's share rounds to zero.",
+      reason: "Skipped. The holder's sale is so small this Mimiq's share rounds to zero.",
     };
   }
   return {
     kind: "copy_sell",
     code: "copy_sell",
-    reason: `Copied the sale. The holder sold ${bpsToPercent(sized.shareBps)}% of their bag, so this Echo sold the same share.`,
+    reason: `Copied the sale. The holder sold ${bpsToPercent(sized.shareBps)}% of their bag, so this Mimiq sold the same share.`,
     amountTokens: sized.amount,
   };
 }
@@ -94,26 +94,26 @@ export function decideSpawn(ctx: SpawnContext): Decision {
     return {
       kind: "skip",
       code: "already_alive",
-      reason: "No second Echo. This wallet already has a living Echo.",
+      reason: "No second Mimiq. This wallet already has a living Mimiq.",
     };
   }
   if (ctx.everSpawned) {
     return {
       kind: "skip",
       code: "once_per_wallet",
-      reason: "No second Echo. This wallet already received its one Echo.",
+      reason: "No second Mimiq. This wallet already received its one Mimiq.",
     };
   }
   if (ctx.valueUsdWad < ctx.mintUsdWad) {
     return {
       kind: "skip",
       code: "below_mint",
-      reason: "No Echo yet. This wallet holds less than $50 of $ECHO.",
+      reason: "No Mimiq yet. This wallet holds less than $50 of $MIMQ.",
     };
   }
   return {
     kind: "spawn",
     code: "spawn",
-    reason: "Minted an Echo. This wallet holds at least $50 of $ECHO, and it has never had an Echo before.",
+    reason: "Minted a Mimiq. This wallet holds at least $50 of $MIMQ, and it has never had a Mimiq before.",
   };
 }

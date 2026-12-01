@@ -88,7 +88,7 @@ describe("engine loop", () => {
     expect(second.state.events[0]?.reason).toContain("already bought");
   });
 
-  it("sells the same share of the Echo bag", () => {
+  it("sells the same share of the Mimiq bag", () => {
     const state = base();
     state.echoes[0]!.positions[TOKEN] = (80n).toString();
     const { actions } = applyStep(state, input({
@@ -101,7 +101,7 @@ describe("engine loop", () => {
     expect(actions.some((action) => action.type === "approve")).toBe(true);
   });
 
-  it("kills only after the holder moves $ECHO under $10, then claims and recycles", () => {
+  it("kills only after the holder moves $MIMQ under $10, then claims and recycles", () => {
     const state = base();
     state.echoes[0]!.positions[TOKEN] = WAD.toString();
     const died = applyStep(state, {

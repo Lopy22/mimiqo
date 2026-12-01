@@ -360,7 +360,7 @@ function brief(entry: Entry): string {
   if (entry.kind === "copy_sell") return `Sold ${entry.tokenSymbol}`;
   if (entry.kind === "skip") return `Skipped ${entry.tokenSymbol}`;
   if (entry.kind === "death") return "Core cracked";
-  if (entry.kind === "spawn") return "Echo minted";
+  if (entry.kind === "spawn") return "Mimiq minted";
   if (entry.kind === "claim") return "Fees claimed";
   return "Holding";
 }

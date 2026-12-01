@@ -19,13 +19,13 @@ export function EchoSearch({ initial = "" }: { initial?: string }) {
       return;
     }
     setError("");
-    router.push(`/echo/${next}`);
+    router.push(`/mimiq/${next}`);
   }
 
   return (
     <form onSubmit={onSubmit} className="glass hud-corners space-y-3 p-4 sm:p-5">
       <label htmlFor="wallet" className="block text-sm font-semibold tracking-wide">
-        Wallet that holds $ECHO, or the Echo&apos;s own contract wallet
+        Wallet that holds $MIMQ, or the Mimiq&apos;s own contract wallet
       </label>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Input
@@ -50,7 +50,7 @@ export function EchoSearch({ initial = "" }: { initial?: string }) {
         </p>
       ) : (
         <p id="wallet-hint" className="text-sm text-muted-foreground">
-          An Echo is tied to one wallet, forever. It cannot be sent to anyone else.
+          A Mimiq is tied to one wallet, forever. It cannot be sent to anyone else.
         </p>
       )}
     </form>

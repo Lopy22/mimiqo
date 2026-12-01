@@ -170,8 +170,8 @@ export async function runTick(input: {
     }
   }
 
-  // Protocol contracts and Echo wallets are never holders. Without this, the venue's $ECHO pool
-  // looks like a wallet holding more than $50 and the engine would try to spawn an Echo for it.
+  // Protocol contracts and Mimiq wallets are never holders. Without this, the venue's $MIMQ pool
+  // looks like a wallet holding more than $50 and the engine would try to spawn a Mimiq for it.
   const notHolders = new Set<string>([
     "0x0000000000000000000000000000000000000000",
     input.addresses.bay,
@@ -191,7 +191,7 @@ export async function runTick(input: {
   }
 
   // Holder balances now, per traded coin, so a sell is sized against the holder's own bag
-  // (before = now + sold). The old code used the Echo's position here by mistake.
+  // (before = now + sold). The old code used the Mimiq's position here by mistake.
   const holderBalances = new Map<string, bigint>();
   for (const holder of holders) {
     for (const token of swapTokens) {
@@ -203,7 +203,7 @@ export async function runTick(input: {
     }
   }
 
-  // Echo positions come from the chain, not from local quotes (quotes are deferred to the router).
+  // Mimiq positions come from the chain, not from local quotes (quotes are deferred to the router).
   for (const echo of input.state.echoes) {
     if (!echo.alive) continue;
     const tokens = new Set<string>([...Object.keys(echo.positions), ...echo.copied, ...swapTokens.filter((t) => t !== input.addresses.echoToken)]);
@@ -362,7 +362,7 @@ export async function runTick(input: {
       const action = item.action;
       const owner = "holder" in action ? action.holder : "";
       if (owner && failedHolders.has(owner)) {
-        console.error(`Action ${action.type} for ${owner} queued: an earlier action for this Echo failed in this tick.`);
+        console.error(`Action ${action.type} for ${owner} queued: an earlier action for this Mimiq failed in this tick.`);
         retry.push(item);
         continue;
       }

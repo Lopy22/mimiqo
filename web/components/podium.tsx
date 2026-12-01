@@ -256,7 +256,7 @@ export function Podium({ winners }: { winners: Winner[] }) {
   }, []);
 
   if (winners.length === 0) {
-    return <p className="panel rounded-2xl px-4 py-8 text-sm text-muted-foreground">No Echo finished the day alive, in profit, and with a trade. There is nothing to pay.</p>;
+    return <p className="panel rounded-2xl px-4 py-8 text-sm text-muted-foreground">No Mimiq finished the day alive, in profit, and with a trade. There is nothing to pay.</p>;
   }
 
   const shown = ORDER.map((rank) => winners.find((winner) => winner.rank === rank)).filter((winner): winner is Winner => Boolean(winner));
@@ -303,7 +303,7 @@ export function Podium({ winners }: { winners: Winner[] }) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: winner.rank * 0.06 }}
           >
-            <Link href={`/echo/${winner.holder}`} className="grid grid-cols-[4.5rem_1fr] items-center gap-3 border border-[rgba(62,224,195,0.16)] bg-[#071016] p-2 sm:grid-cols-[6rem_1fr_auto]">
+            <Link href={`/mimiq/${winner.holder}`} className="grid grid-cols-[4.5rem_1fr] items-center gap-3 border border-[rgba(62,224,195,0.16)] bg-[#071016] p-2 sm:grid-cols-[6rem_1fr_auto]">
               <span className="aspect-square overflow-hidden">
                 <View className="h-full w-full" index={2}>
                   <CardCam />

@@ -12,7 +12,7 @@ export type BuyContext = {
   echoAlive: boolean;
   holder: string;
   token: string;
-  /** True when this coin is $ECHO. It is still copied. The flag is only for tests and logs. */
+  /** True when this coin is $MIMQ. It is still copied. The flag is only for tests and logs. */
   tokenIsEcho?: boolean;
   creator?: string;
   coinAgeSec: number;

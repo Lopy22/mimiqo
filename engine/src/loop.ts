@@ -89,7 +89,7 @@ export type StepInput = {
   }[];
   /** Same balance, new dollar value. Must never kill. */
   priceChecks: { holder: Address; balance: bigint; valueUsd: bigint }[];
-  /** Holders who are not yet an Echo but whose bag may have crossed $50. */
+  /** Holders who are not yet a Mimiq but whose bag may have crossed $50. */
   mintChecks: { holder: Address; everSpawned: boolean; alive: boolean; valueUsd: bigint }[];
   markets: Record<string, MarketView>;
   hypeUsdWad: bigint;
@@ -213,8 +213,8 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
       name: shortName(holder),
       echoWallet: addr(born.wallet),
       kind: "spawn",
-      tokenSymbol: "ECHO",
-      reason: "Minted an Echo. This wallet holds at least $50 of $ECHO, and it has never had an Echo before.",
+      tokenSymbol: "MIMQ",
+      reason: "Minted a Mimiq. This wallet holds at least $50 of $MIMQ, and it has never had a Mimiq before.",
     });
   }
 
@@ -235,7 +235,7 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
       mintUsdWad: cfg.mintUsdWad,
     });
     if (decision.kind !== "spawn") continue;
-    if (!spend(holder, "spawn", "ECHO")) continue;
+    if (!spend(holder, "spawn", "MIMQ")) continue;
     actions.push({ type: "spawn", holder });
     state.pendingSpawns.push(holder);
   }
@@ -346,7 +346,7 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
     const echo = findEcho(state, move.holder);
     // The runner reads balanceBefore from saved state before it refreshes echo.echoBalance,
     // so it is the authoritative "before". Reading echo.echoBalance here saw the new balance
-    // and turned every real drop into a "price only" hold, so no Echo could ever die.
+    // and turned every real drop into a "price only" hold, so no Mimiq could ever die.
     const before = move.balanceBefore;
     const decision = decideDeath({
       balanceBefore: before,
@@ -357,11 +357,11 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
     if (echo) echo.echoBalance = move.balanceAfter;
     if (!echo || !echo.alive) {
       if (decision.kind === "death") {
-        record(state, { holder: addr(move.holder), wallet: ZERO }, "skip", "ECHO", "Skipped. This Echo is dead.", move.id);
+        record(state, { holder: addr(move.holder), wallet: ZERO }, "skip", "MIMQ", "Skipped. This Mimiq is dead.", move.id);
       }
       continue;
     }
-    record(state, echo, decision.kind === "death" ? "death" : "hold", "ECHO", decision.reason, move.id);
+    record(state, echo, decision.kind === "death" ? "death" : "hold", "MIMQ", decision.reason, move.id);
     if (decision.kind !== "death") continue;
     if (!unwind(state, echo, actions, input, cfg.slippageBps, spend)) continue;
     echo.alive = false;
@@ -383,7 +383,7 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
     // otherwise identical "left it alive" rows push real copies out of the 200-event feed.
     const last = state.events.find((event) => event.holder === echo.holder);
     if (last && last.kind === "hold" && last.reason === decision.reason) continue;
-    record(state, echo, "hold", "ECHO", decision.reason, `price-${check.holder}-${input.block}`);
+    record(state, echo, "hold", "MIMQ", decision.reason, `price-${check.holder}-${input.block}`);
   }
 
   const day = utcDayStart(input.now);
@@ -458,11 +458,11 @@ function unwind(
   }
   if (!spend(echo.holder, "claim", "HYPE")) return false;
   actions.push({ type: "claim", holder: echo.holder });
-  if (!spend(echo.holder, "kill", "ECHO")) return false;
+  if (!spend(echo.holder, "kill", "MIMQ")) return false;
   actions.push({
     type: "kill",
     holder: echo.holder,
-    reason: "Holder sold or transferred $ECHO and now holds less than $10.",
+    reason: "Holder sold or transferred $MIMQ and now holds less than $10.",
   });
   void state;
   return true;

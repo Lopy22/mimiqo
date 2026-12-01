@@ -7,7 +7,7 @@ export function EchoMark({ address, alive = true }: { address: string; alive?: b
   }
   const rings = Array.from({ length: traits.rings }, (_, i) => 40 + i * 26);
   return (
-    <svg viewBox="0 0 400 400" role="img" aria-label={`${traits.signal} Echo, tide ${traits.tide}, bearing ${traits.bearing}`} className={alive ? "h-full w-full" : "h-full w-full saturate-50"}>
+    <svg viewBox="0 0 400 400" role="img" aria-label={`${traits.signal} Mimiq, tide ${traits.tide}, bearing ${traits.bearing}`} className={alive ? "h-full w-full" : "h-full w-full saturate-50"}>
       <rect width="400" height="400" fill="#071018" />
       <g className="echo-spin">
         {rings.map((radius, index) => (
@@ -28,7 +28,7 @@ export function EchoMark({ address, alive = true }: { address: string; alive?: b
         {traits.glyph}
       </text>
       <text x="24" y="372" fontFamily="ui-monospace, monospace" fontSize="14" letterSpacing="2" fill="#d5e6da">
-        ECHO {traits.bearing}
+        MIMQ {traits.bearing}
       </text>
     </svg>
   );
