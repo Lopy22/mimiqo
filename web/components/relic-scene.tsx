@@ -70,7 +70,7 @@ function useRelicDebug() {
   return on;
 }
 
-export function Gem({ echo, hot = false, rays = false, lite = false, metalOrbit = false, framed = true, framePriority = 0 }: { echo: RelicEcho; hot?: boolean; rays?: boolean; lite?: boolean; metalOrbit?: boolean; framed?: boolean; framePriority?: number }) {
+export function Gem({ echo, hot = false, rays = false, lite = false, metalOrbit = false, tight = false, framed = true, framePriority = 0 }: { echo: RelicEcho; hot?: boolean; rays?: boolean; lite?: boolean; metalOrbit?: boolean; tight?: boolean; framed?: boolean; framePriority?: number }) {
   const group = useRef<Group>(null);
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
@@ -85,7 +85,8 @@ export function Gem({ echo, hot = false, rays = false, lite = false, metalOrbit 
     const vertical = (36 * Math.PI) / 180;
     const aspect = size.width / Math.max(1, size.height);
     const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * aspect);
-    const fill = rays ? 0.66 : 0.7;
+    const phone = tight && size.width < 700;
+    const fill = rays ? (phone ? 0.92 : 0.66) : 0.7;
     const span = Math.min(fill * vertical, fill * horizontal);
     const dist = (bounds.radius * maxScale) / Math.sin(span / 2);
     const center = bounds.center.clone().multiplyScalar(maxScale);
@@ -427,6 +428,7 @@ export function GemView({
   rays = false,
   lite = false,
   metalOrbit = false,
+  tight = false,
   className = "h-full w-full",
 }: {
   echo: RelicEcho;
@@ -434,6 +436,7 @@ export function GemView({
   rays?: boolean;
   lite?: boolean;
   metalOrbit?: boolean;
+  tight?: boolean;
   className?: string;
 }) {
   const viewIndex = useState(() => {
@@ -442,7 +445,7 @@ export function GemView({
   })[0];
   return (
     <View className={className} index={viewIndex}>
-      <Gem echo={echo} hot={hot} rays={rays} lite={lite} metalOrbit={metalOrbit} framePriority={viewIndex - 1} />
+      <Gem echo={echo} hot={hot} rays={rays} lite={lite} metalOrbit={metalOrbit} tight={tight} framePriority={viewIndex - 1} />
     </View>
   );
 }

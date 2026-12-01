@@ -30,10 +30,10 @@ export function HomeStage() {
     <div className="space-y-10 lg:space-y-12">
       <section className="hero-bleed relative left-1/2 w-screen -translate-x-1/2 overflow-hidden lg:min-h-[88svh]">
         <HeroField />
-        <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-4 px-4 py-6 sm:gap-10 sm:px-8 sm:py-10 lg:min-h-[88svh] lg:grid-cols-2 lg:px-10">
+        <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-1 px-4 py-3 sm:gap-10 sm:px-8 sm:py-10 lg:min-h-[88svh] lg:grid-cols-2 lg:gap-10 lg:px-10">
           <div className="order-1 lg:pr-6">
             <p className="font-mono text-[11px] tracking-[0.22em] text-[#3ee0c3] uppercase">Chain 99801 · the return</p>
-            <h1 className="mt-3 text-4xl leading-[0.92] font-medium tracking-tight text-balance sm:mt-4 sm:text-7xl">
+            <h1 className="mt-2 text-4xl leading-[0.92] font-medium tracking-tight text-balance sm:mt-4 sm:text-7xl">
               {["The signal leaves.", "The Echo brings it home."].map((line) => (
                 <span key={line} className="block">
                   {line.split(" ").map((word, index) => (
@@ -51,7 +51,7 @@ export function HomeStage() {
               ))}
             </h1>
             <motion.p
-              className="mt-3 max-w-xl text-base leading-6 text-[#c5ddd6] sm:mt-5 sm:text-lg sm:leading-8"
+              className="mt-2 max-w-xl text-base leading-5 text-[#c5ddd6] sm:mt-5 sm:text-lg sm:leading-8"
               initial={reduce ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15, duration: 0.5 }}
@@ -59,15 +59,17 @@ export function HomeStage() {
               One relic per wallet. It answers every trade with 20% of its own HYPE, a beat later and a shade quieter. Under $10 held, the core cracks.
             </motion.p>
             <motion.div initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
-              <Link href="/me" className="resonate mt-4 inline-flex text-base sm:mt-8">
+              <Link href="/me" className="resonate mt-3 inline-flex text-base sm:mt-8">
                 Tune a wallet
               </Link>
             </motion.div>
           </div>
           {lead ? (
-            <div className="relative order-2 mx-auto h-[30svh] w-[62%] max-w-[250px] bg-transparent sm:h-[460px] sm:w-[380px] sm:max-w-none lg:h-[min(62svh,520px)] lg:w-[min(32vw,420px)] lg:justify-self-center">
-              <EchoSigil echo={lead} hot rays metalOrbit />
-              <p className="absolute bottom-6 left-6 font-mono text-xs tracking-[0.16em] text-white uppercase">{lead.name} · {rankOf(lead).name}</p>
+            <div className="relative order-2 mx-auto -mt-2 w-[64vw] max-w-[270px] sm:mt-0 sm:w-[360px] sm:max-w-none lg:w-[min(32vw,420px)] lg:justify-self-center">
+              <div className="h-[58vw] max-h-[240px] w-full sm:h-[420px] sm:max-h-none lg:h-[min(62svh,520px)]">
+                <EchoSigil echo={lead} hot rays metalOrbit tight />
+              </div>
+              <p className="pointer-events-none absolute inset-x-0 bottom-0 text-center font-mono text-xs tracking-[0.16em] text-white uppercase lg:bottom-6 lg:left-6 lg:text-left">{lead.name} · {rankOf(lead).name}</p>
             </div>
           ) : null}
         </div>
@@ -164,6 +166,8 @@ function HeroField() {
       pointer.current = { x: event.clientX / window.innerWidth, y: event.clientY / window.innerHeight };
     };
     window.addEventListener("pointermove", move);
+    const layer = document.createElement("canvas");
+    const pen = layer.getContext("2d");
     let frame = 0;
     const draw = (now: number) => {
       const width = canvas.clientWidth || 1200;
@@ -188,35 +192,48 @@ function HeroField() {
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, width, height);
       const narrow = width < 760;
-      const base = narrow ? height * 0.96 : height * 0.82;
-      const bend = (pointer.current.y - 0.5) * (narrow ? 24 : 50);
-      const strokeWave = (color: string, alpha: number, yShift: number, amp: number, from: number, to: number) => {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(from, 0, Math.max(0, to - from), height);
-        ctx.clip();
-        ctx.globalAlpha = alpha;
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = color;
-        ctx.shadowColor = color;
-        ctx.shadowBlur = alpha > 0.3 ? 14 : 0;
-        ctx.beginPath();
-        for (let x = 0; x <= width; x += 6) {
-          const y = base + yShift + Math.sin(x * 0.01 + now / 600) * amp + Math.sin(x * 0.004) * bend;
-          if (x === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-        ctx.restore();
-      };
-      const split = width * 0.5;
-      strokeWave("rgba(62,224,195,1)", narrow ? 0.2 : 0.22, 0, narrow ? 16 : 28, 0, narrow ? width : split);
-      strokeWave("rgba(240,180,41,1)", narrow ? 0.18 : 0.22, 10, narrow ? 10 : 16, 0, narrow ? width : split);
-      if (!narrow) {
-        strokeWave("rgba(62,224,195,1)", 0.72, 0, 28, split, width);
-        strokeWave("rgba(240,180,41,1)", 0.55, 10, 16, split, width);
+      const base = narrow ? height * 0.97 : height * 0.82;
+      const bend = (pointer.current.y - 0.5) * (narrow ? 18 : 50);
+      if (pen && (layer.width !== Math.floor(width) || layer.height !== Math.floor(height))) {
+        layer.width = Math.max(1, Math.floor(width));
+        layer.height = Math.max(1, Math.floor(height));
       }
-      ctx.shadowBlur = 0;
+      if (pen) {
+        pen.setTransform(1, 0, 0, 1, 0, 0);
+        pen.clearRect(0, 0, layer.width, layer.height);
+        pen.globalCompositeOperation = "source-over";
+        const paint = (color: string, yShift: number, amp: number) => {
+          pen.strokeStyle = color;
+          pen.lineWidth = 3;
+          pen.shadowColor = color;
+          pen.shadowBlur = 10;
+          pen.beginPath();
+          for (let x = 0; x <= width; x += 6) {
+            const y = base + yShift + Math.sin(x * 0.01 + now / 600) * amp + Math.sin(x * 0.004) * bend;
+            if (x === 0) pen.moveTo(x, y);
+            else pen.lineTo(x, y);
+          }
+          pen.stroke();
+        };
+        paint("#3ee0c3", 0, narrow ? 14 : 28);
+        paint("#f0b429", 10, narrow ? 9 : 16);
+        pen.shadowBlur = 0;
+        pen.globalCompositeOperation = "destination-in";
+        const mask = pen.createLinearGradient(0, 0, width, 0);
+        if (narrow) {
+          mask.addColorStop(0, "rgba(0,0,0,0.2)");
+          mask.addColorStop(1, "rgba(0,0,0,0.2)");
+        } else {
+          mask.addColorStop(0, "rgba(0,0,0,0.16)");
+          mask.addColorStop(0.38, "rgba(0,0,0,0.22)");
+          mask.addColorStop(0.58, "rgba(0,0,0,0.48)");
+          mask.addColorStop(0.78, "rgba(0,0,0,0.7)");
+          mask.addColorStop(1, "rgba(0,0,0,0.82)");
+        }
+        pen.fillStyle = mask;
+        pen.fillRect(0, 0, width, height);
+        ctx.drawImage(layer, 0, 0, width, height);
+      }
       for (let i = 0; i < 48; i += 1) {
         const drift = ((now / 40 + i * 37) % height);
         const x = (i * 97 + Math.sin(now / 900 + i) * 24) % width;
