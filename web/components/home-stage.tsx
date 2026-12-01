@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { Comms } from "@/components/comms";
@@ -8,6 +8,7 @@ import { DecisionList } from "@/components/decision-list";
 import { EchoCard } from "@/components/echo-card";
 import { EchoSigil } from "@/components/echo-sigil";
 import { ResonanceChamber } from "@/components/resonance-chamber";
+import { StatInstruments } from "@/components/stat-instruments";
 import { useLive } from "@/components/live-provider";
 import { rankOf } from "@/lib/rank";
 import type { EchoProfile } from "@/lib/present";
@@ -69,11 +70,7 @@ export function HomeStage() {
         </div>
       </section>
       <ResonanceChamber />
-      <section className="grid gap-3 sm:grid-cols-3">
-        <Readout label="HYPE returned" value={live.hypeCopied} seed="0x1010101010101010101010101010101010101010" />
-        <Readout label="Signals alive" value={live.living} seed="0x2020202020202020202020202020202020202020" />
-        <Readout label="Fees shared" value={live.fees} seed="0x3030303030303030303030303030303030303030" />
-      </section>
+      <StatInstruments hype={live.hypeCopied} hunting={live.living} fees={live.fees} />
       <Comms />
       <section id="vault" className="space-y-4">
         <div className="flex items-end justify-between gap-3">
@@ -92,66 +89,6 @@ export function HomeStage() {
       </section>
     </div>
   );
-}
-
-function Readout({ label, value, seed }: { label: string; value: number; seed: string }) {
-  const shown = useCount(value);
-  return (
-    <article className="panel relative h-44 overflow-hidden px-4 py-4">
-      <div className="pointer-events-none absolute inset-0 opacity-80">
-        <EchoSigil echo={{ holder: seed, alive: true, tradeCount: 4, dayPnlHype: "3" }} lite className="h-full w-full" />
-      </div>
-      <p className="relative font-mono text-4xl text-[#3ee0c3] tabular-nums">{shown.toFixed(label === "Signals alive" ? 0 : 2)}</p>
-      <p className="relative mt-1 font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">{label}</p>
-    </article>
-  );
-}
-
-function useCount(target: number) {
-  const reduce = useReducedMotion();
-  const [value, setValue] = useState(reduce ? target : 0);
-  useEffect(() => {
-    if (reduce) {
-      setValue(target);
-      return;
-    }
-    const start = performance.now();
-    let frame = 0;
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / 900);
-      setValue(target * (1 - (1 - t) ** 3));
-      if (t < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [reduce, target]);
-  return value;
-}
-
-function Spark({ value }: { value: number }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const width = canvas.clientWidth || 200;
-    const height = 64;
-    canvas.width = width * 2;
-    canvas.height = height * 2;
-    ctx.scale(2, 2);
-    ctx.clearRect(0, 0, width, height);
-    ctx.strokeStyle = "#3ee0c3";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (let x = 0; x < width; x += 3) {
-      const y = height * 0.55 + Math.sin(x * 0.08 + value) * 12 + Math.sin(x * 0.21) * 6;
-      if (x === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-  }, [value]);
-  return <canvas ref={ref} className="pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full opacity-70" aria-hidden />;
 }
 
 function HeroField() {
