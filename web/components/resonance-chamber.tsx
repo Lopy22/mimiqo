@@ -1,264 +1,357 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useReducedMotion } from "framer-motion";
 import { View } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect } from "react";
-import { Group } from "three";
-import { Gem } from "@/components/relic-scene";
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  DoubleSide,
+  Euler,
+  Group,
+  Mesh,
+  Points,
+  Vector3,
+} from "three";
 import { useLive } from "@/components/live-provider";
+import { kindLabel, type Entry } from "@/lib/present";
 
-type Ripple = { born: number; delay: number; x: number; y: number; color: string; echo: boolean };
+const RINGS = [
+  { id: "inner", r: 1.05, y: 0.12, tilt: [0.72, 0.15, 0.22] as [number, number, number], speed: 0.38, color: "#3ee0c3", count: 3 },
+  { id: "mid", r: 1.58, y: -0.08, tilt: [-0.55, 0.35, -0.18] as [number, number, number], speed: -0.26, color: "#b8fff2", count: 3 },
+  { id: "outer", r: 2.12, y: 0.2, tilt: [1.02, -0.2, 0.28] as [number, number, number], speed: 0.18, color: "#f0b429", count: 3 },
+  { id: "far", r: 2.62, y: -0.02, tilt: [-0.32, 0.62, 0.48] as [number, number, number], speed: -0.12, color: "#7aa2ff", count: 3 },
+];
 
-function angleOf(holder: string): number {
-  const n = Number.parseInt(holder.slice(2, 8), 16) || 1;
-  return (n % 360) * (Math.PI / 180);
+const PALETTE = ["#3ee0c3", "#f0b429", "#ff5ad1", "#7aa2ff", "#ff7a45", "#e7ff6a", "#c9a6ff", "#5ce1ff"];
+
+const SEEDS = [
+  "0xa11a11a11a11a11a11a11a11a11a11a11a11a11a",
+  "0xb22b22b22b22b22b22b22b22b22b22b22b22b22b",
+  "0xc33c33c33c33c33c33c33c33c33c33c33c33c33c",
+  "0xd44d44d44d44d44d44d44d44d44d44d44d44d44d",
+  "0xe55e55e55e55e55e55e55e55e55e55e55e55e55e",
+  "0xf66f66f66f66f66f66f66f66f66f66f66f66f66f",
+  "0x1771771771771771771771771771771771771771",
+  "0x2882882882882882882882882882882882882882",
+  "0x3993993993993993993993993993993993993993",
+  "0x4aa4aa4aa4aa4aa4aa4aa4aa4aa4aa4aa4aa4aa4",
+  "0x5bb5bb5bb5bb5bb5bb5bb5bb5bb5bb5bb5bb5bb5",
+  "0x6cc6cc6cc6cc6cc6cc6cc6cc6cc6cc6cc6cc6cc6",
+];
+
+type Mini = { holder: string; family: number; color: string; dead: boolean };
+
+function minis(): Mini[] {
+  return SEEDS.map((holder, index) => ({
+    holder,
+    family: index % 6,
+    color: PALETTE[index % PALETTE.length] ?? "#3ee0c3",
+    dead: index === 9,
+  }));
+}
+
+function slotOf(index: number): { ring: number; slot: number } {
+  let cursor = index;
+  for (let ring = 0; ring < RINGS.length; ring += 1) {
+    if (cursor < RINGS[ring].count) return { ring, slot: cursor };
+    cursor -= RINGS[ring].count;
+  }
+  return { ring: 0, slot: 0 };
+}
+
+function relicPosition(ringIndex: number, slot: number, elapsed: number, target: Vector3) {
+  const ring = RINGS[ringIndex];
+  const angle = elapsed * ring.speed + (slot / ring.count) * Math.PI * 2;
+  target.set(Math.cos(angle) * ring.r, 0, Math.sin(angle) * ring.r);
+  target.applyEuler(new Euler(ring.tilt[0], ring.tilt[1], ring.tilt[2]));
+  target.y += ring.y;
+  return target;
 }
 
 function ChamberCam() {
   const camera = useThree((state) => state.camera);
   useLayoutEffect(() => {
-    camera.position.set(0, 3.4, 4.6);
-    camera.lookAt(0, 0, 0);
+    camera.position.set(4.4, 3.15, 6.5);
+    camera.lookAt(0, 0.05, 0);
   }, [camera]);
   return null;
 }
 
-function ChamberRig() {
-  const sweep = useRef<Group>(null);
-  const { book } = useLive();
-  useFrame((_, delta) => {
-    if (sweep.current) sweep.current.rotation.y += delta * 0.55;
-  });
-  const orbit = useRef<Group>(null);
-  useFrame((_, delta) => {
-    if (orbit.current) orbit.current.rotation.y += delta * 0.15;
+function Core() {
+  const pulse = useRef<Mesh>(null);
+  useFrame(({ clock }) => {
+    const s = 1 + Math.sin(clock.elapsedTime * 2.4) * 0.08;
+    pulse.current?.scale.setScalar(s);
   });
   return (
-    <>
-      <ambientLight intensity={0.8} />
-      <pointLight position={[0, 4, 2]} intensity={30} color="#ffffff" />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.2, 0]}>
-        <ringGeometry args={[1.45, 1.52, 80]} />
-        <meshBasicMaterial color="#3ee0c3" transparent opacity={0.7} side={2} />
+    <group>
+      <mesh>
+        <icosahedronGeometry args={[0.26, 1]} />
+        <meshStandardMaterial color="#e7fff8" emissive="#3ee0c3" emissiveIntensity={2.4} roughness={0.2} metalness={0.3} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.2, 0]}>
-        <ringGeometry args={[2.15, 2.22, 80]} />
-        <meshBasicMaterial color="#f0b429" transparent opacity={0.45} side={2} />
+      <mesh ref={pulse}>
+        <sphereGeometry args={[0.48, 28, 28]} />
+        <meshBasicMaterial color="#3ee0c3" transparent opacity={0.16} depthWrite={false} />
       </mesh>
-      <group ref={sweep}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.15, 0]}>
-          <circleGeometry args={[2.3, 40, 0, 0.7]} />
-          <meshBasicMaterial color="#b8fff2" transparent opacity={0.45} depthWrite={false} side={2} />
-        </mesh>
-        <mesh rotation={[-Math.PI / 2, 0, -0.35]} position={[0, -0.16, 0]}>
-          <circleGeometry args={[2.3, 40, 0, 0.9]} />
-          <meshBasicMaterial color="#14685c" transparent opacity={0.28} depthWrite={false} side={2} />
-        </mesh>
-      </group>
-      <group ref={orbit}>
-        {book.echoes.slice(0, 6).map((echo, index) => {
-          const angle = (index / Math.max(1, book.echoes.length)) * Math.PI * 2;
-          const dist = echo.alive ? 1.5 : 2.2;
+      <pointLight intensity={28} distance={8} color="#d7fff6" />
+      <pointLight position={[2, 2, 1]} intensity={12} color="#f0b429" />
+    </group>
+  );
+}
+
+function OrbitRing({ ringIndex, relics, reduce }: { ringIndex: number; relics: Mini[]; reduce: boolean | null }) {
+  const spin = useRef<Group>(null);
+  const ring = RINGS[ringIndex];
+  useFrame(({ clock }) => {
+    if (spin.current) spin.current.rotation.y = reduce ? 0.4 : clock.elapsedTime * ring.speed;
+  });
+  return (
+    <group position={[0, ring.y, 0]} rotation={ring.tilt}>
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[ring.r, 0.016, 12, 140]} />
+        <meshBasicMaterial color={ring.color} toneMapped={false} />
+      </mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[ring.r, 0.05, 10, 80]} />
+        <meshBasicMaterial color={ring.color} transparent opacity={0.22} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <group ref={spin}>
+        {relics.map((relic, slot) => {
+          const angle = (slot / relics.length) * Math.PI * 2;
           return (
-            <group key={echo.holder}>
-              <mesh position={[Math.cos(angle) * dist * 0.5, 0.15, Math.sin(angle) * dist * 0.5]} rotation={[0, -angle + Math.PI / 2, Math.PI / 2]}>
-                <cylinderGeometry args={[0.012, 0.012, dist, 6]} />
-                <meshBasicMaterial color="#f0b429" transparent opacity={0.85} />
-              </mesh>
-              <group position={[Math.cos(angle) * dist, 0.45, Math.sin(angle) * dist]} scale={0.42}>
-                <Gem echo={echo} lite framed={false} />
-              </group>
+            <group key={relic.holder} position={[Math.cos(angle) * ring.r, 0, Math.sin(angle) * ring.r]}>
+              <MiniRelic relic={relic} />
             </group>
           );
         })}
       </group>
+    </group>
+  );
+}
+
+function MiniRelic({ relic }: { relic: Mini }) {
+  const ref = useRef<Group>(null);
+  useFrame((_, delta) => {
+    if (ref.current) ref.current.rotation.y += delta * 0.8;
+  });
+  return (
+    <group ref={ref} scale={0.22}>
+      {relic.dead ? (
+        <group>
+          {Array.from({ length: 6 }, (_, index) => (
+            <mesh key={index} position={[Math.cos(index) * 0.7, (index % 3) * 0.25, Math.sin(index) * 0.7]} rotation={[index, index, 0]}>
+              <coneGeometry args={[0.35, 1.1, 3]} />
+              <meshStandardMaterial color="#ff6a5a" emissive="#ff6a5a" emissiveIntensity={1.4} />
+            </mesh>
+          ))}
+        </group>
+      ) : (
+        <mesh>
+          <MiniShape family={relic.family} />
+          <meshStandardMaterial color={relic.color} emissive={relic.color} emissiveIntensity={0.85} metalness={0.45} roughness={0.22} />
+        </mesh>
+      )}
+      <mesh rotation={[1.1, 0.2, 0]}>
+        <torusGeometry args={[1.15, 0.06, 8, 32]} />
+        <meshBasicMaterial color={relic.dead ? "#ff8d7a" : relic.color} transparent opacity={0.85} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
+function MiniShape({ family }: { family: number }) {
+  if (family === 0) return <icosahedronGeometry args={[0.9, 0]} />;
+  if (family === 1) return <octahedronGeometry args={[1, 0]} />;
+  if (family === 2) return <torusGeometry args={[0.62, 0.24, 12, 24]} />;
+  if (family === 3) return <dodecahedronGeometry args={[0.82, 0]} />;
+  if (family === 4) return <torusKnotGeometry args={[0.48, 0.16, 48, 8]} />;
+  return <octahedronGeometry args={[0.85, 1]} />;
+}
+
+const SWEEP_VERT = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
+const SWEEP_FRAG = `
+varying vec2 vUv;
+void main(){
+  vec2 p = vUv * 2.0 - 1.0;
+  float r = length(p);
+  if (r > 1.0) discard;
+  float ang = atan(p.y, p.x);
+  float inWedge = smoothstep(-1.45, -0.15, ang) * (1.0 - smoothstep(0.02, 0.22, ang));
+  float head = 1.0 - smoothstep(0.0, 0.55, abs(ang));
+  float radial = smoothstep(1.0, 0.15, r) * smoothstep(0.02, 0.12, r);
+  float alpha = inWedge * radial * (0.1 + head * 0.62);
+  vec3 col = mix(vec3(0.05, 0.28, 0.25), vec3(0.78, 1.0, 0.94), head);
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
+function Sweep({ reduce }: { reduce: boolean | null }) {
+  const ref = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    if (ref.current) ref.current.rotation.y = reduce ? 0.6 : clock.elapsedTime * 0.62;
+  });
+  return (
+    <group ref={ref} rotation={[0.42, 0, 0.12]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[2.85, 72]} />
+        <shaderMaterial transparent depthWrite={false} side={DoubleSide} vertexShader={SWEEP_VERT} fragmentShader={SWEEP_FRAG} />
+      </mesh>
+    </group>
+  );
+}
+
+function Beams({ reduce }: { reduce: boolean | null }) {
+  const line = useRef<Mesh>(null);
+  const points = useRef<Points>(null);
+  const scratch = useMemo(() => new Vector3(), []);
+  const geometry = useMemo(() => {
+    const geo = new BufferGeometry();
+    geo.setAttribute("position", new BufferAttribute(new Float32Array(64 * 3), 3));
+    return geo;
+  }, []);
+
+  useFrame(({ clock }) => {
+    const elapsed = reduce ? 1.2 : clock.elapsedTime;
+    const pick = Math.floor(elapsed * 0.45) % SEEDS.length;
+    const { ring, slot } = slotOf(pick);
+    relicPosition(ring, slot, elapsed, scratch);
+    const length = Math.max(0.2, scratch.length());
+    if (line.current) {
+      line.current.position.copy(scratch).multiplyScalar(0.5);
+      line.current.scale.set(1, length, 1);
+      line.current.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), scratch.clone().normalize());
+    }
+    const array = geometry.attributes.position.array as Float32Array;
+    for (let i = 0; i < 64; i += 1) {
+      const outbound = i % 2 === 0;
+      const phase = ((i / 64) + elapsed * (outbound ? 0.55 : -0.4)) % 1;
+      const t = phase < 0 ? phase + 1 : phase;
+      array[i * 3] = scratch.x * t;
+      array[i * 3 + 1] = scratch.y * t;
+      array[i * 3 + 2] = scratch.z * t;
+    }
+    geometry.attributes.position.needsUpdate = true;
+    if (points.current) points.current.geometry = geometry;
+  });
+
+  return (
+    <group>
+      <mesh ref={line}>
+        <cylinderGeometry args={[0.012, 0.012, 1, 6]} />
+        <meshBasicMaterial color="#fff6c8" transparent opacity={0.85} toneMapped={false} />
+      </mesh>
+      <points ref={points} geometry={geometry}>
+        <pointsMaterial color="#f0b429" size={0.055} sizeAttenuation transparent toneMapped={false} />
+      </points>
+    </group>
+  );
+}
+
+function ChamberScene() {
+  const reduce = useReducedMotion();
+  const relics = useMemo(() => minis(), []);
+  let cursor = 0;
+  return (
+    <>
+      <ambientLight intensity={0.45} />
+      <Sweep reduce={reduce} />
+      <Core />
+      {RINGS.map((ring, ringIndex) => {
+        const slice = relics.slice(cursor, cursor + ring.count);
+        cursor += ring.count;
+        return <OrbitRing key={ring.id} ringIndex={ringIndex} relics={slice} reduce={reduce} />;
+      })}
+      <Beams reduce={reduce} />
     </>
   );
 }
 
+function codeOf(kind: Entry["kind"]): string {
+  if (kind === "copy_buy") return "BUY";
+  if (kind === "copy_sell") return "SELL";
+  if (kind === "death") return "DEAD";
+  if (kind === "spawn") return "BORN";
+  if (kind === "claim") return "FEE";
+  if (kind === "skip") return "SKIP";
+  return "HOLD";
+}
+
 export function ResonanceChamber() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const reduce = useReducedMotion();
-  const { book, pulse, sample } = useLive();
-  const pulseRef = useRef(pulse);
-  const ripples = useRef<Ripple[]>([]);
-  pulseRef.current = pulse;
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    let frame = 0;
-    let seen = "";
-
-    const draw = (time: number) => {
-      const width = canvas.clientWidth || 800;
-      const height = canvas.clientHeight || 520;
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-      const nextW = Math.floor(width * ratio);
-      const nextH = Math.floor(height * ratio);
-      if (canvas.width !== nextW || canvas.height !== nextH) {
-        canvas.width = nextW;
-        canvas.height = nextH;
-      }
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      ctx.fillStyle = "#071016";
-      ctx.fillRect(0, 0, width, height);
-      const cx = width / 2;
-      const cy = height / 2 + 8;
-      const radius = Math.min(width, height) * 0.38;
-      const current = pulseRef.current;
-      if (current && current.id !== seen && (current.kind === "copy_buy" || current.kind === "copy_sell" || current.kind === "spawn")) {
-        seen = current.id;
-        const echo = book.echoes.find((item) => item.holder === current.holder);
-        const ang = angleOf(current.holder);
-        const dist = radius * (echo?.alive === false ? 0.92 : 0.55);
-        ripples.current.push({ born: time, delay: 0, x: cx, y: cy, color: "#3ee0c3", echo: false });
-        ripples.current.push({
-          born: time,
-          delay: reduce ? 0 : 700,
-          x: cx + Math.cos(ang) * dist,
-          y: cy + Math.sin(ang) * dist,
-          color: "#f0b429",
-          echo: true,
-        });
-        ripples.current = ripples.current.slice(-12);
-      }
-
-      ctx.strokeStyle = "rgba(62, 224, 195, 0.18)";
-      ctx.lineWidth = 1;
-      for (let ring = 1; ring <= 4; ring += 1) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, (radius * ring) / 4, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.strokeStyle = "rgba(62, 224, 195, 0.08)";
-      ctx.beginPath();
-      ctx.moveTo(cx - radius, cy);
-      ctx.lineTo(cx + radius, cy);
-      ctx.moveTo(cx, cy - radius);
-      ctx.lineTo(cx, cy + radius);
-      ctx.stroke();
-
-      const sweep = reduce ? -Math.PI / 2 : (time / 2800) * Math.PI * 2;
-      for (let trail = 8; trail >= 0; trail -= 1) {
-        const ang = sweep - trail * 0.08;
-        ctx.strokeStyle = `rgba(62, 224, 195, ${0.55 - trail * 0.06})`;
-        ctx.lineWidth = 8 - trail * 0.6;
-        ctx.shadowColor = "#3ee0c3";
-        ctx.shadowBlur = trail === 0 ? 22 : 0;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(cx + Math.cos(ang) * radius, cy + Math.sin(ang) * radius);
-        ctx.stroke();
-      }
-      ctx.shadowBlur = 0;
-      ctx.lineWidth = 1;
-
-      for (const echo of book.echoes.slice(0, 12)) {
-        const ang = angleOf(echo.holder);
-        const dist = echo.alive ? radius * (0.28 + (Math.abs(Number.parseFloat(echo.dayPnlHype) || 0) % 6) / 10) : radius * 0.9;
-        const x = cx + Math.cos(ang) * dist;
-        const y = cy + Math.sin(ang) * dist;
-        if (!echo.alive) {
-          ctx.strokeStyle = "#ff5c45";
-          ctx.globalAlpha = 0.7;
-          ctx.beginPath();
-          ctx.moveTo(x - 10, y);
-          ctx.lineTo(x + 10, y);
-          ctx.stroke();
-          ctx.globalAlpha = 1;
-        } else {
-          const pulseSize = reduce ? 7 : 6 + Math.sin(time / 280 + ang) * 2.2;
-          const blob = ctx.createRadialGradient(x, y, 0, x, y, pulseSize * 3);
-          blob.addColorStop(0, "#ffffff");
-          blob.addColorStop(0.35, "#3ee0c3");
-          blob.addColorStop(1, "transparent");
-          ctx.fillStyle = blob;
-          ctx.beginPath();
-          ctx.arc(x, y, pulseSize * 3, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = "rgba(62, 224, 195, 0.4)";
-          ctx.beginPath();
-          ctx.arc(x, y, pulseSize + 6, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-        const delta = Math.atan2(Math.sin(ang - sweep), Math.cos(ang - sweep));
-        if (Math.abs(delta) < 0.35) {
-          ctx.fillStyle = "#d7fff6";
-          ctx.font = "12px ui-monospace, monospace";
-          ctx.fillText(echo.name, x + 10, y - 8);
-        }
-      }
-
-      const now = time;
-      ripples.current = ripples.current.filter((ripple) => now - ripple.born < 2600 + ripple.delay);
-      for (const ripple of ripples.current) {
-        const age = now - ripple.born - ripple.delay;
-        if (age < 0) continue;
-        const span = ripple.echo ? 1600 : 1200;
-        const progress = Math.min(1, age / span);
-        ctx.strokeStyle = ripple.color;
-        ctx.globalAlpha = (1 - progress) * (ripple.echo ? 0.55 : 0.9);
-        ctx.lineWidth = ripple.echo ? 2 : 4;
-        ctx.shadowColor = ripple.color;
-        ctx.shadowBlur = 16;
-        ctx.beginPath();
-        ctx.arc(ripple.x, ripple.y, 8 + progress * radius * (ripple.echo ? 0.55 : 1), 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-        ctx.globalAlpha = 1;
-      }
-
-      ctx.fillStyle = "rgba(215, 255, 246, 0.7)";
-      ctx.font = "11px ui-monospace, monospace";
-      ctx.fillText(sample ? "PREVIEW  ·  NOT THE CHAIN" : "LIVE RETURN", 16, 22);
-      ctx.fillStyle = "#3ee0c3";
-      ctx.fillText("OUT", width - 92, 22);
-      ctx.fillStyle = "#f0b429";
-      ctx.fillText("BACK", width - 52, 22);
-
-      if (!reduce) frame = requestAnimationFrame(draw);
-    };
-
-    frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
-  }, [book.echoes, reduce, sample]);
-
+  const { events, pulse, sample, hypeCopied, fees, living } = useLive();
+  const log = events.slice(0, 7);
+  const pools = [
+    { label: "Treasury", token: "HYPE", value: fees * 0.5, max: 8, color: "#3ee0c3" },
+    { label: "Living share", token: "HYPE", value: hypeCopied * 0.15, max: 6, color: "#f0b429" },
+    { label: "Daily three", token: "HYPE", value: Math.max(0.4, fees * 0.1 + living * 0.08), max: 3, color: "#7aa2ff" },
+  ];
   return (
-    <section id="chamber" className="grid gap-3 lg:grid-cols-[200px_1fr_220px]" aria-label="Resonance chamber">
-      <aside className="panel flex flex-col gap-3 p-4">
-        <p className="font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">On the scope</p>
-        <p className="font-mono text-5xl text-[#3ee0c3]">{book.echoes.filter((echo) => echo.alive).length}</p>
-        <ul className="space-y-2">
-          {book.echoes.slice(0, 6).map((echo) => (
-            <li key={echo.holder} className="flex items-center justify-between gap-2 font-mono text-[11px]">
-              <span className={echo.alive ? "text-[#d7fff6]" : "text-[#ff8d7a]"}>{echo.name}</span>
-              <span className="text-[#f0b429]">{echo.alive ? echo.dayPnlHype : "flat"}</span>
-            </li>
-          ))}
-        </ul>
+    <section id="chamber" className="grid gap-3 lg:grid-cols-[220px_1fr_210px]" aria-label="Resonance chamber">
+      <aside className="panel flex max-h-[640px] flex-col gap-3 overflow-hidden p-4">
+        <p className="font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">Live returns</p>
+        <ol className="space-y-2 overflow-auto">
+          {log.map((entry) => {
+            const fresh = pulse?.id === entry.id;
+            return (
+              <li key={entry.id} className={`border-l-2 pl-2 ${fresh ? "border-[#f0b429]" : "border-[#1d4a44]"}`}>
+                <p className="font-mono text-[10px] tracking-[0.14em] text-[#3ee0c3]">
+                  {codeOf(entry.kind)} · {entry.tokenSymbol}
+                  {fresh ? <span className="ml-2 text-[#f0b429]">NOW</span> : null}
+                </p>
+                <p className="text-sm text-[#e7f6f2]">{entry.name}</p>
+                <p className="line-clamp-2 text-[11px] leading-4 text-[#8aa39c]">{kindLabel(entry.kind)}. {entry.reason}</p>
+              </li>
+            );
+          })}
+        </ol>
       </aside>
       <div className="panel overflow-hidden">
-        <View className="block h-[52svh] w-full sm:h-[520px]">
+        <View className="block h-[68svh] min-h-[520px] w-full">
           <ChamberCam />
           <color attach="background" args={["#07141c"]} />
-          <fog attach="fog" args={["#07141c", 5, 14]} />
-          <gridHelper args={[14, 28, "#1d6b5e", "#123832"]} position={[0, -1.4, 0]} />
-          <ChamberRig />
+          <fog attach="fog" args={["#07141c", 8, 18]} />
+          <ChamberScene />
         </View>
         <p className="border-t border-[rgba(62,224,195,0.15)] px-4 py-2 font-mono text-[11px] tracking-wide text-[#9fb8b2]">
-          {sample ? "Preview, not the chain. " : ""}A holder trade leaves the center. The copy comes back later and thinner.
+          {sample ? "Preview, not the chain. " : ""}Twelve relics on four tilted rings. A sweep leaves an afterglow. A beam runs out and the motes run back.
         </p>
       </div>
-      <aside className="panel space-y-3 p-4">
-        <p className="font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">Last return</p>
-        <p className="text-sm leading-6 text-[#e7f6f2]">{pulse?.reason ?? "Waiting for the next trade."}</p>
-        <p className="font-mono text-xs text-[#f0b429]">{pulse ? `${pulse.name} · ${pulse.tokenSymbol}` : "—"}</p>
+      <aside className="panel flex flex-col gap-3 p-4">
+        <p className="font-mono text-[10px] tracking-[0.16em] text-[#8aa39c] uppercase">Token pools</p>
+        <div className="grid grid-cols-3 gap-2">
+          {pools.map((pool) => (
+            <Gauge key={pool.label} {...pool} />
+          ))}
+        </div>
       </aside>
     </section>
+  );
+}
+
+function Gauge({ label, token, value, max, color }: { label: string; token: string; value: number; max: number; color: string }) {
+  const pct = Math.max(8, Math.min(92, (value / max) * 100));
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <div className="relative h-40 w-full overflow-hidden rounded-full border border-[rgba(231,246,242,0.16)] bg-[#061014]">
+        <div
+          className="absolute inset-x-0 bottom-0"
+          style={{
+            height: `${pct}%`,
+            background: `linear-gradient(to top, ${color}, #fff8)`,
+            boxShadow: `0 0 22px ${color}`,
+          }}
+        >
+          <span
+            className="absolute inset-x-0 top-0 h-3"
+            style={{ background: `radial-gradient(120% 100% at 50% 100%, #ffffffcc, ${color} 60%, transparent)` }}
+          />
+        </div>
+      </div>
+      <p className="text-center font-mono text-[10px] leading-3 tracking-[0.12em] text-[#d7fff6] uppercase">{label}</p>
+      <p className="font-mono text-[11px] text-[#f0b429] tabular-nums">{value.toFixed(2)} {token}</p>
+    </div>
   );
 }
