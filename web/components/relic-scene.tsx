@@ -5,7 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { View } from "@react-three/drei";
 import { useReducedMotion } from "framer-motion";
 import { useEffect } from "react";
-import { BufferAttribute, BufferGeometry, DoubleSide, Group, PMREMGenerator, type Texture } from "three";
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, PMREMGenerator, type Texture } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 let sharedEnv: Texture | null = null;
@@ -75,26 +75,22 @@ export function Gem({ echo, hot = false, rays = false, lite = false, framed = tr
             </mesh>
           ))
         : null}
-      <mesh position={[0, 0, -1.6]}>
-        <circleGeometry args={[1.5, 40]} />
-        <meshBasicMaterial color={accent} transparent opacity={0.22} />
+      <SoftGlow color={accent} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.05, 0]}>
+        <circleGeometry args={[0.72, 48]} />
+        <meshStandardMaterial color="#1a2228" metalness={0.95} roughness={0.35} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.15, 0]}>
-        <circleGeometry args={[0.85, 40]} />
-        <meshStandardMaterial color="#071014" metalness={1} roughness={0.18} />
+      <mesh position={[0, -0.92, 0]}>
+        <cylinderGeometry args={[0.46, 0.62, 0.22, 32]} />
+        <meshStandardMaterial color="#8d97a3" metalness={0.92} roughness={0.38} />
       </mesh>
-      <mesh position={[0, -1.05, 0]}>
-        <cylinderGeometry args={[0.62, 0.78, 0.16, family + 5]} />
-        <meshStandardMaterial color="#14181c" metalness={0.85} roughness={0.28} />
+      <mesh position={[0, -0.84, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.5, 0.025, 8, 40]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={2.4} metalness={0.4} roughness={0.2} />
       </mesh>
       {echo.alive ? <Body family={family} color={color} accent={accent} lite={lite} /> : <Shards color={color} accent={accent} />}
-      {echo.alive ? (
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[1.05, 0.018, 8, 48]} />
-          <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={2} metalness={1} roughness={0.15} />
-        </mesh>
-      ) : null}
-      <Ribbon freq={4 + trades + (hot ? 3 : 0)} alive={echo.alive} hot={hot} />
+      {echo.alive ? <Halo color={accent} tier={Math.min(6, trades)} /> : null}
+      <Ribbon freq={4 + trades + (hot ? 3 : 0)} alive={echo.alive} hot={hot} color={accent} />
     </group>
   );
 }
@@ -135,7 +131,52 @@ function Shape({ family }: { family: number }) {
   return <torusKnotGeometry args={[0.58, 0.18, 90, 12]} />;
 }
 
-function Ribbon({ freq, alive, hot }: { freq: number; alive: boolean; hot: boolean }) {
+function SoftGlow({ color }: { color: string }) {
+  const ref = useRef<Group>(null);
+  useFrame(({ camera }) => {
+    ref.current?.lookAt(camera.position);
+  });
+  return (
+    <group ref={ref}>
+      <mesh position={[0, 0.05, -0.15]}>
+        <planeGeometry args={[2.1, 2.1]} />
+        <shaderMaterial
+          transparent
+          depthWrite={false}
+          uniforms={{ uColor: { value: new Color(color) } }}
+          vertexShader="varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
+          fragmentShader="varying vec2 vUv; uniform vec3 uColor; void main(){ vec2 p = vUv * 2.0 - 1.0; float a = smoothstep(1.0, 0.15, dot(p, p)); gl_FragColor = vec4(uColor, a * 0.42); }"
+        />
+      </mesh>
+    </group>
+  );
+}
+
+function Halo({ color, tier }: { color: string; tier: number }) {
+  const ref = useRef<Group>(null);
+  useFrame((_, delta) => {
+    if (ref.current) ref.current.rotation.y += delta * 0.6;
+  });
+  return (
+    <group ref={ref} rotation={[1.05, 0.35, 0.2]}>
+      <mesh>
+        <torusGeometry args={[1.12, 0.045, 16, 80]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.6} metalness={0.7} roughness={0.18} />
+      </mesh>
+      {Array.from({ length: 4 + tier }, (_, index) => {
+        const angle = (index / (4 + tier)) * Math.PI * 2;
+        return (
+          <mesh key={index} position={[Math.cos(angle) * 1.12, Math.sin(angle) * 1.12, 0]}>
+            <sphereGeometry args={[0.055, 10, 10]} />
+            <meshBasicMaterial color={index % 2 ? "#fff6d2" : color} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+}
+
+function Ribbon({ freq, alive, hot, color }: { freq: number; alive: boolean; hot: boolean; color: string }) {
   const geometry = useMemo(() => {
     const count = 48;
     const geo = new BufferGeometry();
@@ -156,19 +197,19 @@ function Ribbon({ freq, alive, hot }: { freq: number; alive: boolean; hot: boole
       const u = i / (count - 1);
       const y = Math.sin(u * freq + clock.elapsedTime * 3.2) * amp;
       const half = hot ? 0.045 : 0.032;
-      const x = -0.75 + u * 1.5;
+      const x = -0.42 + u * 0.84;
       array[i * 6] = x;
       array[i * 6 + 1] = y + half;
-      array[i * 6 + 2] = 0.95;
+      array[i * 6 + 2] = 0;
       array[i * 6 + 3] = x;
       array[i * 6 + 4] = y - 0.07;
-      array[i * 6 + 5] = 0.95;
+      array[i * 6 + 5] = 0;
     }
     geometry.attributes.position.needsUpdate = true;
   });
   return (
     <mesh geometry={geometry}>
-      <meshBasicMaterial color={alive ? "#fffef6" : "#ffb0a4"} side={DoubleSide} toneMapped={false} />
+      <meshBasicMaterial color={alive ? color : "#ffb0a4"} side={DoubleSide} toneMapped={false} />
     </mesh>
   );
 }

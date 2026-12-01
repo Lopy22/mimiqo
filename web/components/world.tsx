@@ -20,15 +20,14 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 const PASS_VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const THRESH_FRAG = `uniform sampler2D tDiffuse; varying vec2 vUv;
 void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = max(c.r, max(c.g, c.b)); gl_FragColor = c * smoothstep(0.82, 1.0, l); }`;
-const BLUR_FRAG = `uniform sampler2D tDiffuse; uniform vec2 uDir; varying vec2 vUv;
+const BLUR_FRAG = `uniform sampler2D tDiffuse; uniform sampler2D tMask; uniform vec2 uDir; varying vec2 vUv;
+vec4 tap(vec2 uv){ vec4 m = texture2D(tMask, uv); if (m.a < 0.03) return vec4(0.0); return texture2D(tDiffuse, uv); }
 void main(){ vec4 s = vec4(0.0);
-  s += texture2D(tDiffuse, vUv - uDir*3.0)*0.05;
-  s += texture2D(tDiffuse, vUv - uDir*2.0)*0.09;
-  s += texture2D(tDiffuse, vUv - uDir)*0.12;
-  s += texture2D(tDiffuse, vUv)*0.48;
-  s += texture2D(tDiffuse, vUv + uDir)*0.12;
-  s += texture2D(tDiffuse, vUv + uDir*2.0)*0.09;
-  s += texture2D(tDiffuse, vUv + uDir*3.0)*0.05;
+  s += tap(vUv - uDir*2.0)*0.12;
+  s += tap(vUv - uDir)*0.22;
+  s += tap(vUv)*0.32;
+  s += tap(vUv + uDir)*0.22;
+  s += tap(vUv + uDir*2.0)*0.12;
   gl_FragColor = s; }`;
 const COMPOSE_FRAG = `uniform sampler2D tBloom; varying vec2 vUv;
 void main(){ vec4 bloom = texture2D(tBloom, vUv); gl_FragColor = vec4(bloom.rgb, max(bloom.r, max(bloom.g, bloom.b))); }`;
@@ -37,7 +36,7 @@ function pass(fragment: string) {
   return new ShaderMaterial({
     vertexShader: PASS_VERT,
     fragmentShader: fragment,
-    uniforms: { tDiffuse: { value: null }, tScene: { value: null }, tBloom: { value: null }, uDir: { value: new Vector2() } },
+    uniforms: { tDiffuse: { value: null }, tMask: { value: null }, tScene: { value: null }, tBloom: { value: null }, uDir: { value: new Vector2() } },
     depthTest: false,
     depthWrite: false,
   });
@@ -78,12 +77,14 @@ function SelectiveBloom() {
     gl.setViewport(0, 0, halfA.width, halfA.height);
     gl.render(bag, camera);
     blur.uniforms.tDiffuse.value = halfA.texture;
-    blur.uniforms.uDir.value.set(1.5 / halfA.width, 0);
+    blur.uniforms.tMask.value = halfA.texture;
+    blur.uniforms.uDir.value.set(0.8 / halfA.width, 0);
     quad.material = blur;
     gl.setRenderTarget(halfB);
     gl.render(bag, camera);
     blur.uniforms.tDiffuse.value = halfB.texture;
-    blur.uniforms.uDir.value.set(0, 1.5 / halfB.height);
+    blur.uniforms.tMask.value = halfB.texture;
+    blur.uniforms.uDir.value.set(0, 0.8 / halfB.height);
     gl.setRenderTarget(halfA);
     gl.render(bag, camera);
     compose.uniforms.tBloom.value = halfA.texture;
