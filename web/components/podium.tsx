@@ -125,16 +125,10 @@ function RankMark({ rank, y }: { rank: number; y: number }) {
     return () => texture.dispose();
   }, [rank]);
   return (
-    <group position={[0, y, 0.76]}>
-      <mesh>
-        <circleGeometry args={[0.16, 28]} />
-        <meshStandardMaterial color="#070d11" metalness={0.7} roughness={0.4} />
-      </mesh>
-      <mesh position={[0, 0, 0.012]}>
-        <planeGeometry args={[0.22, 0.22]} />
-        <meshBasicMaterial map={map ?? undefined} color={rank === 1 ? "#f0b429" : "#d7fff6"} transparent toneMapped={false} />
-      </mesh>
-    </group>
+    <mesh position={[0, y, 0.73]}>
+      <planeGeometry args={[0.28, 0.28]} />
+      <meshBasicMaterial map={map ?? undefined} color={rank === 1 ? "#f0b429" : "#9dfff0"} transparent toneMapped={false} blending={AdditiveBlending} depthWrite={false} />
+    </mesh>
   );
 }
 
@@ -170,13 +164,30 @@ function Pedestal({ winner }: { winner: Winner }) {
   const x = X[winner.rank] ?? 0;
   return (
     <group position={[x, 0, 0]}>
-      <mesh position={[x * 0, height / 2, 0]}>
-        <cylinderGeometry args={[0.62, 0.72, height, 28]} />
-        <meshStandardMaterial color="#9aa6b2" metalness={0.88} roughness={0.32} />
+      <mesh position={[0, height / 2, 0]}>
+        <cylinderGeometry args={[0.58, 0.68, height, 40]} />
+        <meshStandardMaterial color="#161b22" metalness={0.94} roughness={0.28} envMapIntensity={1.3} />
       </mesh>
-      <mesh position={[0, height - 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.66, 0.02, 8, 40]} />
-        <meshBasicMaterial color={winner.rank === 1 ? "#f0b429" : "#3ee0c3"} toneMapped={false} />
+      <mesh position={[0, height - 0.03, 0]}>
+        <cylinderGeometry args={[0.66, 0.58, 0.06, 40]} />
+        <meshStandardMaterial color="#2a313a" metalness={0.9} roughness={0.22} />
+      </mesh>
+      <mesh position={[0, height - 0.005, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.64, 0.018, 8, 48]} />
+        <meshStandardMaterial color={winner.rank === 1 ? "#f0b429" : "#3ee0c3"} emissive={winner.rank === 1 ? "#f0b429" : "#3ee0c3"} emissiveIntensity={0.8} metalness={0.6} roughness={0.25} />
+      </mesh>
+      <mesh position={[0, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[1.05, 32]} />
+        <shaderMaterial
+          transparent
+          depthWrite={false}
+          vertexShader="varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
+          fragmentShader="varying vec2 vUv; void main(){ float d = distance(vUv, vec2(0.5)) * 2.0; float a = smoothstep(1.0, 0.05, d) * 0.7; gl_FragColor = vec4(0.0, 0.0, 0.0, a); }"
+        />
+      </mesh>
+      <mesh position={[0, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1, 0.55, 1]}>
+        <circleGeometry args={[0.62, 28]} />
+        <meshBasicMaterial color="#9fb8b4" transparent opacity={0.28} depthWrite={false} />
       </mesh>
       <RankMark rank={winner.rank} y={height * 0.48} />
       <mesh position={[0, height + 1.05, 0]} renderOrder={2}>
@@ -213,7 +224,7 @@ function Stage({ winners }: { winners: Winner[] }) {
           transparent
           depthWrite={false}
           vertexShader="varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
-          fragmentShader="varying vec2 vUv; void main(){ float d = distance(vUv, vec2(0.5)) * 2.0; float fade = smoothstep(0.95, 0.12, d); float gloss = pow(max(0.0, 1.0 - d * 1.15), 2.2); vec3 col = vec3(0.012,0.016,0.02) + vec3(0.04,0.07,0.065) * gloss; gl_FragColor = vec4(col, fade * 0.9); }"
+          fragmentShader="varying vec2 vUv; void main(){ float d = distance(vUv, vec2(0.5)) * 2.0; float fade = smoothstep(1.05, 0.0, d); float gloss = pow(max(0.0, 1.0 - d * 0.85), 1.4); vec3 col = vec3(0.045,0.055,0.06) + vec3(0.1,0.14,0.12) * gloss; gl_FragColor = vec4(col, fade); }"
         />
       </mesh>
       {winners.map((winner) => (
