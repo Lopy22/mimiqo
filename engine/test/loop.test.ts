@@ -17,7 +17,9 @@ function echo(over: Partial<EchoState> = {}): EchoState {
     spawnedAt: 1_700_000_000,
     echoBalance: 10n * WAD,
     hypeBalance: 1n * WAD,
+    echoValueUsd: (200n * WAD).toString(),
     positions: {},
+    positionHype: {},
     copied: [],
     symbolByToken: {},
     ...over,
@@ -56,7 +58,6 @@ describe("engine loop", () => {
       trades: [{ id: "t1", holder: HOLDER, token: TOKEN, side: "buy", tokenAmount: 5n * WAD, ownerBalanceBefore: 0n, at: day }],
       echoMoves: [],
       priceChecks: [],
-      mintChecks: [],
       markets: { [TOKEN]: market() },
       hypeUsdWad: 20n * WAD,
       quoteBuy: () => 4n * WAD,
@@ -144,28 +145,53 @@ describe("engine loop", () => {
     });
     expect(replayed.state.echoes).toHaveLength(1);
     expect(replayed.state.echoes[0]?.alive).toBe(false);
-    expect(replayed.actions.some((action) => action.type === "spawn")).toBe(false);
+    expect(replayed.actions).toHaveLength(0);
 
     const laterBuy = applyStep(replayed.state, input());
     expect(laterBuy.actions).toHaveLength(0);
     expect(laterBuy.state.echoes[0]?.alive).toBe(false);
   });
 
-  it("mints a fresh Mimiq after death", () => {
+  it("does not auto-spawn when a wallet merely holds $50 of $MIMQ", () => {
+    const funded = emptyState();
+    funded.fees = (10n * WAD).toString();
+    const idle = applyStep(funded, {
+      ...input(),
+      trades: [],
+    });
+    expect(idle.actions).toHaveLength(0);
+    expect(idle.state.echoes).toHaveLength(0);
+
+    const born = applyStep(idle.state, {
+      ...input(),
+      trades: [],
+      spawned: [{ holder: HOLDER, wallet: WALLET, at: day, tokenId: HOLDER }],
+    });
+    expect(born.actions).toHaveLength(0);
+    expect(born.state.echoes).toHaveLength(1);
+    expect(born.state.echoes[0]?.alive).toBe(true);
+    expect(born.state.echoes[0]?.wallet).toBe(WALLET);
+    expect(born.state.events[0]?.reason).toContain("Activated a Mimiq");
+
+    born.state.echoes[0]!.hypeBalance = 1n * WAD;
+    const copied = applyStep(born.state, input());
+    expect(copied.actions.map((action) => action.type)).toEqual(["copy_buy"]);
+  });
+
+  it("starts a fresh life only after a Spawned event, then copies again", () => {
     const state = base();
     state.echoes[0]!.alive = false;
     state.echoes[0]!.copied = [TOKEN];
     state.echoes[0]!.hypeBalance = 4n * WAD;
     const freshWallet = "0x0000000000000000000000000000000000000e02" as Address;
-    const funded = applyStep(state, {
+    const waiting = applyStep(state, {
       ...input(),
       trades: [],
-      mintChecks: [{ holder: HOLDER, everSpawned: true, alive: false, valueUsd: 80n * WAD }],
     });
-    expect(funded.actions).toEqual([{ type: "spawn", holder: HOLDER }]);
-    expect(funded.state.echoes[0]?.alive).toBe(false);
+    expect(waiting.actions).toHaveLength(0);
+    expect(waiting.state.echoes[0]?.alive).toBe(false);
 
-    const born = applyStep(funded.state, {
+    const born = applyStep(waiting.state, {
       ...input(),
       trades: [],
       spawned: [{ holder: HOLDER, wallet: freshWallet, at: day, tokenId: "0x1000000000000000000000000000000000000ada" }],
@@ -178,6 +204,12 @@ describe("engine loop", () => {
     expect(born.state.echoes[1]?.copied).toEqual([]);
     expect(born.state.echoes[1]?.hypeBalance).toBe(0n);
     expect(born.state.echoes[1]?.tokenId).toBe("0x1000000000000000000000000000000000000ada");
+    expect(born.state.events[0]?.reason).toContain("Activated a new Mimiq");
+
+    born.state.echoes[1]!.hypeBalance = 1n * WAD;
+    const copied = applyStep(born.state, input());
+    expect(copied.actions.map((action) => action.type)).toEqual(["copy_buy"]);
+    expect(copied.actions[0] && copied.actions[0].type === "copy_buy" ? copied.actions[0].wallet : "").toBe(freshWallet);
   });
 
   it("does not repeat an identical price-check hold every tick", () => {
@@ -186,21 +218,16 @@ describe("engine loop", () => {
     expect(twice.state.events.length).toBe(once.state.events.length);
   });
 
-  it("spawns a new wallet at $50 and will not spawn it twice", () => {
+  it("does not spawn from a $MIMQ transfer, even at $50", () => {
     const funded = emptyState();
     funded.fees = (10n * WAD).toString();
     const first = applyStep(funded, {
       ...input(),
       trades: [],
-      mintChecks: [{ holder: HOLDER, everSpawned: false, alive: false, valueUsd: 50n * WAD }],
+      echoMoves: [{ id: "buy-mimq", holder: HOLDER, balanceBefore: 0n, balanceAfter: 10n * WAD, valueUsdAfter: 50n * WAD }],
     });
-    expect(first.actions).toEqual([{ type: "spawn", holder: HOLDER }]);
-    const second = applyStep(first.state, {
-      ...input(),
-      trades: [],
-      mintChecks: [{ holder: HOLDER, everSpawned: false, alive: false, valueUsd: 80n * WAD }],
-    });
-    expect(second.actions).toHaveLength(0);
+    expect(first.actions).toHaveLength(0);
+    expect(first.state.echoes).toHaveLength(0);
   });
 
   it("refuses a copy when gas would pass 5% of fees", () => {
@@ -270,7 +297,6 @@ function input(over: {
     ],
     echoMoves: [],
     priceChecks: [],
-    mintChecks: [],
     markets: { [TOKEN]: market({ createdAt: over.createdAt ?? 1_000, creator: over.creator ?? CREATOR }) },
     hypeUsdWad: 20n * WAD,
     quoteBuy: () => 4n * WAD,

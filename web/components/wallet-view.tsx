@@ -23,10 +23,11 @@ export function WalletView({ wallet }: { wallet: string }) {
           <p className="eyebrow">Not in the book</p>
           <h1>No Mimiq for this wallet yet.</h1>
           <p className="hero-copy">
-            {shortAddress(wallet)} has no Mimiq here. A wallet that holds at least $50 of $MIMQ gets one. If that one dies, $50 mints a new Mimiq. The dead one stays dead.
+            {shortAddress(wallet)} has no Mimiq here. Hold at least $50 of $MIMQ, then open Activate and click Activate Mimiq. If that one dies, $50 and another activation mint a new Mimiq. The dead one stays dead.
           </p>
         </header>
         <EchoSearch initial={wallet} />
+        <Link className="btn btn-primary" href="/me#activate">Activate Mimiq</Link>
         <Link className="text-link" href="/docs">Read how a wallet gets a Mimiq</Link>
       </div>
     );
@@ -77,7 +78,7 @@ export function WalletView({ wallet }: { wallet: string }) {
               <i style={{ width: `${span}%` }} />
               <b style={{ left: "20%" }} />
             </div>
-            <p>A dead Mimiq stays dead. Once this wallet holds $50 of $MIMQ again, it can mint a new one. Price alone never stops a living Mimiq.</p>
+            <p>A dead Mimiq stays dead. Once this wallet holds $50 of $MIMQ again, it can activate a new one on mimiqo.xyz. Price alone never stops a living Mimiq.</p>
           </div>
         </div>
       </header>

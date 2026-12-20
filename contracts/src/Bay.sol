@@ -8,13 +8,15 @@ import {IPriceOracle} from "./interfaces/IPriceOracle.sol";
 import {IVenue} from "./interfaces/IVenue.sol";
 import {IERC20} from "./interfaces/IERC20.sol";
 import {Ownable} from "./lib/Ownable.sol";
+import {ReentrancyGuard} from "./lib/ReentrancyGuard.sol";
 
 /// @title Bay
-/// @notice Factory and registry. Spawns one soulbound Mimiq and one clone wallet per holder, ever.
-///         Kill does not look at price. The engine calls kill only after the holder sells or
-///         transfers $MIMQ below $10. A price drop by itself must never call kill.
-contract Bay is Ownable {
-    /// @notice A wallet must hold at least $50 of $MIMQ to be spawned. 18-decimal USD.
+/// @notice Factory and registry. A holder who has at least $50 of $MIMQ activates their own
+///         soulbound Mimiq and clone wallet. Kill does not look at price. The engine calls kill
+///         only after the holder sells or transfers $MIMQ below $10. A price drop by itself must
+///         never call kill.
+contract Bay is Ownable, ReentrancyGuard {
+    /// @notice A wallet must hold at least $50 of $MIMQ to activate. 18-decimal USD.
     uint256 public constant MINT_USD = 50e18;
 
     Mimiq public immutable echoNft;
@@ -34,6 +36,8 @@ contract Bay is Ownable {
     /// @notice How many Mimiqs this holder has been minted, including dead ones.
     mapping(address holder => uint256) public lives;
     mapping(address target => bool) public isAllowedTarget;
+    /// @notice True for every clone wallet Bay has deployed, including dead ones.
+    mapping(address wallet => bool) public isMimiqWallet;
 
     event OperatorSet(address indexed previousOperator, address indexed nextOperator);
     event OracleSet(address indexed oracle);
@@ -122,8 +126,12 @@ contract Bay is Ownable {
         return (hypeValue * price) / 1e18;
     }
 
+    /// @notice Predicted clone for the holder's next life. First life uses the holder as salt.
     function predictWallet(address holder) public view returns (address predicted) {
-        bytes32 salt = bytes32(uint256(uint160(holder)));
+        uint256 life = lives[holder];
+        bytes32 salt = life == 0
+            ? bytes32(uint256(uint160(holder)))
+            : keccak256(abi.encodePacked("MIMIQ.wallet.v1", holder, life));
         bytes memory bytecode = abi.encodePacked(
             hex"3d602d80600a3d3981f3363d3d373d3d3d363d73",
             bytes20(walletImplementation),
@@ -144,10 +152,37 @@ contract Bay is Ownable {
         return tokenOf[holder];
     }
 
-    /// @notice Mint the soulbound Mimiq and deploy a fresh clone wallet.
+    /// @notice Holder opts in. Mints their soulbound Mimiq and deploys a fresh clone wallet.
+    ///         The holder pays their own gas. Protocol contracts and Mimiq wallets cannot activate.
+    function activate() external nonReentrant returns (address wallet) {
+        require(!_blockedActivator(msg.sender), "holder");
+        return _spawn(msg.sender);
+    }
+
+    /// @notice Operator path kept for recovery. Same rules as activate, paid by the operator.
     ///         One living Mimiq per holder. After it dies, $50 mints a new id and a new wallet.
     ///         The burned id stays dead. The old clone is left in place so its history does not move.
-    function spawn(address holder) external onlyOperator returns (address wallet) {
+    function spawn(address holder) external onlyOperator nonReentrant returns (address wallet) {
+        require(holder != address(0), "holder");
+        require(!_blockedActivator(holder), "holder");
+        return _spawn(holder);
+    }
+
+    /// @notice Burn the living Mimiq, sweep HYPE into the distributor, and recycle it.
+    ///         This function does not read price. Calling it is the engine's decision.
+    function kill(address holder, string calldata reason) external onlyOperator nonReentrant returns (uint256 swept) {
+        address wallet = walletOf[holder];
+        require(wallet != address(0), "no echo");
+        uint256 tokenId = tokenOf[holder];
+        swept = IMimiqWallet(wallet).sweep(address(distributor));
+        distributor.recycle(holder, swept);
+        echoNft.burn(tokenId);
+        delete walletOf[holder];
+        delete tokenOf[holder];
+        emit Killed(holder, wallet, swept, reason);
+    }
+
+    function _spawn(address holder) internal returns (address wallet) {
         require(!paused, "paused");
         require(holder != address(0), "holder");
         require(walletOf[holder] == address(0), "live");
@@ -164,6 +199,7 @@ contract Bay is Ownable {
         lives[holder] = life + 1;
         everSpawned[holder] = true;
         wallet = _deployClone(holder, life);
+        isMimiqWallet[wallet] = true;
         IMimiqWallet(wallet).initialize(holder);
         walletOf[holder] = wallet;
         tokenOf[holder] = tokenId;
@@ -171,18 +207,10 @@ contract Bay is Ownable {
         emit Spawned(holder, tokenId, wallet, valueUsd);
     }
 
-    /// @notice Burn the living Mimiq, sweep HYPE into the distributor, and recycle it.
-    ///         This function does not read price. Calling it is the engine's decision.
-    function kill(address holder, string calldata reason) external onlyOperator returns (uint256 swept) {
-        address wallet = walletOf[holder];
-        require(wallet != address(0), "no echo");
-        uint256 tokenId = tokenOf[holder];
-        swept = IMimiqWallet(wallet).sweep(address(distributor));
-        distributor.recycle(holder, swept);
-        echoNft.burn(tokenId);
-        delete walletOf[holder];
-        delete tokenOf[holder];
-        emit Killed(holder, wallet, swept, reason);
+    function _blockedActivator(address account) internal view returns (bool) {
+        return account == address(this) || account == address(echoNft) || account == address(echoToken)
+            || account == address(oracle) || account == address(venue) || account == walletImplementation
+            || account == address(distributor) || isMimiqWallet[account];
     }
 
     function _deployClone(address holder, uint256 life) internal returns (address instance) {

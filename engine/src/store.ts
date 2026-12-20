@@ -7,10 +7,12 @@ export async function loadState(file: string): Promise<EngineState> {
     const raw = await readFile(file, "utf8");
     const parsed = JSON.parse(raw) as EngineState;
     if (!parsed || !Array.isArray(parsed.echoes) || !Array.isArray(parsed.events)) return emptyState();
-    const state = { ...emptyState(), ...parsed, pendingSpawns: parsed.pendingSpawns ?? [] };
+    const state = { ...emptyState(), ...parsed };
     for (const echo of state.echoes) {
       echo.echoBalance = BigInt(echo.echoBalance);
       echo.hypeBalance = BigInt(echo.hypeBalance);
+      echo.echoValueUsd = echo.echoValueUsd ?? "0";
+      echo.positionHype = echo.positionHype ?? {};
     }
     state.fills = state.fills.map((fill) => ({ ...fill, hype: BigInt(fill.hype), tokens: BigInt(fill.tokens) }));
     return state;

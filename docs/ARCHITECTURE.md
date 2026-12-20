@@ -30,8 +30,8 @@ flowchart LR
   dist[Distributor]
   engine[Engine]
 
-  holder -->|holds $MIMQ| bay
-  engine -->|spawn / kill / trade| bay
+  holder -->|activate on mimiqo.xyz| bay
+  engine -->|kill / trade| bay
   bay -->|mint or burn| nft
   bay -->|CREATE2 clone| wallet
   engine -->|execute| wallet
@@ -46,7 +46,7 @@ flowchart LR
 
 ### Mimiq NFT
 
-Soulbound ERC-721. ERC-5192 `locked` is always true. `transferFrom`, both `safeTransferFrom` overloads, `approve`, and `setApprovalForAll` revert with `Soulbound`. The first token id is the holder address. A later life uses a different id, so its seed and mask are new. A burned id stays dead. `seedOf`, `traitsOf`, and `svgOf` are pure functions of the id. `tokenURI` is on-chain SVG, base64 JSON. Only Bay mints and burns. A wallet has at most one living Mimiq. After death, $50 mints a new one.
+Soulbound ERC-721. ERC-5192 `locked` is always true. `transferFrom`, both `safeTransferFrom` overloads, `approve`, and `setApprovalForAll` revert with `Soulbound`. The first token id is the holder address. A later life uses a different id, so its seed and mask are new. A burned id stays dead. `seedOf`, `traitsOf`, and `svgOf` are pure functions of the id. `tokenURI` is on-chain SVG, base64 JSON. Only Bay mints and burns. A wallet has at most one living Mimiq. After death, $50 and a new activation mint a new one.
 
 ### Mimiq wallet
 
@@ -57,13 +57,14 @@ EIP-1167 minimal proxy. The first clone's salt is the holder, so `predictWallet`
 - `sweep` — Bay only. Sends the whole HYPE balance. Used inside `kill`.
 - `holder()` — the wallet the Mimiq belongs to.
 
-The hot operator key cannot add whitelist targets. Only the owner can. Pause blocks spawn and `execute`. `kill` still works so a paused system can wind down.
+The hot operator key cannot add whitelist targets. Only the owner can. Pause blocks `activate`, operator `spawn`, and `execute`. `kill` still works so a paused system can wind down.
 
 ### Bay
 
 Factory and registry.
 
-- `spawn(holder)` — operator, not paused, never spawned before, `holderValueUsd >= $50`.
+- `activate()` — the holder (`msg.sender`) opts in. Not paused, no living Mimiq, `holderValueUsd(msg.sender) >= $50`. Protocol contracts and Mimiq wallets cannot call it. Reentrancy-guarded.
+- `spawn(holder)` — operator recovery path with the same mint rules. The engine does **not** call it. A `$MIMQ` transfer never auto-spawns.
 - `kill(holder, reason)` — operator. Does **not** read price. Sweeps HYPE, asks the distributor to recycle, burns the NFT.
 - `walletOf`, `cloneOf` (same address), `echoOf` (token id, or 0).
 - `setOperator`, `pause` / `unpause`.
@@ -107,14 +108,16 @@ Pure modules, all unit-tested:
 
 Day trading PnL is realized profit on sells that day (average cost, so older bags are costed correctly) plus the mark-to-market of coins bought that day and still held. Fee claims are not profit.
 
+The engine indexes `Spawned` events from Bay. A wallet that activates on mimiqo.xyz is tracked as a living Mimiq, its trades are watched and copied, and the $10 death rule still applies. `$MIMQ` `Transfer` events do not spawn. Passive buyers, snipers, and bots never auto-mint, dilute the fee pool, or spend operator gas.
+
 The process defaults to watch-only. `ENGINE_EXECUTE=1` plus `OPERATOR_PRIVATE_KEY` is required before it will send, and it re-reads `eth_chainId` and refuses anything other than 99801.
 
 Latency target is 1–3 seconds. Blocks are about 100ms. The poll interval is 1 second because the websocket is unavailable.
 
 ## Website
 
-Next.js. The feed, My Mimiq, `/mimiq/<wallet>`, winners with a CSV download, and a plain-language guide. With no `web/data/live.json`, the pages show a labeled sample day in the same sentence shape the engine writes.
+Next.js. The feed, Activate / My Mimiq, `/mimiq/<wallet>`, winners with a CSV download, and a plain-language guide. `/me` connects an injected EVM wallet, switches to Elysium testnet 99801, reads `$MIMQ` balance and `Bay.holderValueUsd`, and lets a qualified holder call `Bay.activate()`. With no live engine, the pages show a labeled sample day in the same sentence shape the engine writes.
 
 ## Trust
 
-The operator key can spawn, kill, trade through whitelisted targets, pause, pay winners, and emergency-withdraw. It cannot widen the whitelist or change the winner percentage. The owner can. Kill does not check price, so a bad operator can kill a Mimiq that should live. The engine is what enforces the $10 rule, and its tests lock that rule.
+The holder activates their own Mimiq. The operator key can still spawn as a recovery path, and it can kill, trade through whitelisted targets, pause, pay winners, and emergency-withdraw. It cannot widen the whitelist or change the winner percentage. The owner can. Kill does not check price, so a bad operator can kill a Mimiq that should live. The engine is what enforces the $10 rule, and its tests lock that rule.

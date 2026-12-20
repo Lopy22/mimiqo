@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { startApi } from "../src/api.js";
-import { emptyState } from "../src/loop.js";
+import { emptyState, type Address } from "../src/loop.js";
 import { snapshotOf } from "../src/snapshot.js";
+
+const WAD = 10n ** 18n;
+const HOLDER = "0x0000000000000000000000000000000000000ada" as Address;
+const WALLET = "0x0000000000000000000000000000000000000e01" as Address;
+const TOKEN = "0x000000000000000000000000000000000000c01n" as Address;
 
 describe("engine api", () => {
   it("serves a snapshot and an event stream", async () => {
@@ -14,5 +19,30 @@ describe("engine api", () => {
     };
     expect(body.mode).toBe("live");
     await api.close();
+  });
+
+  it("shows the holder $MIMQ dollar value and each position's HYPE value", () => {
+    const state = emptyState();
+    state.echoes = [
+      {
+        holder: HOLDER,
+        wallet: WALLET,
+        alive: true,
+        everSpawned: true,
+        spawnedAt: 1_700_000_000,
+        echoBalance: 10n * WAD,
+        hypeBalance: 1n * WAD,
+        echoValueUsd: (200n * WAD + 2n * 10n ** 17n).toString(),
+        positions: { [TOKEN]: (94_075n * WAD).toString() },
+        positionHype: { [TOKEN]: (31n * 10n ** 17n).toString() },
+        copied: [TOKEN],
+        symbolByToken: { [TOKEN]: "KELP" },
+      },
+    ];
+    const snap = snapshotOf(state, 1_763_000_000, 10, 12);
+    expect(snap.echoes[0]?.echoValueUsd).toBe("$200.20");
+    expect(snap.echoes[0]?.positions[0]?.symbol).toBe("KELP");
+    expect(snap.echoes[0]?.positions[0]?.valueHype).toBe("3.1000 HYPE");
+    expect(snap.echoes[0]?.positions[0]?.valueHype).not.toBe("KELP");
   });
 });

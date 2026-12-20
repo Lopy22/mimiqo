@@ -363,7 +363,7 @@ export const sampleBook: Book = {
       echoWallet: "—",
       kind: "spawn",
       tokenSymbol: "MIMQ",
-      reason: "Minted a Mimiq. This wallet holds at least $50 of $MIMQ, and it has never had a Mimiq before.",
+      reason: "Activated a Mimiq on mimiqo.xyz. This wallet holds at least $50 of $MIMQ and chose to put a broker on duty.",
     },
   ],
 };

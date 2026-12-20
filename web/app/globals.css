@@ -284,6 +284,34 @@ h2 { margin: 0; font-size: 16px; font-weight: 600; }
 .pill-death { color: #ff5d73; }
 tr.is-new td { animation: row-in 520ms ease; }
 
+.activate-body { display: grid; gap: 16px; padding: 16px; }
+.activate-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(220px, 0.7fr); gap: 24px; align-items: start; }
+.activate-note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  color: #c5d0cc;
+  font-size: 14px;
+  line-height: 1.5;
+  background: #0c1117;
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+}
+.activate-preview {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+  padding: 16px;
+  border-radius: 12px;
+  background: #0c1117;
+  border: 1px solid var(--line);
+}
+.activate-preview strong { font-size: 18px; font-weight: 500; }
+.activate-preview span, .activate-preview .form-hint { color: var(--muted-foreground); font-size: 13px; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
 .lookup { display: grid; gap: 8px; }
 .lookup label { font-size: 13px; font-weight: 600; }
 .lookup-row { display: flex; gap: 8px; }
@@ -494,13 +522,14 @@ tr.is-new td { animation: row-in 520ms ease; }
 }
 
 @media (max-width: 900px) {
-  h1, .hero h1 { font-size: 36px; letter-spacing: -0.04em; min-height: 3.6em; }
+  h1, .hero h1 { font-size: 36px; letter-spacing: -0.04em; }
+  .hero h1 { min-height: 3.6em; }
   .hero, .split, .wallet-head { grid-template-columns: 1fr; }
   .hero { padding: 24px 16px; }
   .hero::before { display: none; }
   .member.featured { min-height: 0; }
   .broker { width: 62%; }
-  .rule-row, .card-grid { grid-template-columns: 1fr 1fr; }
+  .rule-row, .card-grid, .activate-grid { grid-template-columns: 1fr 1fr; }
   .stats { grid-template-columns: 1fr 1fr; min-height: 0; }
   .stat + .stat { border-left: 0; }
   .stat:nth-child(odd) { border-right: 1px solid var(--line); }
@@ -511,7 +540,7 @@ tr.is-new td { animation: row-in 520ms ease; }
 @media (max-width: 640px) {
   .topbar-inner { flex-wrap: wrap; padding: 8px 0; }
   nav { width: 100%; margin-left: 0; overflow-x: auto; }
-  .rule-row, .card-grid, .kv { grid-template-columns: 1fr; }
+  .rule-row, .card-grid, .kv, .activate-grid { grid-template-columns: 1fr; }
   .lookup-row { flex-direction: column; }
   .steps li { grid-template-columns: 1fr; }
   .tape thead { display: none; }

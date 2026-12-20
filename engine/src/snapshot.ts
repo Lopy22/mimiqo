@@ -17,7 +17,7 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
       .map(([token, amount]) => ({
         symbol: echo.symbolByToken[token] ?? "TOKEN",
         amount: formatHype(BigInt(amount)),
-        valueHype: echo.symbolByToken[token] ?? token,
+        valueHype: `${formatHype(BigInt(echo.positionHype?.[token] ?? "0"))} HYPE`,
       }));
     return {
       holder: echo.holder,
@@ -27,7 +27,7 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
       alive: echo.alive,
       spawnedAt: new Date(echo.spawnedAt * 1000).toISOString(),
       hypeBalance: `${formatHype(echo.hypeBalance)} HYPE`,
-      echoValueUsd: formatUsd(0n),
+      echoValueUsd: formatUsd(BigInt(echo.echoValueUsd ?? "0")),
       positions,
       dayPnlHype: `${formatHype(pnl.pnl)} HYPE`,
       tradeCount: pnl.tradeCount,

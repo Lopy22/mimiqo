@@ -1,4 +1,4 @@
-import { decideBuy, decideSell, decideSpawn } from "./decisions.js";
+import { decideBuy, decideSell } from "./decisions.js";
 import { decideDeath } from "./death.js";
 import { trySpendGas, type Ledger } from "./gas.js";
 import { DEFAULTS } from "./config.js";
@@ -8,7 +8,6 @@ import { dayTradingPnl, rankWinners, utcDayStart } from "./winners.js";
 export type Address = `0x${string}`;
 
 export type PlannedAction =
-  | { type: "spawn"; holder: Address }
   | { type: "copy_buy"; holder: Address; wallet: Address; token: Address; hypeIn: bigint; minOut: bigint }
   | { type: "approve"; holder: Address; wallet: Address; token: Address; amount: bigint }
   | { type: "copy_sell"; holder: Address; wallet: Address; token: Address; tokenIn: bigint; minOut: bigint }
@@ -24,7 +23,11 @@ export type EchoState = {
   spawnedAt: number;
   echoBalance: bigint;
   hypeBalance: bigint;
+  /** Holder $MIMQ USD value, 18-decimal wad, stored as a decimal string. */
+  echoValueUsd: string;
   positions: Record<string, string>;
+  /** HYPE value of each position, in wei, stored as a decimal string. */
+  positionHype: Record<string, string>;
   copied: string[];
   symbolByToken: Record<string, string>;
   tokenId?: string;
@@ -53,7 +56,6 @@ export type EngineState = {
   gasSpent: string;
   hypeCopied: string;
   lastWinnerDay: number;
-  pendingSpawns: string[];
 };
 
 export type MarketView = {
@@ -90,8 +92,6 @@ export type StepInput = {
   }[];
   /** Same balance, new dollar value. Must never kill. */
   priceChecks: { holder: Address; balance: bigint; valueUsd: bigint }[];
-  /** Holders who are not yet a Mimiq but whose bag may have crossed $50. */
-  mintChecks: { holder: Address; everSpawned: boolean; alive: boolean; valueUsd: bigint }[];
   markets: Record<string, MarketView>;
   hypeUsdWad: bigint;
   quoteBuy: (token: Address, hypeIn: bigint) => bigint;
@@ -125,7 +125,6 @@ export function emptyState(): EngineState {
   gasSpent: "0",
   hypeCopied: "0",
   lastWinnerDay: 0,
-  pendingSpawns: [] as string[],
 };
 }
 
@@ -186,10 +185,14 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
     return true;
   };
 
+  for (const echo of state.echoes) {
+    echo.echoValueUsd = echo.echoValueUsd ?? "0";
+    echo.positionHype = echo.positionHype ?? {};
+  }
+
   for (const born of input.spawned) {
     const holder = addr(born.holder);
     const existing = findEcho(state, holder);
-    state.pendingSpawns = state.pendingSpawns.filter((holder) => holder !== addr(born.holder));
     if (existing) {
       const wallet = addr(born.wallet);
       const replay = state.echoes.some((echo) => echo.holder === holder && echo.wallet === wallet);
@@ -204,7 +207,9 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
           spawnedAt: born.at,
           echoBalance: 0n,
           hypeBalance: 0n,
+          echoValueUsd: "0",
           positions: {},
+          positionHype: {},
           copied: [],
           symbolByToken: {},
           tokenId: born.tokenId,
@@ -217,7 +222,7 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
           echoWallet: wallet,
           kind: "spawn",
           tokenSymbol: "MIMQ",
-          reason: "Minted a new Mimiq. The last one is dead, and this wallet holds at least $50 of $MIMQ again.",
+          reason: "Activated a new Mimiq on mimiqo.xyz. The last one is dead, and this wallet holds at least $50 of $MIMQ again.",
         });
         continue;
       }
@@ -234,7 +239,9 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
       spawnedAt: born.at,
       echoBalance: 0n,
       hypeBalance: 0n,
+      echoValueUsd: "0",
       positions: {},
+      positionHype: {},
       copied: [],
       symbolByToken: {},
       tokenId: born.tokenId,
@@ -247,7 +254,7 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
       echoWallet: addr(born.wallet),
       kind: "spawn",
       tokenSymbol: "MIMQ",
-      reason: "Minted a Mimiq. This wallet holds at least $50 of $MIMQ, and it has never had a Mimiq before.",
+      reason: "Activated a Mimiq on mimiqo.xyz. This wallet holds at least $50 of $MIMQ and chose to put a broker on duty.",
     });
   }
 
@@ -256,21 +263,6 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
     if (!echo) continue;
     echo.alive = false;
     echo.hypeBalance = 0n;
-  }
-
-  for (const check of input.mintChecks) {
-    const holder = addr(check.holder);
-    if (state.pendingSpawns.includes(holder)) continue;
-    const decision = decideSpawn({
-      everSpawned: check.everSpawned || Boolean(findEcho(state, holder)?.everSpawned),
-      alive: check.alive || Boolean(findEcho(state, holder)?.alive),
-      valueUsdWad: check.valueUsd,
-      mintUsdWad: cfg.mintUsdWad,
-    });
-    if (decision.kind !== "spawn") continue;
-    if (!spend(holder, "spawn", "MIMQ")) continue;
-    actions.push({ type: "spawn", holder });
-    state.pendingSpawns.push(holder);
   }
 
   for (const trade of input.trades) {

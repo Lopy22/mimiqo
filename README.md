@@ -2,7 +2,7 @@
 
 Mimiqo is a copy-trading protocol for the **Elysium testnet**. The coin is **$MIMQ**. The gas coin is **HYPE**.
 
-A wallet that holds at least **$50 of $MIMQ** receives one **Mimiq**. A Mimiq is a badge that cannot be transferred, plus its own wallet. That wallet copies the holder's trades. If the holder sells or sends $MIMQ and has less than **$10** left, the Mimiq dies. A price drop, on its own, does not kill it.
+A wallet that holds at least **$50 of $MIMQ** can activate one **Mimiq** on [mimiqo.xyz](https://mimiqo.xyz). Buying or receiving $MIMQ does **not** mint a Mimiq by itself. The holder connects that wallet and clicks **Activate Mimiq**. A Mimiq is a badge that cannot be transferred, plus its own wallet. That wallet copies the holder's trades. If the holder sells or sends $MIMQ and has less than **$10** left, the Mimiq dies. A price drop, on its own, does not kill it. After death, the same wallet can activate a new life once it holds $50 again.
 
 This build is **testnet only** (chain **99801**). It will not deploy to, or send a transaction on, Elysium mainnet (chain 99901).
 

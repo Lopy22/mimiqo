@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 const links = [
   { href: "/", label: "Tape" },
-  { href: "/me", label: "My Mimiq" },
+  { href: "/me", label: "Activate" },
   { href: "/winners", label: "Winners" },
   { href: "/docs", label: "Rules" },
 ];

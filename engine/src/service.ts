@@ -37,10 +37,8 @@ const swapEvent = parseAbiItem("event Swap(address indexed sender, address index
 const transferEvent = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
 
 const bayAbi = [
-  { type: "function", name: "spawn", stateMutability: "nonpayable", inputs: [{ name: "holder", type: "address" }], outputs: [{ type: "address" }] },
   { type: "function", name: "kill", stateMutability: "nonpayable", inputs: [{ name: "holder", type: "address" }, { name: "reason", type: "string" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "holderValueUsd", stateMutability: "view", inputs: [{ name: "holder", type: "address" }], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "everSpawned", stateMutability: "view", inputs: [{ name: "holder", type: "address" }], outputs: [{ type: "bool" }] },
   { type: "function", name: "setOperator", stateMutability: "nonpayable", inputs: [{ name: "nextOperator", type: "address" }], outputs: [] },
 ] as const;
 
@@ -73,6 +71,7 @@ const venueAbi = [
   ] },
   { type: "function", name: "mintMeme", stateMutability: "nonpayable", inputs: [{ name: "token", type: "address" }, { name: "to", type: "address" }, { name: "amount", type: "uint256" }], outputs: [] },
   { type: "function", name: "addLiquidity", stateMutability: "payable", inputs: [{ name: "token", type: "address" }, { name: "tokenAmount", type: "uint256" }], outputs: [] },
+  { type: "function", name: "spotPriceHype", stateMutability: "view", inputs: [{ name: "token", type: "address" }], outputs: [{ type: "uint256" }] },
 ] as const;
 
 const distAbi = [
@@ -171,25 +170,12 @@ export async function runTick(input: {
     }
   }
 
-  // Protocol contracts and Mimiq wallets are never holders. Without this, the venue's $MIMQ pool
-  // looks like a wallet holding more than $50 and the engine would try to spawn a Mimiq for it.
-  const notHolders = new Set<string>([
-    "0x0000000000000000000000000000000000000000",
-    input.addresses.bay,
-    input.addresses.router,
-    input.addresses.venue,
-    input.addresses.distributor,
-    input.addresses.echoToken,
-    ...input.state.echoes.map((echo) => echo.wallet),
-    ...spawned.map((born) => born.wallet),
-  ].map((a) => a.toLowerCase()));
-  const holders = new Set<string>(input.state.echoes.map((echo) => echo.holder));
-  for (const transfer of transfers) {
-    if (transfer.token === input.addresses.echoToken) {
-      if (!notHolders.has(transfer.from)) holders.add(transfer.from);
-      if (!notHolders.has(transfer.to)) holders.add(transfer.to);
-    }
-  }
+  // Only wallets that already activated, or that just emitted Spawned, are watched.
+  // A plain $MIMQ transfer never creates a Mimiq. Passive buyers, snipers, and bots stay untracked.
+  const holders = new Set<string>([
+    ...input.state.echoes.filter((echo) => echo.alive).map((echo) => echo.holder),
+    ...spawned.map((born) => born.holder),
+  ]);
 
   // Holder balances now, per traded coin, so a sell is sized against the holder's own bag
   // (before = now + sold). The old code used the Mimiq's position here by mistake.
@@ -207,10 +193,26 @@ export async function runTick(input: {
   // Mimiq positions come from the chain, not from local quotes (quotes are deferred to the router).
   for (const echo of input.state.echoes) {
     if (!echo.alive) continue;
+    echo.positionHype = echo.positionHype ?? {};
     const tokens = new Set<string>([...Object.keys(echo.positions), ...echo.copied, ...swapTokens.filter((t) => t !== input.addresses.echoToken)]);
     for (const token of tokens) {
       const bal = await input.client.readContract({ address: token as ViemAddress, abi: erc20Abi, functionName: "balanceOf", args: [echo.wallet as ViemAddress] });
       echo.positions[token] = bal.toString();
+      let valueHype = 0n;
+      if (bal > 0n) {
+        try {
+          const spot = await input.client.readContract({
+            address: input.addresses.venue,
+            abi: venueAbi,
+            functionName: "spotPriceHype",
+            args: [token as ViemAddress],
+          });
+          valueHype = (bal * spot) / 10n ** 18n;
+        } catch {
+          valueHype = 0n;
+        }
+      }
+      echo.positionHype[token] = valueHype.toString();
     }
   }
 
@@ -273,22 +275,22 @@ export async function runTick(input: {
     echoMoves.push({ id: `move-${holder}-${to}`, holder: holder as Address, balanceBefore: previous, balanceAfter: balance, valueUsdAfter: value });
   }
 
-  const mintChecks = [];
   const priceChecks = [];
   for (const holder of holders) {
     if (holder === "0x0000000000000000000000000000000000000000") continue;
-    const [balance, value, ever] = await Promise.all([
+    const [balance, value] = await Promise.all([
       input.client.readContract({ address: input.addresses.echoToken, abi: erc20Abi, functionName: "balanceOf", args: [holder as ViemAddress] }),
       input.client.readContract({ address: input.addresses.bay, abi: bayAbi, functionName: "holderValueUsd", args: [holder as ViemAddress] }),
-      input.client.readContract({ address: input.addresses.bay, abi: bayAbi, functionName: "everSpawned", args: [holder as ViemAddress] }),
     ]);
-    const echo = input.state.echoes.find((item) => item.holder === holder);
-    if (!echo?.alive) {
-      mintChecks.push({ holder: holder as Address, everSpawned: ever, alive: false, valueUsd: value });
-    } else if (!echoMoves.some((move) => move.holder === holder)) {
+    const echo = input.state.echoes.find((item) => item.holder === holder && item.alive)
+      ?? input.state.echoes.find((item) => item.holder === holder);
+    if (echo?.alive && !echoMoves.some((move) => move.holder === holder)) {
       priceChecks.push({ holder: holder as Address, balance, valueUsd: value });
     }
-    if (echo) echo.echoBalance = balance;
+    if (echo) {
+      echo.echoBalance = balance;
+      echo.echoValueUsd = value.toString();
+    }
   }
 
   const hypeUsd = input.addresses.oracle
@@ -312,7 +314,6 @@ export async function runTick(input: {
     trades,
     echoMoves,
     priceChecks,
-    mintChecks,
     markets,
     hypeUsdWad: hypeUsd,
     quoteBuy: () => 0n,
@@ -349,6 +350,25 @@ export async function runTick(input: {
   stepped.actions = kept;
 
   stepped.state.cursor = to.toString();
+  for (const echo of stepped.state.echoes) {
+    if (!echo.alive) continue;
+    const [balance, value] = await Promise.all([
+      input.client.readContract({
+        address: input.addresses.echoToken,
+        abi: erc20Abi,
+        functionName: "balanceOf",
+        args: [echo.holder as ViemAddress],
+      }),
+      input.client.readContract({
+        address: input.addresses.bay,
+        abi: bayAbi,
+        functionName: "holderValueUsd",
+        args: [echo.holder as ViemAddress],
+      }),
+    ]);
+    echo.echoBalance = balance;
+    echo.echoValueUsd = value.toString();
+  }
   let sent = 0;
   if (input.execute && input.wallet) {
     // Actions that failed to send in an earlier tick (for example an RPC rate limit) go first.
@@ -380,12 +400,9 @@ export async function runTick(input: {
       } catch (error) {
         if (owner) failedHolders.add(owner);
         // Only retry when nothing reached the chain. If a hash exists, retrying could double a trade.
-        if (!hash && action.type !== "spawn" && item.attempts + 1 < MAX_ACTION_ATTEMPTS) {
+        if (!hash && item.attempts + 1 < MAX_ACTION_ATTEMPTS) {
           retry.push({ action, attempts: item.attempts + 1 });
           console.error(`Action ${action.type} will be retried next tick (attempt ${item.attempts + 1}).`);
-        }
-        if (action.type === "spawn") {
-          stepped.state.pendingSpawns = stepped.state.pendingSpawns.filter((holder) => holder !== action.holder);
         }
         console.error(`Action ${action.type} failed: ${error instanceof Error ? error.message : "unknown"}`);
       }
@@ -422,9 +439,6 @@ async function sendAction(wallet: WalletClient, addresses: Addresses, action: Pl
     throw new Error(`Refusing to send on chain ${chainId}`);
   }
   const base = { account, chain: wallet.chain };
-  if (action.type === "spawn") {
-    return wallet.writeContract({ ...base, address: addresses.bay, abi: bayAbi, functionName: "spawn", args: [action.holder] });
-  }
   if (action.type === "copy_buy") {
     const data = encodeFunctionData({ abi: routerAbi, functionName: "buy", args: [action.token, action.hypeIn, action.minOut] });
     return wallet.writeContract({ ...base, address: action.wallet, abi: walletAbi, functionName: "execute", args: [addresses.router, action.hypeIn, data] });

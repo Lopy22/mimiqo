@@ -1,12 +1,13 @@
 "use client";
 
+import { ActivatePanel } from "@/components/activate-panel";
 import { EchoSearch } from "@/components/echo-search";
 import { MembershipCard } from "@/components/membership-card";
 import { useLive } from "@/components/live-provider";
 import type { EchoProfile } from "@/lib/present";
 
 const RULES = [
-  ["Activate", "$50 of $MIMQ. One living broker. After it dies, $50 mints a new one."],
+  ["Activate", "Hold $50 of $MIMQ, then click Activate Mimiq. Buying the coin does not mint a broker."],
   ["On duty", "20% of the broker’s HYPE, at least $1, capped at 2% of the pool."],
   ["Retire", "Only after a sale or transfer leaves under $10. The dead one never comes back."],
 ];
@@ -29,9 +30,10 @@ export function MyMimiq() {
         <p className="eyebrow">Your wallet</p>
         <h1>Activate your broker.</h1>
         <p className="hero-copy">
-          Paste the wallet that holds $MIMQ. If it has never had a broker and holds at least $50, Mimiqo puts one on duty.
+          One living Mimiq per wallet. After it dies, hold $50 of $MIMQ again and activate a new life. The dead one stays dead.
         </p>
       </header>
+      <ActivatePanel />
       <EchoSearch />
       <section className="rule-row">
         {RULES.map(([title, body]) => (

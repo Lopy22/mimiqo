@@ -220,6 +220,117 @@ contract EchoesTest is Test {
     }
 
     /*//////////////////////////////////////////////////////////////
+                              ACTIVATE
+    //////////////////////////////////////////////////////////////*/
+
+    function test_activateMintsWhenHolderHasFiftyDollars() public {
+        echoToken.mint(ada, _bagForUsd(50e18));
+        address predicted = bay.predictWallet(ada);
+
+        vm.prank(ada);
+        address wallet = bay.activate();
+
+        assertEq(wallet, predicted);
+        assertEq(bay.walletOf(ada), wallet);
+        assertEq(bay.echoOf(ada), uint256(uint160(ada)));
+        assertEq(echoNft.ownerOf(uint256(uint160(ada))), ada);
+        assertTrue(echoNft.locked(uint256(uint160(ada))));
+        assertEq(MimiqWallet(payable(wallet)).holder(), ada);
+        assertTrue(bay.isMimiqWallet(wallet));
+        assertTrue(distributor.living(ada));
+    }
+
+    function test_activateRevertsBelowFiftyDollars() public {
+        echoToken.mint(ada, _bagForUsd(50e18) - 1);
+        vm.prank(ada);
+        vm.expectRevert(bytes("below $50"));
+        bay.activate();
+        assertEq(bay.walletOf(ada), address(0));
+    }
+
+    function test_activateRevertsWhenAlreadyLiving() public {
+        echoToken.mint(ada, _bagForUsd(50e18));
+        vm.prank(ada);
+        bay.activate();
+        echoToken.mint(ada, _bagForUsd(50e18));
+        vm.prank(ada);
+        vm.expectRevert(bytes("live"));
+        bay.activate();
+        assertEq(echoNft.balanceOf(ada), 1);
+    }
+
+    function test_activateRevertsWhilePaused() public {
+        echoToken.mint(ada, _bagForUsd(50e18));
+        bay.pause();
+        vm.prank(ada);
+        vm.expectRevert(bytes("paused"));
+        bay.activate();
+        bay.unpause();
+        vm.prank(ada);
+        assertTrue(bay.activate() != address(0));
+    }
+
+    function test_activateAfterDeathGetsNewTokenAndWallet() public {
+        uint256 firstId = uint256(uint160(ada));
+        echoToken.mint(ada, _bagForUsd(50e18));
+        vm.prank(ada);
+        address firstWallet = bay.activate();
+        bay.kill(ada, "holder fell under $10");
+
+        echoToken.mint(ada, _bagForUsd(50e18));
+        address predicted = bay.predictWallet(ada);
+        vm.prank(ada);
+        address secondWallet = bay.activate();
+        uint256 secondId = bay.echoOf(ada);
+
+        assertTrue(secondId != firstId);
+        assertTrue(secondId != 0);
+        assertTrue(echoNft.dead(firstId));
+        assertEq(echoNft.ownerOf(secondId), ada);
+        assertEq(secondWallet, predicted);
+        assertTrue(secondWallet != firstWallet);
+        assertEq(bay.walletOf(ada), secondWallet);
+        assertEq(MimiqWallet(payable(secondWallet)).holder(), ada);
+        assertTrue(bay.isMimiqWallet(firstWallet));
+        assertTrue(distributor.living(ada));
+    }
+
+    function test_protocolContractsAndMimiqWalletsCannotActivate() public {
+        echoToken.mint(address(bay), _bagForUsd(80e18));
+        vm.prank(address(bay));
+        vm.expectRevert(bytes("holder"));
+        bay.activate();
+
+        echoToken.mint(address(distributor), _bagForUsd(80e18));
+        vm.prank(address(distributor));
+        vm.expectRevert(bytes("holder"));
+        bay.activate();
+
+        echoToken.mint(ada, _bagForUsd(50e18));
+        vm.prank(ada);
+        address wallet = bay.activate();
+        echoToken.mint(wallet, _bagForUsd(80e18));
+        vm.prank(wallet);
+        vm.expectRevert(bytes("holder"));
+        bay.activate();
+
+        bay.kill(ada, "wind down");
+        echoToken.mint(wallet, _bagForUsd(80e18));
+        vm.prank(wallet);
+        vm.expectRevert(bytes("holder"));
+        bay.activate();
+    }
+
+    function test_activateDoesNotLetAStrangerMintForSomeoneElse() public {
+        echoToken.mint(ada, _bagForUsd(50e18));
+        vm.prank(stranger);
+        vm.expectRevert(bytes("below $50"));
+        bay.activate();
+        assertEq(bay.walletOf(ada), address(0));
+        assertEq(bay.walletOf(stranger), address(0));
+    }
+
+    /*//////////////////////////////////////////////////////////////
                               SOULBOUND
     //////////////////////////////////////////////////////////////*/
 

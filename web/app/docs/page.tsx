@@ -7,7 +7,7 @@ const STEPS: { kicker: string; title: string; body: string; diagram: ReactNode }
   {
     kicker: "01",
     title: "Hold $50 of $MIMQ",
-    body: "The dollar value uses the HYPE price and the $MIMQ pool. A wallet can have one living Mimiq. After it dies, holding $50 again mints a new one. The dead one never comes back.",
+    body: "The dollar value uses the HYPE price and the $MIMQ pool. Holding $50 is the ticket. It does not mint a Mimiq by itself. A wallet can have one living Mimiq. After it dies, holding $50 again is enough to activate a new one. The dead one never comes back.",
     diagram: (
       <svg viewBox="0 0 64 40" aria-hidden>
         <rect x="4" y="8" width="36" height="24" rx="2" fill="none" stroke="#2ee6c7" />
@@ -19,7 +19,7 @@ const STEPS: { kicker: string; title: string; body: string; diagram: ReactNode }
   {
     kicker: "02",
     title: "Activate your broker",
-    body: "You get one soulbound broker and a separate contract wallet. You do not trade from that wallet. The broker does, while they are on duty.",
+    body: "Come to mimiqo.xyz, connect the wallet, and click Activate Mimiq. You get one soulbound broker and a separate contract wallet. You pay the testnet gas. You do not trade from that wallet. The broker does, while they are on duty.",
     diagram: (
       <svg viewBox="0 0 64 40" aria-hidden>
         <rect x="6" y="8" width="20" height="24" rx="2" fill="none" stroke="#2ee6c7" />
@@ -84,7 +84,7 @@ const FAQ = [
   },
   {
     q: "Is this mainnet?",
-    a: "No. Phase 1 is Elysium testnet, chain 99801. The engine and the deploy script refuse mainnet, chain 99901. Testnet uses a practice exchange until Montra is available.",
+    a: "No. Phase 1 is Elysium testnet, chain 99801. The engine, the website, and the deploy script refuse mainnet, chain 99901. Testnet uses a practice exchange until Montra is available.",
   },
 ];
 
@@ -94,7 +94,7 @@ export default function DocsPage() {
       <header className="page-head">
         <p className="eyebrow">Rules</p>
         <h1>How a wallet activates a broker.</h1>
-        <p className="hero-copy">$MIMQ is the coin. A Mimiq is your broker. HYPE is what that broker spends while on duty.</p>
+        <p className="hero-copy">$MIMQ is the coin. A Mimiq is your broker. HYPE is what that broker spends while on duty. Activation is opt-in on mimiqo.xyz. A transfer of $MIMQ never mints a Mimiq on its own.</p>
       </header>
       <ol className="steps">
         {STEPS.map((step) => (

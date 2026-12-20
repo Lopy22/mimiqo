@@ -77,7 +77,7 @@ const EXTRA: Array<Pick<Entry, "kind" | "tokenSymbol" | "reason" | "amount" | "n
     kind: "spawn",
     name: "New wallet",
     tokenSymbol: "MIMQ",
-    reason: "Minted a Mimiq. This wallet holds at least $50 of $MIMQ, and it has never had a Mimiq before.",
+    reason: "Activated a Mimiq on mimiqo.xyz. This wallet holds at least $50 of $MIMQ and chose to put a broker on duty.",
   },
   {
     kind: "hold",
