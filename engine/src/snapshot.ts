@@ -1,8 +1,11 @@
+import { resolveProfile, rpcUrlFor } from "./chain.js";
 import { formatHype, formatUsd } from "./format.js";
 import type { EngineState, PublicEvent } from "./loop.js";
 import { dayTradingPnl, rankWinners, utcDayStart } from "./winners.js";
 
 export function snapshotOf(state: EngineState, now: number, block: number | null, latencyMs: number | null) {
+  const profile = resolveProfile();
+  const symbol = profile.nativeSymbol;
   const day = utcDayStart(now);
   const echoes = state.echoes.map((echo) => {
     const pnl = dayTradingPnl({
@@ -17,7 +20,7 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
       .map(([token, amount]) => ({
         symbol: echo.symbolByToken[token] ?? "TOKEN",
         amount: formatHype(BigInt(amount)),
-        valueHype: `${formatHype(BigInt(echo.positionHype?.[token] ?? "0"))} HYPE`,
+        valueHype: `${formatHype(BigInt(echo.positionHype?.[token] ?? "0"))} ${symbol}`,
       }));
     return {
       holder: echo.holder,
@@ -26,13 +29,13 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
       tokenId: echo.tokenId,
       alive: echo.alive,
       spawnedAt: new Date(echo.spawnedAt * 1000).toISOString(),
-      hypeBalance: `${formatHype(echo.hypeBalance)} HYPE`,
+      hypeBalance: `${formatHype(echo.hypeBalance)} ${symbol}`,
       echoValueUsd: formatUsd(BigInt(echo.echoValueUsd ?? "0")),
       positions,
-      dayPnlHype: `${formatHype(pnl.pnl)} HYPE`,
+      dayPnlHype: `${formatHype(pnl.pnl)} ${symbol}`,
       tradeCount: pnl.tradeCount,
       percentLabel: `${(Number(pnl.percentBps) / 100).toFixed(0)}%`,
-      summary: echo.alive ? "Alive. The engine is watching this wallet's trades." : "Dead. Its HYPE was recycled to the Mimiqs still alive.",
+      summary: echo.alive ? "Alive. The engine is watching this wallet's trades." : `Dead. Its ${symbol} was recycled to the Mimiqs still alive.`,
     };
   });
   const winners = rankWinners(
@@ -59,7 +62,7 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
     holder: row.holder,
     name: short(row.holder),
     echoWallet: row.echoWallet,
-    dayPnlHype: `${formatHype(row.pnl)} HYPE`,
+    dayPnlHype: `${formatHype(row.pnl)} ${symbol}`,
     dayPnlWei: row.pnl.toString(),
     percentBps: Number(row.percentBps),
     percentLabel: `${(Number(row.percentBps) / 100).toFixed(0)}%`,
@@ -69,10 +72,12 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
   const dayLabel = new Date(now * 1000).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }) + ", UTC";
   return {
     mode: "live" as const,
-    chainId: 99801,
-    chainName: "Elysium testnet",
-    rpcUrl: "https://testnet-rpc.elysium.kinetiq.xyz",
-    explorerUrl: "https://testnet.elysium.kinetiq.xyz",
+    profile: profile.id,
+    chainId: profile.chainId,
+    chainName: profile.name,
+    nativeSymbol: symbol,
+    rpcUrl: rpcUrlFor(profile),
+    explorerUrl: process.env.EXPLORER_URL || profile.explorerUrl,
     dayLabel,
     winnerShareLabel: "10% of treasury fees (a setting, default 10%)",
     entries: state.events,

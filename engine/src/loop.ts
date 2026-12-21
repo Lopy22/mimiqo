@@ -1,7 +1,7 @@
 import { decideBuy, decideSell } from "./decisions.js";
 import { decideDeath } from "./death.js";
 import { trySpendGas, type Ledger } from "./gas.js";
-import { DEFAULTS } from "./config.js";
+import { engineDefaults } from "./config.js";
 import type { Fill } from "./winners.js";
 import { dayTradingPnl, rankWinners, utcDayStart } from "./winners.js";
 
@@ -110,6 +110,7 @@ export type StepInput = {
     mintUsdWad: bigint;
     deathUsdWad: bigint;
     slippageBps: bigint;
+    nativeSymbol: string;
   }>;
 };
 
@@ -150,16 +151,18 @@ function pushEvent(state: EngineState, event: PublicEvent) {
 export function applyStep(raw: EngineState, input: StepInput): { state: EngineState; actions: PlannedAction[] } {
   const state: EngineState = structuredClone(raw);
   const actions: PlannedAction[] = [];
+  const defaults = engineDefaults();
   const cfg = {
-    copyBps: DEFAULTS.copyBps,
-    minBuyUsdWad: DEFAULTS.minBuyUsdWad,
-    minCoinAgeSec: DEFAULTS.minCoinAgeSec,
-    minLiquidityHype: DEFAULTS.minLiquidityHype,
-    maxLiquidityBps: DEFAULTS.maxLiquidityBps,
-    gasFeeBps: DEFAULTS.gasFeeBps,
-    mintUsdWad: DEFAULTS.mintUsdWad,
-    deathUsdWad: DEFAULTS.deathUsdWad,
+    copyBps: defaults.copyBps,
+    minBuyUsdWad: defaults.minBuyUsdWad,
+    minCoinAgeSec: defaults.minCoinAgeSec,
+    minLiquidityHype: defaults.minLiquidityHype,
+    maxLiquidityBps: defaults.maxLiquidityBps,
+    gasFeeBps: defaults.gasFeeBps,
+    mintUsdWad: defaults.mintUsdWad,
+    deathUsdWad: defaults.deathUsdWad,
     slippageBps: 100n,
+    nativeSymbol: defaults.nativeSymbol,
     ...input.config,
   };
   let ledger: Ledger = { fees: BigInt(state.fees) + input.feesDeposited, spent: BigInt(state.gasSpent) };
@@ -290,6 +293,7 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
         hypeUsdWad: input.hypeUsdWad,
         minBuyUsdWad: cfg.minBuyUsdWad,
         maxLiquidityBps: cfg.maxLiquidityBps,
+        nativeSymbol: cfg.nativeSymbol,
       });
       if (decision.kind !== "copy_buy" || decision.amountHype === undefined) {
         record(state, echo, decision.kind, symbol, decision.reason, trade.id);
@@ -340,7 +344,7 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
     const quoted = input.quoteSell(addr(trade.token), decision.amountTokens);
     const floor = minOut(quoted, cfg.slippageBps);
     if (floor === 0n && !input.deferQuotes) {
-      record(state, echo, "skip", symbol, "Skipped. The pool quoted zero HYPE back.", `${trade.id}-quote`);
+      record(state, echo, "skip", symbol, `Skipped. The pool quoted zero ${cfg.nativeSymbol} back.`, `${trade.id}-quote`);
       continue;
     }
     if (!spend(echo.holder, "copy_sell", symbol)) continue;
@@ -388,7 +392,7 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
     }
     record(state, echo, decision.kind === "death" ? "death" : "hold", "MIMQ", decision.reason, move.id);
     if (decision.kind !== "death") continue;
-    if (!unwind(state, echo, actions, input, cfg.slippageBps, spend)) continue;
+    if (!unwind(state, echo, actions, input, cfg.slippageBps, spend, cfg.nativeSymbol)) continue;
     echo.alive = false;
     echo.hypeBalance = 0n;
     echo.positions = {};
@@ -438,7 +442,7 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
       }),
     );
     state.lastWinnerDay = day;
-    if (ranked.length > 0 && spend(addr(ranked[0].holder), "pay", "HYPE")) {
+    if (ranked.length > 0 && spend(addr(ranked[0].holder), "pay", cfg.nativeSymbol)) {
       actions.push({ type: "pay_winners", holders: ranked.map((row) => addr(row.holder)) });
       pushEvent(state, {
         id: `winners-${closedStart}`,
@@ -447,7 +451,7 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
         name: "Winners",
         echoWallet: ranked[0].echoWallet,
         kind: "claim",
-        tokenSymbol: "HYPE",
+        tokenSymbol: cfg.nativeSymbol,
         reason: `Paid the daily three. ${ranked.map((row, index) => `${index + 1}. ${shortName(row.holder)}`).join(" ")}`,
       });
     }
@@ -463,6 +467,7 @@ function unwind(
   input: StepInput,
   slippageBps: bigint,
   spend: (holder: Address, kind: string, token: string) => boolean,
+  nativeSymbol: string,
 ): boolean {
   for (const [token, raw] of Object.entries(echo.positions)) {
     const amount = BigInt(raw);
@@ -481,7 +486,7 @@ function unwind(
       minOut: floor,
     });
   }
-  if (!spend(echo.holder, "claim", "HYPE")) return false;
+  if (!spend(echo.holder, "claim", nativeSymbol)) return false;
   actions.push({ type: "claim", holder: echo.holder });
   if (!spend(echo.holder, "kill", "MIMQ")) return false;
   actions.push({

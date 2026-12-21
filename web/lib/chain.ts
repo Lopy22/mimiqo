@@ -1,8 +1,3 @@
-export const TESTNET_CHAIN_ID = 99801;
-export const MAINNET_CHAIN_ID = 99901;
-export const TESTNET_CHAIN_HEX = "0x185d9";
-export const TESTNET_RPC = "https://testnet-rpc.elysium.kinetiq.xyz";
-export const TESTNET_EXPLORER = "https://testnet.elysium.kinetiq.xyz";
 export const MINT_USD = 50n * 10n ** 18n;
 
 export type ContractBook = {
@@ -15,8 +10,46 @@ export type ContractBook = {
   oracle: `0x${string}`;
 };
 
-/** Public Elysium testnet addresses already deployed. Override with NEXT_PUBLIC_* if they change. */
-export const TESTNET_CONTRACTS: ContractBook = {
+export type ChainMeta = {
+  profile: string;
+  chainId: number;
+  chainIdHex: `0x${string}`;
+  chainName: string;
+  nativeName: string;
+  nativeSymbol: string;
+  nativeDecimals: number;
+  rpcUrl: string;
+  explorerUrl: string;
+  isTestnet: boolean;
+  contracts: ContractBook;
+};
+
+/** Ink Sepolia defaults for the browser bundle. Live values come from /api/contracts. */
+export const DEFAULT_CHAIN: Omit<ChainMeta, "contracts"> = {
+  profile: process.env.NEXT_PUBLIC_CHAIN_PROFILE || "ink-sepolia",
+  chainId: Number(process.env.NEXT_PUBLIC_CHAIN_ID || 763373),
+  chainIdHex: (process.env.NEXT_PUBLIC_CHAIN_ID_HEX || "0xba5ed") as `0x${string}`,
+  chainName: process.env.NEXT_PUBLIC_CHAIN_NAME || "Ink Sepolia",
+  nativeName: process.env.NEXT_PUBLIC_NATIVE_NAME || "Ether",
+  nativeSymbol: process.env.NEXT_PUBLIC_NATIVE_SYMBOL || "ETH",
+  nativeDecimals: 18,
+  rpcUrl: process.env.NEXT_PUBLIC_RPC_URL || "https://rpc-gel-sepolia.inkonchain.com",
+  explorerUrl: process.env.NEXT_PUBLIC_EXPLORER_URL || "https://explorer-sepolia.inkonchain.com",
+  isTestnet: true,
+};
+
+export const EMPTY_CONTRACTS: ContractBook = {
+  bay: "0x0000000000000000000000000000000000000000",
+  echoToken: "0x0000000000000000000000000000000000000000",
+  echoNft: "0x0000000000000000000000000000000000000000",
+  venue: "0x0000000000000000000000000000000000000000",
+  distributor: "0x0000000000000000000000000000000000000000",
+  router: "0x0000000000000000000000000000000000000000",
+  oracle: "0x0000000000000000000000000000000000000000",
+};
+
+/** Public Elysium testnet addresses already deployed. Used only when that profile is active and no deployments file is present. */
+export const ELYSIUM_TESTNET_CONTRACTS: ContractBook = {
   bay: "0x0826c93013424775E8f075d2b4D827592fe0291D",
   echoToken: "0xC36a528a60B725881DF04D32f9f18F587eb1655a",
   echoNft: "0xE4D5a24eC9a091314dd3DfF2B7135aC517D16eD2",
@@ -43,16 +76,20 @@ export const erc20Abi = [
   { type: "function", name: "decimals", stateMutability: "view", inputs: [], outputs: [{ type: "uint8" }] },
 ] as const;
 
-export function explorerTx(hash: string): string {
-  return `${TESTNET_EXPLORER}/tx/${hash}`;
+export function explorerTx(hash: string, explorerUrl = DEFAULT_CHAIN.explorerUrl): string {
+  return `${explorerUrl}/tx/${hash}`;
 }
 
-export function explorerAddress(address: string): string {
-  return `${TESTNET_EXPLORER}/address/${address}`;
+export function explorerAddress(address: string, explorerUrl = DEFAULT_CHAIN.explorerUrl): string {
+  return `${explorerUrl}/address/${address}`;
 }
 
 export function nextTokenId(holder: string, lives: bigint): string {
   const base = BigInt(holder);
   if (lives === 0n) return holder.toLowerCase();
   return `0x${(base | (lives << 160n)).toString(16)}`;
+}
+
+export function isZeroAddress(value: string): boolean {
+  return /^0x0{40}$/i.test(value);
 }

@@ -1,14 +1,31 @@
 # Mimiqo architecture
 
-Phase 1 is Elysium **testnet**, chain id **99801**.
+The same codebase runs on Ink and Elysium. Select a profile with `CHAIN_PROFILE` or `CHAIN_ID`.
 
-- RPC: `https://testnet-rpc.elysium.kinetiq.xyz`
-- Explorer: `https://testnet.elysium.kinetiq.xyz`
-- Mainnet chain id **99901** is refused by the deploy script and by the engine before any transaction.
+| Profile | Chain id | Native | RPC | Explorer |
+| --- | --- | --- | --- | --- |
+| `ink-sepolia` (default) | 763373 | ETH | `https://rpc-gel-sepolia.inkonchain.com` | `https://explorer-sepolia.inkonchain.com` |
+| `ink` | 57073 | ETH | `https://rpc-gel.inkonchain.com` | `https://explorer.inkonchain.com` |
+| `elysium-testnet` | 99801 | HYPE | `https://testnet-rpc.elysium.kinetiq.xyz` | `https://testnet.elysium.kinetiq.xyz` |
+| `elysium` | 99901 | HYPE | `https://rpc.elysium.kinetiq.xyz` | `https://elysium.kinetiq.xyz/explorer` |
 
-Montra is the intended mainnet launchpad (Uniswap v4 hook). It is not deployed on testnet, so testnet uses `MockVenue`. Venue calls go through one interface, `IVenue`, so a later phase can point the router at Montra and Uniswap v4 without rewriting the Mimiq wallet. HYPE/USD is `IPriceOracle`. Testnet deploy uses `PoolPriceOracle` over a practice stablecoin pool. Tests also use `MockPriceOracle` when they need to move the price by hand. Ascend, or any other pool, can implement the same oracle interface later.
+- Testnet deploy scripts accept `ink-sepolia` (763373) and `elysium-testnet` (99801) only.
+- Mainnet profiles `ink` (57073) and `elysium` (99901) stay blocked unless `ALLOW_MAINNET=1` **and** that mainnet profile is selected.
+- The engine re-reads `eth_chainId` and refuses to start if it does not match the selected profile.
+- Addresses live in `deployments/<chainId>.json`. Engine state lives in `engine/data/state-<chainId>.json`. Existing `deployments/99801.json` stays valid for Elysium Testnet.
 
-Mainnet addresses, recorded and **not called**:
+Ink Sepolia uses scaled practice economics: 0.02 ETH per pool, 0.005 ETH liquidity floor, and a $3,000 practice ETH price, so $50 activation, $10 death, and the $1 minimum copy work without tripping the floor. Full deploy plus seeding stays inside about 0.12 ETH.
+
+Ink mainnet `$MIMQ` is planned to launch on [Hookit](https://www.hookit.fun/), a Uniswap V4 hook venue. Reference addresses, recorded and **not called**:
+
+| Piece | Address |
+| --- | --- |
+| Uniswap V4 PoolManager | `0x360e68faccca8ca495c1b759fd9eee466db9fb32` |
+| Universal Router | `0x112908dac86e20e7241b0927479ea3bf935d1fa0` |
+
+Hookit contract addresses are not hardcoded. Venue calls go through `IVenue`, and fee claims go through `IFeeAdapter`, so a later Hookit / Uniswap V4 adapter can plug in without rewriting Bay or Distributor.
+
+Elysium mainnet still has the earlier Montra reference addresses, recorded and **not called**:
 
 | Piece | Address |
 | --- | --- |
@@ -17,7 +34,9 @@ Mainnet addresses, recorded and **not called**:
 | LaunchHook | `0x6b1216a40b65c83e9c9e18a562c446697b8cf8ec` |
 | Lens | `0xb4c202910c40c3a83f6c55683460790aaec487d4` |
 
-`MontraFeeAdapter.claimCreatorFees(poolId)` calls `LaunchHook.claim(poolId, adapter)` and then `Distributor.deposit()`. Tests run that against `MockLaunchHook` only. The engine's calldata builder throws if the hook is the mainnet address above.
+Testnet uses `MockVenue`. Native/USD is `IPriceOracle`. Testnet deploy uses `PoolPriceOracle` over a practice stablecoin pool. Tests also use `MockPriceOracle` when they need to move the price by hand.
+
+`MontraFeeAdapter.claimCreatorFees(poolId)` implements `IFeeAdapter`, calls `LaunchHook.claim(poolId, adapter)` and then `Distributor.deposit()`. Tests run that against `MockLaunchHook` only. The engine's calldata builder throws if the hook is the Elysium mainnet Montra address.
 
 ```mermaid
 flowchart LR
@@ -54,7 +73,7 @@ EIP-1167 minimal proxy. The first clone's salt is the holder, so `predictWallet`
 
 - `execute(target, value, data)` — operator only, target must be on Bay's whitelist, and the clone must still be the living wallet.
 - `approveToken` — operator only, spender must be whitelisted.
-- `sweep` — Bay only. Sends the whole HYPE balance. Used inside `kill`.
+- `sweep` — Bay only. Sends the whole native balance. Used inside `kill`.
 - `holder()` — the wallet the Mimiq belongs to.
 
 The hot operator key cannot add whitelist targets. Only the owner can. Pause blocks `activate`, operator `spawn`, and `execute`. `kill` still works so a paused system can wind down.
@@ -65,11 +84,11 @@ Factory and registry.
 
 - `activate()` — the holder (`msg.sender`) opts in. Not paused, no living Mimiq, `holderValueUsd(msg.sender) >= $50`. Protocol contracts and Mimiq wallets cannot call it. Reentrancy-guarded.
 - `spawn(holder)` — operator recovery path with the same mint rules. The engine does **not** call it. A `$MIMQ` transfer never auto-spawns.
-- `kill(holder, reason)` — operator. Does **not** read price. Sweeps HYPE, asks the distributor to recycle, burns the NFT.
+- `kill(holder, reason)` — operator. Does **not** read price. Sweeps the native coin, asks the distributor to recycle, burns the NFT.
 - `walletOf`, `cloneOf` (same address), `echoOf` (token id, or 0).
 - `setOperator`, `pause` / `unpause`.
 
-`holderValueUsd` is balance × $MIMQ spot in HYPE × HYPE/USD.
+`holderValueUsd` is balance × $MIMQ spot in the native coin × native/USD.
 
 ### Router
 
@@ -81,11 +100,11 @@ Factory and registry.
 
 Accounting is per living Mimiq (reward-per-share). `pending` and `accrue` read the claimable amount. `claim` pays the Mimiq wallet, not the caller.
 
-`recycle` runs on death. The dead Mimiq is removed first, then its unclaimed rewards plus the swept HYPE are credited to whoever is still alive. If nobody is left, that HYPE joins the treasury. This is not a 50/50 deposit.
+`recycle` runs on death. The dead Mimiq is removed first, then its unclaimed rewards plus the swept native coin are credited to whoever is still alive. If nobody is left, that native coin joins the treasury. This is not a 50/50 deposit.
 
 `winnerShareBps` defaults to **1000** (10% of the treasury balance). It is a parameter: `setWinnerShareBps` is owner-only. `payWinners` sends an equal slice of that share to one, two, or three living Mimiq wallets.
 
-`emergencyWithdraw(to, amount)` is callable by the owner **or** the Bay operator. It emits `EmergencyWithdraw(caller, to, amount)`. It can take treasury HYPE and, if asked for more, HYPE owed to Mimiqs. That insolvency is the point of the hatch. After a withdrawal that eats into Mimiq funds, later claims can revert until the shortfall is repaired.
+`emergencyWithdraw(to, amount)` is callable by the owner **or** the Bay operator. It emits `EmergencyWithdraw(caller, to, amount)`. It can take treasury native coin and, if asked for more, native coin owed to Mimiqs. That insolvency is the point of the hatch. After a withdrawal that eats into Mimiq funds, later claims can revert until the shortfall is repaired.
 
 ### Practice venue
 
@@ -93,30 +112,28 @@ Accounting is per living Mimiq (reward-per-share). `pending` and `accrue` read t
 
 ## Engine
 
-Node, TypeScript. It polls `eth_getLogs` over HTTP. The public websocket returns 401, so it is not used. A page at the node's ~10k log cap is split by block range, and queries are filtered by address.
+Node, TypeScript. It polls `eth_getLogs` over HTTP. A page at the node's log cap is split by block range, and queries are filtered by address.
 
 Pure modules, all unit-tested:
 
 | Module | Rule |
 | --- | --- |
-| `decisions.ts` / `sizing.ts` | 20% of HYPE, $1 minimum, 2% liquidity cap, 5 minute age, liquidity floor, creator ban, buy-fee above normal, one buy per coin, proportional sell, $MIMQ included |
+| `decisions.ts` / `sizing.ts` | 20% of the native coin, $1 minimum, 2% liquidity cap, 5 minute age, liquidity floor, creator ban, buy-fee above normal, one buy per coin, proportional sell, $MIMQ included |
 | `death.ts` | Kill only after a balance decrease that leaves value under $10. Exact $10 stays. Price-only moves stay. |
 | `gas.ts` | Spend up to 5% of observed `FeesDeposited` totals. The next wei is refused. Skips do not spend gas. |
 | `winners.ts` | Alive, profit, at least one trade. Sort by day trading PnL, then percent gain, then older Mimiq. CSV export. |
 | `detect.ts` | Transfers plus `tx.from`. Router-originated swaps attribute to the holder. |
-| `venues.ts` | Keeper calldata for the fee adapter. Refuses chain 99901 and the mainnet hook. |
+| `venues.ts` | Keeper calldata for the fee adapter. Refuses a chain that does not match the profile, refuses mainnet unless opted in, and refuses the Elysium mainnet Montra hook on testnet. |
 
 Day trading PnL is realized profit on sells that day (average cost, so older bags are costed correctly) plus the mark-to-market of coins bought that day and still held. Fee claims are not profit.
 
 The engine indexes `Spawned` events from Bay. A wallet that activates on mimiqo.xyz is tracked as a living Mimiq, its trades are watched and copied, and the $10 death rule still applies. `$MIMQ` `Transfer` events do not spawn. Passive buyers, snipers, and bots never auto-mint, dilute the fee pool, or spend operator gas.
 
-The process defaults to watch-only. `ENGINE_EXECUTE=1` plus `OPERATOR_PRIVATE_KEY` is required before it will send, and it re-reads `eth_chainId` and refuses anything other than 99801.
-
-Latency target is 1–3 seconds. Blocks are about 100ms. The poll interval is 1 second because the websocket is unavailable.
+The process defaults to watch-only. `ENGINE_EXECUTE=1` plus `OPERATOR_PRIVATE_KEY` is required before it will send, and it re-reads `eth_chainId` and refuses a mismatch with the selected profile.
 
 ## Website
 
-Next.js. The feed, Activate / My Mimiq, `/mimiq/<wallet>`, winners with a CSV download, and a plain-language guide. `/me` connects an injected EVM wallet, switches to Elysium testnet 99801, reads `$MIMQ` balance and `Bay.holderValueUsd`, and lets a qualified holder call `Bay.activate()`. With no live engine, the pages show a labeled sample day in the same sentence shape the engine writes.
+Next.js. The feed, Activate / My Mimiq, `/mimiq/<wallet>`, winners with a CSV download, and a plain-language guide. `/me` connects an injected EVM wallet, switches to the active profile, reads `$MIMQ` balance and `Bay.holderValueUsd`, and lets a qualified holder call `Bay.activate()`. `/api/contracts` returns `chainId`, `chainName`, `nativeSymbol`, `rpcUrl`, `explorerUrl`, and the deployed addresses. With no live engine, the pages show a labeled sample day in the same sentence shape the engine writes.
 
 ## Trust
 

@@ -21,16 +21,18 @@ const mono = IBM_Plex_Mono({
   preload: true,
 });
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://mimiqo.xyz"),
   title: {
     default: "Mimiqo",
     template: "%s · Mimiqo",
   },
-  description: "A soulbound copy-trading Mimiq for wallets that hold $MIMQ on Elysium testnet.",
+  description: "A soulbound copy-trading Mimiq for wallets that hold $MIMQ.",
   openGraph: {
     title: "Mimiqo",
-    description: "A soulbound copy-trading Mimiq for wallets that hold $MIMQ on Elysium testnet.",
+    description: "A soulbound copy-trading Mimiq for wallets that hold $MIMQ.",
     url: "https://mimiqo.xyz",
     siteName: "Mimiqo",
     type: "website",
@@ -46,7 +48,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <SiteHeader />
           <main>{children}</main>
           <footer className="site-foot">
-            <p>Mimiqo · mimiqo.xyz · Elysium testnet, chain 99801. Nothing on this site sends a mainnet transaction.</p>
+            <p>Mimiqo · mimiqo.xyz · {book.chainName}, chain {book.chainId}. Nothing on this site sends a mainnet transaction unless a mainnet profile is explicitly enabled.</p>
             <p>The owner and the operator can emergency-withdraw fees. That power is real, and every use is logged.</p>
           </footer>
         </LiveProvider>

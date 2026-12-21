@@ -174,7 +174,7 @@ contract Mimiq is IERC5192 {
         string memory json = string.concat(
             '{"name":"Mimiq ',
             _short(tokenId),
-            '","description":"A soulbound Mimiq on Elysium. One per wallet, ever. It cannot be transferred. Its contract wallet copies the holder\'s trades.",',
+            '","description":"A soulbound Mimiq. One living Mimiq per wallet. It cannot be transferred. Its contract wallet copies the holder\'s trades.",',
             '"attributes":[{"trait_type":"Tide","value":"',
             _tide(traits.tide),
             '"},{"trait_type":"Signal","value":"',

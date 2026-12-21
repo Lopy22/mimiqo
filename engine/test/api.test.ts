@@ -42,7 +42,10 @@ describe("engine api", () => {
     const snap = snapshotOf(state, 1_763_000_000, 10, 12);
     expect(snap.echoes[0]?.echoValueUsd).toBe("$200.20");
     expect(snap.echoes[0]?.positions[0]?.symbol).toBe("KELP");
-    expect(snap.echoes[0]?.positions[0]?.valueHype).toBe("3.1000 HYPE");
+    expect(snap.echoes[0]?.positions[0]?.valueHype).toBe("3.1000 ETH");
     expect(snap.echoes[0]?.positions[0]?.valueHype).not.toBe("KELP");
+    expect(snap.chainId).toBe(763373);
+    expect(snap.nativeSymbol).toBe("ETH");
+    expect(snap.chainName).toBe("Ink Sepolia");
   });
 });

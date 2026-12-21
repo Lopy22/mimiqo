@@ -27,6 +27,7 @@ export type BuyContext = {
   hypeUsdWad: bigint;
   minBuyUsdWad: bigint;
   maxLiquidityBps: bigint;
+  nativeSymbol?: string;
 };
 
 export type SellContext = {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MAINNET_CHAIN_ID, TESTNET_CHAIN_ID, assertTestnet } from "../src/config.js";
+import { INK_CHAIN_ID, INK_SEPOLIA_CHAIN_ID, MAINNET_CHAIN_ID } from "../src/config.js";
+import { assertLiveChain, profileById } from "../src/chain.js";
 import { decideBuy, decideSell, decideSpawn } from "../src/decisions.js";
 import { decideDeath } from "../src/death.js";
 import { detectHolderTrades, traderIsRouter } from "../src/detect.js";
@@ -434,25 +435,27 @@ describe("daily winners", () => {
 });
 
 describe("chain guard and Montra adapter", () => {
-  it("refuses mainnet and any chain that is not testnet 99801", () => {
-    expect(() => assertTestnet(MAINNET_CHAIN_ID)).toThrow(/99901/);
-    expect(() => assertTestnet(1)).toThrow(/99801/);
-    expect(() => assertTestnet(TESTNET_CHAIN_ID)).not.toThrow();
+  it("refuses mainnet and any chain that does not match the selected profile", () => {
+    const inkSepolia = profileById("ink-sepolia");
+    expect(() => assertLiveChain(MAINNET_CHAIN_ID, inkSepolia)).toThrow(/99901|mainnet/i);
+    expect(() => assertLiveChain(INK_CHAIN_ID, inkSepolia)).toThrow(/57073|mainnet/i);
+    expect(() => assertLiveChain(1, inkSepolia)).toThrow(/does not match/);
+    expect(() => assertLiveChain(INK_SEPOLIA_CHAIN_ID, inkSepolia)).not.toThrow();
   });
 
   it("builds a keeper claim against the testnet adapter and refuses the mainnet hook", () => {
     const poolId = `0x${"11".repeat(32)}` as const;
     const adapter = "0x00000000000000000000000000000000000000a1" as const;
-    const plan = buildKeeperClaim({ chainId: TESTNET_CHAIN_ID, adapter, poolId });
+    const plan = buildKeeperClaim({ chainId: INK_SEPOLIA_CHAIN_ID, adapter, poolId });
     expect(plan.to).toBe(adapter);
     expect(plan.value).toBe(0n);
     expect(plan.data.startsWith("0x")).toBe(true);
     expect(plan.data.toLowerCase()).toContain(poolId.slice(2).toLowerCase());
 
-    expect(() => buildKeeperClaim({ chainId: MAINNET_CHAIN_ID, adapter, poolId })).toThrow(/99901/);
+    expect(() => buildKeeperClaim({ chainId: MAINNET_CHAIN_ID, adapter, poolId })).toThrow(/99901|mainnet|does not match/i);
     expect(() =>
       buildHookClaim({
-        chainId: TESTNET_CHAIN_ID,
+        chainId: INK_SEPOLIA_CHAIN_ID,
         hook: MAINNET_REFERENCES.launchHook as `0x${string}`,
         poolId,
         distributor: "0x00000000000000000000000000000000000000d1",

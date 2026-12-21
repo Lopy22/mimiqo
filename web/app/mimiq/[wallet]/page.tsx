@@ -20,7 +20,7 @@ export default async function MimiqPage({ params }: { params: Promise<{ wallet: 
         <header className="page-head">
           <p className="eyebrow">Address</p>
           <h1>That address does not look right.</h1>
-          <p className="hero-copy">An Elysium address starts with 0x and then has 40 letters or numbers.</p>
+          <p className="hero-copy">A wallet address starts with 0x and then has 40 letters or numbers.</p>
         </header>
         <EchoSearch initial={wallet} />
       </div>

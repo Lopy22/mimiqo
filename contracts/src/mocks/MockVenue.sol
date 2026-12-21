@@ -7,7 +7,7 @@ import {IVenue} from "../interfaces/IVenue.sol";
 import {MockERC20} from "./MockERC20.sol";
 
 /// @title MockVenue
-/// @notice Constant-product launchpad used on Elysium testnet, where Montra is not deployed.
+/// @notice Constant-product launchpad used on testnet, where the mainnet hook venue is not deployed.
 ///         Tracks creator and creation time, charges a buy fee and a normal fee, and sends fees
 ///         to the Distributor. Swap emits a Swap event; the token emits Transfer.
 contract MockVenue is IVenue {

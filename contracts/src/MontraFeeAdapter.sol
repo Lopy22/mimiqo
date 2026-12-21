@@ -2,14 +2,16 @@
 pragma solidity 0.8.28;
 
 import {IDistributor} from "./interfaces/IDistributor.sol";
+import {IFeeAdapter} from "./interfaces/IFeeAdapter.sol";
 import {ILaunchHook} from "./interfaces/ILaunchHook.sol";
 import {Ownable} from "./lib/Ownable.sol";
 import {ReentrancyGuard} from "./lib/ReentrancyGuard.sol";
 
 /// @title MontraFeeAdapter
 /// @notice Keeper calls this to pull creator fees from a LaunchHook into the Distributor.
-///         Phase 1 deploys it against a mock hook on Elysium testnet. It does not know mainnet.
-contract MontraFeeAdapter is Ownable, ReentrancyGuard {
+///         Testnet deploys it against a mock hook. It does not know mainnet. A later Hookit adapter
+///         can implement IFeeAdapter the same way.
+contract MontraFeeAdapter is IFeeAdapter, Ownable, ReentrancyGuard {
     IDistributor public distributor;
     ILaunchHook public launchHook;
     address public keeper;

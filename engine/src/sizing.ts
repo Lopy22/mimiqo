@@ -20,7 +20,9 @@ export function sizeBuy(input: {
   minBuyUsdWad: bigint;
   liquidityHype: bigint;
   maxLiquidityBps: bigint;
+  nativeSymbol?: string;
 }): SizeResult {
+  const symbol = input.nativeSymbol ?? "HYPE";
   const desired = (input.echoHypeBalance * input.copyBps) / 10_000n;
   const desiredUsd = hypeToUsd(desired, input.hypeUsdWad);
   if (desired === 0n || desiredUsd < input.minBuyUsdWad) {
@@ -28,7 +30,7 @@ export function sizeBuy(input: {
       ok: false,
       amount: 0n,
       code: "below_min_notional",
-      reason: "Skipped. 20% of this Mimiq's HYPE is worth less than $1.",
+      reason: `Skipped. 20% of this Mimiq's ${symbol} is worth less than $1.`,
     };
   }
 
@@ -47,7 +49,7 @@ export function sizeBuy(input: {
       ok: true,
       amount: cap,
       capped: true,
-      reason: `Copied the buy, but capped it at 2% of the coin's liquidity (${formatHype(cap)} HYPE).`,
+      reason: `Copied the buy, but capped it at 2% of the coin's liquidity (${formatHype(cap)} ${symbol}).`,
     };
   }
 
@@ -55,7 +57,7 @@ export function sizeBuy(input: {
     ok: true,
     amount: desired,
     capped: false,
-    reason: `Copied the buy with 20% of this Mimiq's HYPE (${formatHype(desired)} HYPE).`,
+    reason: `Copied the buy with 20% of this Mimiq's ${symbol} (${formatHype(desired)} ${symbol}).`,
   };
 }
 

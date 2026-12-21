@@ -15,6 +15,7 @@ function dollars(label: string): number | null {
 
 export function WalletView({ wallet }: { wallet: string }) {
   const { book } = useLive();
+  const symbol = book.nativeSymbol ?? "ETH";
   const echo = findEcho(book, wallet);
   if (!echo) {
     return (
@@ -62,7 +63,7 @@ export function WalletView({ wallet }: { wallet: string }) {
           <h1>{echo.name}</h1>
           <p className="hero-copy">{echo.summary}</p>
           <dl className="kv">
-            <div><dt>HYPE balance</dt><dd>{echo.hypeBalance}</dd></div>
+            <div><dt>{symbol} balance</dt><dd>{echo.hypeBalance}</dd></div>
             <div><dt>$MIMQ held</dt><dd>{echo.echoValueUsd}</dd></div>
             <div><dt>Day PnL</dt><dd>{echo.dayPnlHype}</dd></div>
             <div><dt>Trades</dt><dd>{echo.tradeCount}</dd></div>
@@ -110,7 +111,7 @@ export function WalletView({ wallet }: { wallet: string }) {
           <span>{echo.positions.length}</span>
         </header>
         {echo.positions.length === 0 ? (
-          <p className="empty-block">{echo.alive ? "This Mimiq holds no coins yet." : "A stopped Mimiq’s coins are sold before its HYPE is shared out."}</p>
+          <p className="empty-block">{echo.alive ? "This Mimiq holds no coins yet." : `A stopped Mimiq’s coins are sold before its ${symbol} is shared out.`}</p>
         ) : (
           <div className="table-scroll">
             <table className="tape">

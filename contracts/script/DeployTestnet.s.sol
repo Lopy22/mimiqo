@@ -13,17 +13,24 @@ import {MockERC20} from "../src/mocks/MockERC20.sol";
 import {MockLaunchHook} from "../src/mocks/MockLaunchHook.sol";
 import {MockVenue} from "../src/mocks/MockVenue.sol";
 
-/// @notice Deploys Mimiqo to Elysium testnet (chain 99801) only.
-///         Reverts on every other chain, including mainnet 99901.
+/// @notice Deploys Mimiqo to a supported testnet: Ink Sepolia (763373) or Elysium Testnet (99801).
+///         Reverts on every other chain, including Ink mainnet 57073 and Elysium mainnet 99901.
 ///         Run through script/deploy-testnet.mjs so a missing key never reaches this broadcast.
 contract DeployTestnet is Script {
     function run() external {
-        require(block.chainid == 99801, "Refusing to deploy: Mimiqo phase 1 is Elysium testnet 99801 only");
+        require(
+            block.chainid == 763373 || block.chainid == 99801,
+            "Refusing to deploy: testnet scripts allow Ink Sepolia 763373 or Elysium Testnet 99801 only"
+        );
 
         uint256 pk = vm.envUint("DEPLOYER_PRIVATE_KEY");
         address deployer = vm.addr(pk);
-        uint256 seed = vm.envOr("SEED_HYPE_WEI", uint256(0.2 ether));
+        uint256 defaultSeed = block.chainid == 763373 ? uint256(0.02 ether) : uint256(0.2 ether);
+        uint256 seed = vm.envOr("SEED_NATIVE_WEI", vm.envOr("SEED_HYPE_WEI", defaultSeed));
         require(seed > 0, "seed");
+        uint256 defaultUsd = block.chainid == 763373 ? uint256(3000) : uint256(20);
+        uint256 nativeUsd = vm.envOr("NATIVE_USD", defaultUsd);
+        require(nativeUsd > 0, "native usd");
 
         vm.startBroadcast(pk);
 
@@ -51,17 +58,16 @@ contract DeployTestnet is Script {
         MockLaunchHook hook = new MockLaunchHook();
         MontraFeeAdapter adapter = new MontraFeeAdapter(address(distributor), address(hook), deployer);
 
-        // $MIMQ pool: equal HYPE and MIMQ, so 1 MIMQ starts at 1 HYPE. The stable pool prices HYPE at $20.
-        // Log keys stay ECHO_TOKEN and ECHO_NFT so they match deployments/99801.json.
+        // $MIMQ pool: equal native coin and MIMQ, so 1 MIMQ starts at 1 native. The stable pool prices the native coin.
+        // Log keys stay ECHO_TOKEN and ECHO_NFT so they match deployments/<chainId>.json.
         echoToken.mint(deployer, 1_000_000 ether);
         echoToken.approve(address(venue), type(uint256).max);
         venue.list(address(echoToken), deployer, 100, 100);
         venue.addLiquidity{value: seed}(address(echoToken), seed);
 
-        // Stable pool used by the HYPE/USD oracle. `seed` HYPE against 20 * (seed/1e18) USDC
-        // would vary the price. Keep it simple: 1 HYPE : 20 USDC when seed is 1 ether => $20.
-        // If SEED_HYPE_WEI changes, USDC liquidity scales so the price stays $20.
-        uint256 stableTokens = seed * 20;
+        // Stable pool used by the native/USD oracle. seed native against seed * nativeUsd USDC
+        // keeps the practice price at nativeUsd dollars. Elysium stays $20. Ink Sepolia uses $3,000.
+        uint256 stableTokens = seed * nativeUsd;
         stable.mint(deployer, stableTokens);
         stable.approve(address(venue), type(uint256).max);
         venue.list(address(stable), deployer, 0, 0);
@@ -90,6 +96,8 @@ contract DeployTestnet is Script {
         console2.log("MEME_KELP", kelp);
         console2.log("MEME_DRIFT", drift);
         console2.log("MEME_GLASS", glass);
+        console2.log("SEED", seed);
+        console2.log("NATIVE_USD", nativeUsd);
     }
 
     function _seedMeme(MockVenue venue, string memory name, string memory symbol, address creator, uint256 seed)

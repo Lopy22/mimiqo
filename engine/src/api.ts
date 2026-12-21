@@ -5,6 +5,7 @@ export type Snapshot = {
   mode: "live";
   chainId: number;
   chainName: string;
+  nativeSymbol?: string;
   rpcUrl: string;
   explorerUrl: string;
   dayLabel: string;

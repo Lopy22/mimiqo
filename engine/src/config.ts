@@ -1,20 +1,13 @@
-/** Elysium testnet. Phase 1 never speaks to mainnet. */
-export const TESTNET_CHAIN_ID = 99801;
-export const MAINNET_CHAIN_ID = 99901;
+import { minLiquidityWei, resolveProfile, rpcUrlFor, type ChainProfile } from "./chain.js";
 
 export const DEFAULTS = {
-  chainId: TESTNET_CHAIN_ID,
-  rpcUrl: "https://testnet-rpc.elysium.kinetiq.xyz",
-  explorerUrl: "https://testnet.elysium.kinetiq.xyz",
-  /** Copy buys with this share of the Mimiq's HYPE. 20%. */
+  /** Copy buys with this share of the Mimiq's native coin. 20%. */
   copyBps: 2_000n,
   /** A copy buy must be worth at least $1. 18-decimal USD. */
   minBuyUsdWad: 10n ** 18n,
   /** Skip coins younger than this. Five minutes. */
   minCoinAgeSec: 5 * 60,
-  /** Skip pools with less HYPE than this. Configurable. Default 1 HYPE. */
-  minLiquidityHype: 10n ** 18n,
-  /** Never buy more than this share of the pool's HYPE. 2%. */
+  /** Never buy more than this share of the pool's native coin. 2%. */
   maxLiquidityBps: 200n,
   /** Gas paid by the engine cannot exceed this share of fees collected. 5%. */
   gasFeeBps: 500n,
@@ -29,13 +22,20 @@ export const DEFAULTS = {
   pollIntervalMs: 1_000,
 } as const;
 
-export function assertTestnet(chainId: number): void {
-  if (chainId === MAINNET_CHAIN_ID) {
-    throw new Error(
-      "Refusing chain 99901 (Elysium mainnet). Mimiqo phase 1 is testnet 99801 only, and it will not send a mainnet transaction.",
-    );
-  }
-  if (chainId !== TESTNET_CHAIN_ID) {
-    throw new Error(`Refusing chain ${chainId}. Mimiqo phase 1 only runs on Elysium testnet 99801.`);
-  }
+export function engineDefaults(profile: ChainProfile = resolveProfile()) {
+  return {
+    ...DEFAULTS,
+    chainId: profile.chainId,
+    rpcUrl: rpcUrlFor(profile),
+    explorerUrl: process.env.EXPLORER_URL || profile.explorerUrl,
+    nativeSymbol: profile.nativeSymbol,
+    /** Skip pools with less native coin than this. Configurable. */
+    minLiquidityHype: minLiquidityWei(profile),
+  };
 }
+
+/** Kept so older tests and callers can still name the Elysium ids. Prefer profile checks. */
+export const TESTNET_CHAIN_ID = 99801;
+export const MAINNET_CHAIN_ID = 99901;
+export const INK_SEPOLIA_CHAIN_ID = 763373;
+export const INK_CHAIN_ID = 57073;

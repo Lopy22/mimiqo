@@ -1,0 +1,22 @@
+{
+  "id": "elysium-testnet",
+  "chainId": 99801,
+  "chainIdHex": "0x185d9",
+  "name": "Elysium Testnet",
+  "nativeName": "HYPE",
+  "nativeSymbol": "HYPE",
+  "nativeDecimals": 18,
+  "rpcUrl": "https://testnet-rpc.elysium.kinetiq.xyz",
+  "rpcFallbackUrl": "",
+  "explorerUrl": "https://testnet.elysium.kinetiq.xyz",
+  "weth": "",
+  "isTestnet": true,
+  "deploymentsFile": "deployments/99801.json",
+  "stateFile": "engine/data/state-99801.json",
+  "seedNativeWei": "200000000000000000",
+  "gasCushionWei": "500000000000000000",
+  "minLiquidityWei": "1000000000000000000",
+  "deepenNativeWei": "2500000000000000000",
+  "nativeUsd": 20,
+  "notes": "Existing Elysium testnet demo. deployments/99801.json stays the address book. Practice oracle prices HYPE at $20."
+}

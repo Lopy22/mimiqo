@@ -1,0 +1,28 @@
+{
+  "id": "elysium",
+  "chainId": 99901,
+  "chainIdHex": "0x1863d",
+  "name": "Elysium",
+  "nativeName": "HYPE",
+  "nativeSymbol": "HYPE",
+  "nativeDecimals": 18,
+  "rpcUrl": "https://rpc.elysium.kinetiq.xyz",
+  "rpcFallbackUrl": "",
+  "explorerUrl": "https://elysium.kinetiq.xyz/explorer",
+  "weth": "",
+  "isTestnet": false,
+  "deploymentsFile": "deployments/99901.json",
+  "stateFile": "engine/data/state-99901.json",
+  "seedNativeWei": "200000000000000000",
+  "gasCushionWei": "500000000000000000",
+  "minLiquidityWei": "1000000000000000000",
+  "deepenNativeWei": "2500000000000000000",
+  "nativeUsd": 20,
+  "launch": {
+    "token": "$MIMQ",
+    "venue": "Montra",
+    "standard": "Uniswap V4 hook",
+    "note": "Elysium mainnet is planned after Ink. Montra addresses already recorded in docs/ARCHITECTURE.md are reference only."
+  },
+  "notes": "Elysium mainnet is blocked unless ALLOW_MAINNET=1 and this profile is selected."
+}

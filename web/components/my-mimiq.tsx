@@ -6,11 +6,13 @@ import { MembershipCard } from "@/components/membership-card";
 import { useLive } from "@/components/live-provider";
 import type { EchoProfile } from "@/lib/present";
 
-const RULES = [
-  ["Activate", "Hold $50 of $MIMQ, then click Activate Mimiq. Buying the coin does not mint a broker."],
-  ["On duty", "20% of the broker’s HYPE, at least $1, capped at 2% of the pool."],
-  ["Retire", "Only after a sale or transfer leaves under $10. The dead one never comes back."],
-];
+function rules(symbol: string) {
+  return [
+    ["Activate", "Hold $50 of $MIMQ, then click Activate Mimiq. Buying the coin does not mint a broker."],
+    ["On duty", `20% of the broker’s ${symbol}, at least $1, capped at 2% of the pool.`],
+    ["Retire", "Only after a sale or transfer leaves under $10. The dead one never comes back."],
+  ];
+}
 
 function currentEchoes(echoes: EchoProfile[]): EchoProfile[] {
   const chosen = new Map<string, EchoProfile>();
@@ -36,7 +38,7 @@ export function MyMimiq() {
       <ActivatePanel />
       <EchoSearch />
       <section className="rule-row">
-        {RULES.map(([title, body]) => (
+        {rules(book.nativeSymbol ?? "ETH").map(([title, body]) => (
           <article key={title}>
             <h2>{title}</h2>
             <p>{body}</p>

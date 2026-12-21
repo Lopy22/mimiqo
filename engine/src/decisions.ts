@@ -29,7 +29,7 @@ export function decideBuy(ctx: BuyContext): Decision {
     return {
       kind: "skip",
       code: "liquidity_below_floor",
-      reason: "Skipped. The pool's HYPE liquidity is under the configured floor.",
+      reason: `Skipped. The pool's ${ctx.nativeSymbol ?? "HYPE"} liquidity is under the configured floor.`,
     };
   }
   if (ctx.buyFeeBps > ctx.normalFeeBps) {
@@ -54,6 +54,7 @@ export function decideBuy(ctx: BuyContext): Decision {
     minBuyUsdWad: ctx.minBuyUsdWad,
     liquidityHype: ctx.liquidityHype,
     maxLiquidityBps: ctx.maxLiquidityBps,
+    nativeSymbol: ctx.nativeSymbol,
   });
   if (!sized.ok) {
     return { kind: "skip", code: sized.code, reason: sized.reason };

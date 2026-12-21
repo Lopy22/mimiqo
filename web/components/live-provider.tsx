@@ -45,13 +45,14 @@ export function useLive(): LiveValue {
   return value;
 }
 
-const EXTRA: Array<Pick<Entry, "kind" | "tokenSymbol" | "reason" | "amount" | "name">> = [
+function extraEvents(symbol: string): Array<Pick<Entry, "kind" | "tokenSymbol" | "reason" | "amount" | "name">> {
+  return [
   {
     kind: "copy_buy",
     name: "Ada",
     tokenSymbol: "KELP",
-    reason: "Copied the buy with 20% of this Mimiq's HYPE (0.6400 HYPE).",
-    amount: "0.64 HYPE",
+    reason: `Copied the buy with 20% of this Mimiq's ${symbol} (0.6400 ${symbol}).`,
+    amount: `0.64 ${symbol}`,
   },
   {
     kind: "skip",
@@ -69,9 +70,9 @@ const EXTRA: Array<Pick<Entry, "kind" | "tokenSymbol" | "reason" | "amount" | "n
   {
     kind: "claim",
     name: "All living",
-    tokenSymbol: "HYPE",
+    tokenSymbol: symbol,
     reason: "A fee drop just landed. Half stays with the treasury. Half is shared by every living Mimiq.",
-    amount: "0.50 HYPE",
+    amount: `0.50 ${symbol}`,
   },
   {
     kind: "spawn",
@@ -98,7 +99,8 @@ const EXTRA: Array<Pick<Entry, "kind" | "tokenSymbol" | "reason" | "amount" | "n
     tokenSymbol: "NOVA",
     reason: "Skipped. The buy fee is 30.00% and the pool's normal fee is 1.00%. That is an anti-snipe window.",
   },
-];
+  ];
+}
 
 function holderFor(book: Book, name: string): string {
   const known = book.echoes.find((echo) => echo.name === name)?.holder;
@@ -208,7 +210,8 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
         timer = window.setTimeout(push, 200);
         return;
       }
-      const template = EXTRA[script.current % EXTRA.length];
+      const extras = extraEvents(book.nativeSymbol ?? "ETH");
+      const template = extras[script.current % extras.length];
       script.current += 1;
       const holder = holderFor(book, template.name);
       const entry: Entry = {

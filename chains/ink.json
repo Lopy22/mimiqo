@@ -1,0 +1,31 @@
+{
+  "id": "ink",
+  "chainId": 57073,
+  "chainIdHex": "0xdef1",
+  "name": "Ink",
+  "nativeName": "Ether",
+  "nativeSymbol": "ETH",
+  "nativeDecimals": 18,
+  "rpcUrl": "https://rpc-gel.inkonchain.com",
+  "rpcFallbackUrl": "https://rpc-qnd.inkonchain.com",
+  "explorerUrl": "https://explorer.inkonchain.com",
+  "weth": "0x4200000000000000000000000000000000000006",
+  "isTestnet": false,
+  "deploymentsFile": "deployments/57073.json",
+  "stateFile": "engine/data/state-57073.json",
+  "seedNativeWei": "200000000000000000",
+  "gasCushionWei": "50000000000000000",
+  "minLiquidityWei": "10000000000000000",
+  "deepenNativeWei": "100000000000000000",
+  "nativeUsd": 3000,
+  "launch": {
+    "token": "$MIMQ",
+    "venue": "Hookit",
+    "url": "https://www.hookit.fun/",
+    "standard": "Uniswap V4 hooks",
+    "poolManager": "0x360e68faccca8ca495c1b759fd9eee466db9fb32",
+    "universalRouter": "0x112908dac86e20e7241b0927479ea3bf935d1fa0",
+    "note": "Mainnet $MIMQ launch target is Hookit. Hookit contract addresses are not hardcoded here because they are not verified in this repository. A later IVenue / IFeeAdapter can point at Hookit and Uniswap V4 without changing Bay or Distributor."
+  },
+  "notes": "Ink mainnet is blocked unless ALLOW_MAINNET=1 and this profile is selected."
+}

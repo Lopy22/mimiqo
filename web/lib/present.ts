@@ -52,6 +52,7 @@ export type Book = {
   mode: "sample" | "live";
   chainId: number;
   chainName: string;
+  nativeSymbol?: string;
   rpcUrl: string;
   explorerUrl: string;
   dayLabel: string;

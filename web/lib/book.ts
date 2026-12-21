@@ -1,6 +1,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import type { Book } from "./present";
+import { publicChain, resolveWebProfile } from "./profile";
 
 export type { Book, EchoProfile, Entry, Kind, Position, Winner } from "./present";
 export { entriesFor, echoesFor, findEcho, isAddress, kindLabel, shortAddress } from "./present";
@@ -16,10 +17,11 @@ const WDEE = "0xdddddddddddddddddddddddddddddddddddddddd";
 
 export const sampleBook: Book = {
   mode: "sample",
-  chainId: 99801,
-  chainName: "Elysium testnet",
-  rpcUrl: "https://testnet-rpc.elysium.kinetiq.xyz",
-  explorerUrl: "https://testnet.elysium.kinetiq.xyz",
+  chainId: 763373,
+  chainName: "Ink Sepolia",
+  nativeSymbol: "ETH",
+  rpcUrl: "https://rpc-gel-sepolia.inkonchain.com",
+  explorerUrl: "https://explorer-sepolia.inkonchain.com",
   dayLabel: "30 November 2026, UTC",
   winnerShareLabel: "10% of treasury fees (a setting, default 10%)",
   echoes: [
@@ -376,19 +378,33 @@ export function winnersToCsv(book: Book): string {
   return [header, ...lines].join("\n") + "\n";
 }
 
+function withChain(book: Book): Book {
+  const chain = publicChain(resolveWebProfile());
+  const symbol = chain.nativeSymbol;
+  const localized = JSON.parse(JSON.stringify(book).replaceAll("HYPE", symbol)) as Book;
+  return {
+    ...localized,
+    chainId: chain.chainId,
+    chainName: chain.chainName,
+    nativeSymbol: symbol,
+    rpcUrl: chain.rpcUrl,
+    explorerUrl: chain.explorerUrl,
+  };
+}
+
 export function getBook(): Book {
   const livePath = path.join(process.cwd(), "data", "live.json");
   if (existsSync(livePath)) {
     try {
       const parsed = JSON.parse(readFileSync(livePath, "utf8")) as Book;
       if (parsed && Array.isArray(parsed.entries) && Array.isArray(parsed.echoes)) {
-        return { ...parsed, mode: "live" };
+        return withChain({ ...parsed, mode: "live" });
       }
     } catch {
-      return sampleBook;
+      return withChain(sampleBook);
     }
   }
-  return sampleBook;
+  return withChain(sampleBook);
 }
 
 

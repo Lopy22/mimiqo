@@ -1,5 +1,5 @@
 import { readFileSync, existsSync } from "node:fs";
-import path from "node:path";
+import { deploymentsPath, resolveProfile } from "./chain.js";
 import type { Address } from "./loop.js";
 
 export type Addresses = {
@@ -13,8 +13,10 @@ export type Addresses = {
   memes: Record<string, Address>;
 };
 
-export function loadAddresses(file = process.env.DEPLOYMENTS_FILE ?? path.resolve("deployments/99801.json")): Addresses {
-  const fromFile = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Record<string, string>) : {};
+export function loadAddresses(file?: string): Addresses {
+  const profile = resolveProfile();
+  const resolved = file ?? deploymentsPath(profile);
+  const fromFile = existsSync(resolved) ? (JSON.parse(readFileSync(resolved, "utf8")) as Record<string, string>) : {};
   const pick = (...names: string[]): string | undefined =>
     names.map((name) => process.env[name] || fromFile[name]).find(Boolean);
 
@@ -32,7 +34,7 @@ export function loadAddresses(file = process.env.DEPLOYMENTS_FILE ?? path.resolv
   ].filter(([, value]) => !value);
   if (missing.length > 0) {
     throw new Error(
-      `Missing deployment addresses: ${missing.map(([name]) => name).join(", ")}. Put them in deployments/99801.json or the environment. No transaction was sent.`,
+      `Missing deployment addresses: ${missing.map(([name]) => name).join(", ")}. Put them in ${profile.deploymentsFile} or the environment. No transaction was sent.`,
     );
   }
   const memes: Record<string, Address> = {};

@@ -10,7 +10,10 @@ ffi = false
 fs_permissions = [{ access = "read", path = "./" }]
 
 [rpc_endpoints]
+ink_sepolia = "https://rpc-gel-sepolia.inkonchain.com"
+ink = "https://rpc-gel.inkonchain.com"
 elysium_testnet = "https://testnet-rpc.elysium.kinetiq.xyz"
+elysium = "https://rpc.elysium.kinetiq.xyz"
 
 [fmt]
 line_length = 120

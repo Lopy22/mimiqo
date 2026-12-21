@@ -1,0 +1,22 @@
+{
+  "id": "ink-sepolia",
+  "chainId": 763373,
+  "chainIdHex": "0xba5ed",
+  "name": "Ink Sepolia",
+  "nativeName": "Ether",
+  "nativeSymbol": "ETH",
+  "nativeDecimals": 18,
+  "rpcUrl": "https://rpc-gel-sepolia.inkonchain.com",
+  "rpcFallbackUrl": "https://rpc-qnd-sepolia.inkonchain.com",
+  "explorerUrl": "https://explorer-sepolia.inkonchain.com",
+  "weth": "0x4200000000000000000000000000000000000006",
+  "isTestnet": true,
+  "deploymentsFile": "deployments/763373.json",
+  "stateFile": "engine/data/state-763373.json",
+  "seedNativeWei": "20000000000000000",
+  "gasCushionWei": "20000000000000000",
+  "minLiquidityWei": "5000000000000000",
+  "deepenNativeWei": "40000000000000000",
+  "nativeUsd": 3000,
+  "notes": "Default upcoming testnet. Practice pools seed 0.02 ETH each so a 2% copy can still clear the $1 minimum at the $3,000 ETH practice price. Five pools plus a 0.02 ETH gas cushion stay inside about 0.12 ETH, under the 0.15 ETH budget. Liquidity floor is 0.005 ETH, below the seed, so copies are not skipped for thin pools."
+}

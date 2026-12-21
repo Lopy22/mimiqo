@@ -6,7 +6,7 @@ import { StatStrip } from "@/components/stat-strip";
 import { TradeTable } from "@/components/trade-table";
 import { useLive } from "@/components/live-provider";
 
-function Pools({ fees, living }: { fees: number; living: number }) {
+function Pools({ fees, living, symbol }: { fees: number; living: number; symbol: string }) {
   const treasury = fees / 2;
   const daily = treasury * 0.1;
   return (
@@ -18,17 +18,17 @@ function Pools({ fees, living }: { fees: number; living: number }) {
       <dl className="pools">
         <div>
           <dt>Treasury</dt>
-          <dd>{treasury.toFixed(2)} HYPE</dd>
+          <dd>{treasury.toFixed(2)} {symbol}</dd>
           <p>Half of fees stay here.</p>
         </div>
         <div>
           <dt>Living share</dt>
-          <dd>{treasury.toFixed(2)} HYPE</dd>
+          <dd>{treasury.toFixed(2)} {symbol}</dd>
           <p>Split across {living} brokers on duty.</p>
         </div>
         <div>
           <dt>Daily three</dt>
-          <dd>{daily.toFixed(2)} HYPE</dd>
+          <dd>{daily.toFixed(2)} {symbol}</dd>
           <p>10% of the treasury, a setting.</p>
         </div>
       </dl>
@@ -48,7 +48,7 @@ export function Desk() {
         <TradeTable rows={live.events} />
         <aside className="rail">
           <Leaderboard limit={3} />
-          <Pools fees={live.fees} living={live.living} />
+          <Pools fees={live.fees} living={live.living} symbol={live.book.nativeSymbol ?? "ETH"} />
           <Link className="text-link" href="/winners">Open the full board</Link>
         </aside>
       </div>

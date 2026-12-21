@@ -14,15 +14,14 @@ import {
 import { BrokerPortrait } from "@/components/broker-portrait";
 import { friendlyError } from "@/lib/activate-errors";
 import {
-  TESTNET_CHAIN_HEX,
-  TESTNET_CHAIN_ID,
-  TESTNET_CONTRACTS,
-  TESTNET_EXPLORER,
-  TESTNET_RPC,
+  DEFAULT_CHAIN,
+  EMPTY_CONTRACTS,
   bayAbi,
   erc20Abi,
   explorerTx,
+  isZeroAddress,
   nextTokenId,
+  type ChainMeta,
   type ContractBook,
 } from "@/lib/chain";
 import { brokerOf, callSign } from "@/lib/broker";
@@ -57,8 +56,6 @@ declare global {
   }
 }
 
-const publicClient = createPublicClient({ transport: http(TESTNET_RPC) });
-
 function money(wad: bigint): string {
   const whole = wad / 10n ** 18n;
   const cents = (wad % 10n ** 18n) / 10n ** 16n;
@@ -71,14 +68,19 @@ function tokens(amount: bigint, decimals: number): string {
   return `${Number(whole).toLocaleString("en-US")}${frac ? `.${frac.slice(0, 4)}` : ""}`;
 }
 
-async function loadContracts(): Promise<ContractBook> {
+async function loadChain(): Promise<ChainMeta> {
   try {
     const response = await fetch("/api/contracts", { cache: "no-store" });
-    if (!response.ok) return TESTNET_CONTRACTS;
-    const body = (await response.json()) as { contracts?: ContractBook };
-    return body.contracts ?? TESTNET_CONTRACTS;
+    if (!response.ok) return { ...DEFAULT_CHAIN, contracts: EMPTY_CONTRACTS };
+    const body = (await response.json()) as Partial<ChainMeta> & { contracts?: ContractBook };
+    return {
+      ...DEFAULT_CHAIN,
+      ...body,
+      chainIdHex: (body.chainIdHex ?? DEFAULT_CHAIN.chainIdHex) as `0x${string}`,
+      contracts: body.contracts ?? EMPTY_CONTRACTS,
+    };
   } catch {
-    return TESTNET_CONTRACTS;
+    return { ...DEFAULT_CHAIN, contracts: EMPTY_CONTRACTS };
   }
 }
 
@@ -88,37 +90,43 @@ export function ActivatePanel() {
   const [status, setStatus] = useState<Status | null>(null);
   const [message, setMessage] = useState("");
   const [txHash, setTxHash] = useState<string | null>(null);
-  const [contracts, setContracts] = useState<ContractBook>(TESTNET_CONTRACTS);
+  const [chain, setChain] = useState<ChainMeta>({ ...DEFAULT_CHAIN, contracts: EMPTY_CONTRACTS });
 
   const ethereum = typeof window === "undefined" ? undefined : window.ethereum;
+  const publicClient = useMemo(() => createPublicClient({ transport: http(chain.rpcUrl) }), [chain.rpcUrl]);
 
-  const readStatus = useCallback(async (holder: Address, book: ContractBook) => {
+  const readStatus = useCallback(async (holder: Address, meta: ChainMeta) => {
     setPhase("reading");
-    const rpcChain = await publicClient.getChainId();
-    if (rpcChain === 99901) throw new Error("mainnet 99901");
-    if (rpcChain !== TESTNET_CHAIN_ID) throw new Error(`chain ${rpcChain}`);
+    if (isZeroAddress(meta.contracts.bay) || isZeroAddress(meta.contracts.echoToken)) {
+      throw new Error(`No Bay is deployed on ${meta.chainName} yet`);
+    }
+    const client = createPublicClient({ transport: http(meta.rpcUrl) });
+    const rpcChain = await client.getChainId();
+    if ((rpcChain === 57073 || rpcChain === 99901) && meta.isTestnet) throw new Error(`mainnet ${rpcChain}`);
+    if (rpcChain !== meta.chainId) throw new Error(`chain ${rpcChain}`);
     let chainId = rpcChain;
     if (window.ethereum) {
       const chainHex = (await window.ethereum.request({ method: "eth_chainId" })) as string;
       chainId = Number.parseInt(chainHex, 16);
     }
 
+    const book = meta.contracts;
     const [mimqBalance, valueUsd, wallet, tokenId, paused, lives, predictedWallet, symbol, decimals, mintUsd] = await Promise.all([
-      publicClient.readContract({ address: book.echoToken, abi: erc20Abi, functionName: "balanceOf", args: [holder] }),
-      publicClient.readContract({ address: book.bay, abi: bayAbi, functionName: "holderValueUsd", args: [holder] }),
-      publicClient.readContract({ address: book.bay, abi: bayAbi, functionName: "walletOf", args: [holder] }),
-      publicClient.readContract({ address: book.bay, abi: bayAbi, functionName: "echoOf", args: [holder] }),
-      publicClient.readContract({ address: book.bay, abi: bayAbi, functionName: "paused" }),
-      publicClient.readContract({ address: book.bay, abi: bayAbi, functionName: "lives", args: [holder] }),
-      publicClient.readContract({ address: book.bay, abi: bayAbi, functionName: "predictWallet", args: [holder] }),
-      publicClient.readContract({ address: book.echoToken, abi: erc20Abi, functionName: "symbol" }),
-      publicClient.readContract({ address: book.echoToken, abi: erc20Abi, functionName: "decimals" }),
-      publicClient.readContract({ address: book.bay, abi: bayAbi, functionName: "MINT_USD" }).catch(() => 50n * 10n ** 18n),
+      client.readContract({ address: book.echoToken, abi: erc20Abi, functionName: "balanceOf", args: [holder] }),
+      client.readContract({ address: book.bay, abi: bayAbi, functionName: "holderValueUsd", args: [holder] }),
+      client.readContract({ address: book.bay, abi: bayAbi, functionName: "walletOf", args: [holder] }),
+      client.readContract({ address: book.bay, abi: bayAbi, functionName: "echoOf", args: [holder] }),
+      client.readContract({ address: book.bay, abi: bayAbi, functionName: "paused" }),
+      client.readContract({ address: book.bay, abi: bayAbi, functionName: "lives", args: [holder] }),
+      client.readContract({ address: book.bay, abi: bayAbi, functionName: "predictWallet", args: [holder] }),
+      client.readContract({ address: book.echoToken, abi: erc20Abi, functionName: "symbol" }),
+      client.readContract({ address: book.echoToken, abi: erc20Abi, functionName: "decimals" }),
+      client.readContract({ address: book.bay, abi: bayAbi, functionName: "MINT_USD" }).catch(() => 50n * 10n ** 18n),
     ]);
 
     let baySupportsActivate = true;
     try {
-      await publicClient.simulateContract({
+      await client.simulateContract({
         account: holder,
         address: book.bay,
         abi: bayAbi,
@@ -153,15 +161,19 @@ export function ActivatePanel() {
     const who = holder ?? account;
     if (!who) return;
     try {
-      const book = await loadContracts();
-      setContracts(book);
-      await readStatus(who, book);
+      const meta = await loadChain();
+      setChain(meta);
+      await readStatus(who, meta);
       setMessage("");
     } catch (error) {
       setPhase("error");
-      setMessage(friendlyError(error));
+      setMessage(friendlyError(error, chain));
     }
-  }, [account, readStatus]);
+  }, [account, chain, readStatus]);
+
+  useEffect(() => {
+    void loadChain().then(setChain);
+  }, []);
 
   useEffect(() => {
     if (!ethereum?.on) return;
@@ -193,21 +205,23 @@ export function ActivatePanel() {
     setPhase("connecting");
     setMessage("");
     try {
+      const meta = await loadChain();
+      setChain(meta);
       const accounts = (await window.ethereum.request({ method: "eth_requestAccounts" })) as Address[];
       const next = accounts[0];
       if (!next) throw new Error("No account");
       setAccount(next);
       const chainHex = (await window.ethereum.request({ method: "eth_chainId" })) as string;
       const chainId = Number.parseInt(chainHex, 16);
-      if (chainId === 99901) {
+      if ((chainId === 57073 || chainId === 99901) && meta.isTestnet) {
         setPhase("error");
-        setMessage("This wallet is on Elysium mainnet. Switch to testnet chain 99801. This site will not send a mainnet transaction.");
+        setMessage(`This wallet is on mainnet. Switch to ${meta.chainName}, chain ${meta.chainId}. This site will not send a mainnet transaction.`);
         return;
       }
       await refresh(next);
     } catch (error) {
       setPhase("error");
-      setMessage(friendlyError(error));
+      setMessage(friendlyError(error, chain));
     }
   }
 
@@ -218,7 +232,7 @@ export function ActivatePanel() {
     try {
       await window.ethereum.request({
         method: "wallet_switchEthereumChain",
-        params: [{ chainId: TESTNET_CHAIN_HEX }],
+        params: [{ chainId: chain.chainIdHex }],
       });
     } catch (error) {
       const code = (error as { code?: number }).code;
@@ -227,21 +241,21 @@ export function ActivatePanel() {
           await window.ethereum.request({
             method: "wallet_addEthereumChain",
             params: [{
-              chainId: TESTNET_CHAIN_HEX,
-              chainName: "Elysium Testnet",
-              nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
-              rpcUrls: [TESTNET_RPC],
-              blockExplorerUrls: [TESTNET_EXPLORER],
+              chainId: chain.chainIdHex,
+              chainName: chain.chainName,
+              nativeCurrency: { name: chain.nativeName, symbol: chain.nativeSymbol, decimals: chain.nativeDecimals },
+              rpcUrls: [chain.rpcUrl],
+              blockExplorerUrls: [chain.explorerUrl],
             }],
           });
         } catch (addError) {
           setPhase("error");
-          setMessage(friendlyError(addError));
+          setMessage(friendlyError(addError, chain));
           return;
         }
       } else {
         setPhase("error");
-        setMessage(friendlyError(error));
+        setMessage(friendlyError(error, chain));
         return;
       }
     }
@@ -251,7 +265,7 @@ export function ActivatePanel() {
 
   async function activate() {
     if (!account || !window.ethereum || !status) return;
-    if (status.chainId !== TESTNET_CHAIN_ID) {
+    if (status.chainId !== chain.chainId) {
       await switchNetwork();
       return;
     }
@@ -271,7 +285,7 @@ export function ActivatePanel() {
       return;
     }
     setPhase("pending");
-    setMessage("Confirm Activate Mimiq in your wallet. You pay the testnet gas. Mimiqo does not take your $MIMQ.");
+    setMessage(`Confirm Activate Mimiq in your wallet. You pay the ${chain.isTestnet ? "testnet " : ""}gas. Mimiqo does not take your $MIMQ.`);
     setTxHash(null);
     try {
       const walletClient = createWalletClient({
@@ -279,18 +293,18 @@ export function ActivatePanel() {
         transport: custom(window.ethereum),
       });
       const hash = await walletClient.writeContract({
-        address: contracts.bay,
+        address: chain.contracts.bay,
         abi: bayAbi,
         functionName: "activate",
         chain: {
-          id: TESTNET_CHAIN_ID,
-          name: "Elysium Testnet",
-          nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
-          rpcUrls: { default: { http: [TESTNET_RPC] } },
+          id: chain.chainId,
+          name: chain.chainName,
+          nativeCurrency: { name: chain.nativeName, symbol: chain.nativeSymbol, decimals: chain.nativeDecimals },
+          rpcUrls: { default: { http: [chain.rpcUrl] } },
         },
       });
       setTxHash(hash);
-      setMessage("Activation sent. Waiting for Elysium testnet to confirm it.");
+      setMessage(`Activation sent. Waiting for ${chain.chainName} to confirm it.`);
       const receipt = await publicClient.waitForTransactionReceipt({ hash });
       if (receipt.status !== "success") throw new Error("activate reverted");
       await refresh(account);
@@ -298,11 +312,11 @@ export function ActivatePanel() {
       setMessage("Your Mimiq is on duty. The engine will start watching this wallet after it sees the activation.");
     } catch (error) {
       setPhase("error");
-      setMessage(friendlyError(error));
+      setMessage(friendlyError(error, chain));
     }
   }
 
-  const walletChainWrong = status ? status.chainId !== TESTNET_CHAIN_ID : false;
+  const walletChainWrong = status ? status.chainId !== chain.chainId : false;
   const living = Boolean(status && status.wallet !== "0x0000000000000000000000000000000000000000");
   const shortfall = status && status.valueUsd < status.mintUsd ? status.mintUsd - status.valueUsd : 0n;
   const previewId = status ? (living ? `0x${status.tokenId.toString(16)}` : nextTokenId(status.account, status.lives)) : null;
@@ -316,7 +330,7 @@ export function ActivatePanel() {
     <section className="activate panel-block" id="activate">
       <header className="block-head">
         <h2>Activate Mimiq</h2>
-        <span>Elysium testnet · 99801</span>
+        <span>{chain.chainName} · {chain.chainId}</span>
       </header>
       <div className="activate-body">
         <p className="hero-copy">
@@ -333,7 +347,7 @@ export function ActivatePanel() {
             <div className="stack">
               <dl className="kv">
                 <div><dt>Wallet</dt><dd className="mono">{shortAddress(account)}</dd></div>
-                <div><dt>Network</dt><dd>{status ? (status.chainId === TESTNET_CHAIN_ID ? "Elysium testnet" : `Chain ${status.chainId}`) : "Reading…"}</dd></div>
+                <div><dt>Network</dt><dd>{status ? (status.chainId === chain.chainId ? chain.chainName : `Chain ${status.chainId}`) : "Reading…"}</dd></div>
                 <div><dt>$MIMQ balance</dt><dd>{status ? `${tokens(status.mimqBalance, status.decimals)} ${status.symbol}` : "—"}</dd></div>
                 <div><dt>Dollar value</dt><dd>{status ? money(status.valueUsd) : "—"}</dd></div>
                 <div><dt>Mint line</dt><dd>$50.00</dd></div>
@@ -342,8 +356,8 @@ export function ActivatePanel() {
 
               {walletChainWrong ? (
                 <div className="activate-note">
-                  <p>This wallet is not on Elysium testnet. Switch to chain 99801 before activating.</p>
-                  <button className="btn btn-primary" type="button" onClick={() => void switchNetwork()}>Switch to testnet</button>
+                  <p>This wallet is not on {chain.chainName}. Switch to chain {chain.chainId} before activating.</p>
+                  <button className="btn btn-primary" type="button" onClick={() => void switchNetwork()}>Switch to {chain.chainName}</button>
                 </div>
               ) : null}
 
@@ -368,7 +382,7 @@ export function ActivatePanel() {
 
               {status && !status.baySupportsActivate ? (
                 <p className="activate-note">
-                  This testnet Bay was deployed before opt-in activation. Reads still work. Activate Mimiq needs the updated Bay on chain 99801.
+                  This Bay was deployed before opt-in activation. Reads still work. Activate Mimiq needs the updated Bay on chain {chain.chainId}.
                 </p>
               ) : null}
 
@@ -413,7 +427,7 @@ export function ActivatePanel() {
             {txHash ? (
               <>
                 {" "}
-                <a className="text-link" href={explorerTx(txHash)} target="_blank" rel="noreferrer">View the transaction</a>
+                <a className="text-link" href={explorerTx(txHash, chain.explorerUrl)} target="_blank" rel="noreferrer">View the transaction</a>
               </>
             ) : null}
             {phase === "success" && account ? (

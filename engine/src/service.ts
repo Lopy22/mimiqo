@@ -10,7 +10,8 @@ import {
   type WalletClient,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { assertTestnet, DEFAULTS, TESTNET_CHAIN_ID } from "./config.js";
+import { assertLiveChain, resolveProfile, rpcUrlFor } from "./chain.js";
+import { engineDefaults } from "./config.js";
 import type { Addresses } from "./addresses.js";
 import { applyStep, type Address, type EngineState, type PlannedAction } from "./loop.js";
 import { tradesInRange } from "./observations.js";
@@ -89,7 +90,8 @@ export function walletFromEnv(): WalletClient | null {
   const key = process.env.OPERATOR_PRIVATE_KEY;
   if (!key) return null;
   const account = privateKeyToAccount(normalizeKey(key));
-  return createWalletClient({ account, transport: http(process.env.ELYSIM_RPC_URL ?? DEFAULTS.rpcUrl, RPC_RETRY) });
+  const profile = resolveProfile();
+  return createWalletClient({ account, transport: http(rpcUrlFor(profile), RPC_RETRY) });
 }
 
 export function normalizeKey(key: string): `0x${string}` {
@@ -106,8 +108,9 @@ export async function runTick(input: {
   file: string;
   span?: bigint;
 }): Promise<{ state: EngineState; actions: PlannedAction[]; sent: number }> {
+  const profile = resolveProfile();
   const chainId = await input.client.getChainId();
-  assertTestnet(chainId);
+  assertLiveChain(chainId, profile);
   const head = await input.client.getBlockNumber();
   const span = input.span ?? 200n;
   let cursor = BigInt(input.state.cursor || "0");
@@ -299,7 +302,7 @@ export async function runTick(input: {
         abi: [{ type: "function", name: "hypePriceUsd", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] }] as const,
         functionName: "hypePriceUsd",
       })
-    : DEFAULTS.minBuyUsdWad * 20n;
+    : engineDefaults(profile).minBuyUsdWad * BigInt(profile.nativeUsd);
 
   for (const echo of input.state.echoes) {
     if (!echo.alive) continue;
@@ -321,6 +324,10 @@ export async function runTick(input: {
     feesDeposited,
     gasPerAction: BigInt(process.env.GAS_WEI_PER_ACTION ?? "200000000000000"),
     deferQuotes: true,
+    config: {
+      minLiquidityHype: engineDefaults(profile).minLiquidityHype,
+      nativeSymbol: profile.nativeSymbol,
+    },
   });
 
   const kept: PlannedAction[] = [];
@@ -434,10 +441,9 @@ function attachTx(state: EngineState, action: PlannedAction, hash: string) {
 async function sendAction(wallet: WalletClient, addresses: Addresses, action: PlannedAction): Promise<`0x${string}`> {
   const account = wallet.account;
   if (!account) throw new Error("operator account missing");
+  const profile = resolveProfile();
   const chainId = await wallet.getChainId?.();
-  if (chainId && chainId !== TESTNET_CHAIN_ID) {
-    throw new Error(`Refusing to send on chain ${chainId}`);
-  }
+  if (chainId) assertLiveChain(chainId, profile);
   const base = { account, chain: wallet.chain };
   if (action.type === "copy_buy") {
     const data = encodeFunctionData({ abi: routerAbi, functionName: "buy", args: [action.token, action.hypeIn, action.minOut] });
