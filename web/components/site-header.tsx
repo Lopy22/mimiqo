@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const links = [
   { href: "/", label: "Tape" },
+  { href: "/#how-it-works", label: "How it works" },
   { href: "/me", label: "Activate" },
   { href: "/winners", label: "Winners" },
   { href: "/docs", label: "Rules" },
@@ -30,7 +31,11 @@ export function SiteHeader() {
         </Link>
         <nav aria-label="Main">
           {links.map((link) => {
-            const active = link.href === "/" ? path === "/" : path.startsWith(link.href);
+            const active = link.href === "/"
+              ? path === "/"
+              : link.href.startsWith("/#")
+                ? false
+                : path.startsWith(link.href);
             return (
               <Link key={link.href} href={link.href} aria-current={active ? "page" : undefined} className={active ? "nav on" : "nav"}>
                 {link.label}

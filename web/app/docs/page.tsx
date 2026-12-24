@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { HowItWorksDiagram } from "@/components/how-it-works-diagram";
 import { formatFloor, formatMinBuyUsd, publicChain, resolveWebProfile } from "@/lib/profile";
 
 export const metadata: Metadata = { title: "Rules" };
@@ -105,6 +106,7 @@ export default function DocsPage() {
         <h1>How a wallet activates a Mimiq.</h1>
         <p className="hero-copy">$MIMQ is the coin. A Mimiq is yours. {symbol} is what that Mimiq spends while it is alive. Activation is opt-in on mimiqo.xyz. A transfer of $MIMQ never creates a Mimiq on its own.</p>
       </header>
+      <HowItWorksDiagram />
       <ol className="steps">
         {STEPS.map((step) => (
           <li key={step.kicker}>

@@ -37,7 +37,7 @@ export function SurvivalScorecard() {
         </div>
         <div className="hero-actions">
           <Link className="btn btn-primary" href="/me#activate">Activate Mimiq</Link>
-          <Link className="btn btn-ghost" href="/docs">How it works</Link>
+          <Link className="btn btn-ghost" href="/#how-it-works">How it works</Link>
         </div>
       </div>
       <div className="hero-metrics">
