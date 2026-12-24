@@ -32,6 +32,7 @@ export type PublicChain = {
   nativeName: string;
   nativeSymbol: string;
   nativeDecimals: number;
+  nativeUsd: number;
   rpcUrl: string;
   explorerUrl: string;
   isTestnet: boolean;
@@ -80,6 +81,7 @@ export function publicChain(profile = resolveWebProfile()): PublicChain {
     nativeName: profile.nativeName,
     nativeSymbol: profile.nativeSymbol,
     nativeDecimals: profile.nativeDecimals,
+    nativeUsd: profile.nativeUsd,
     rpcUrl: process.env.RPC_URL || process.env.NEXT_PUBLIC_RPC_URL || process.env.ELYSIM_RPC_URL || profile.rpcUrl,
     explorerUrl: process.env.EXPLORER_URL || process.env.NEXT_PUBLIC_EXPLORER_URL || profile.explorerUrl,
     isTestnet: profile.isTestnet,

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { PrizeBar } from "@/components/prize-bar";
+import { formatUsdApprox } from "@/lib/amounts";
 import { useLive } from "@/components/live-provider";
 
 export function SurvivalScorecard() {
@@ -13,6 +14,7 @@ export function SurvivalScorecard() {
   const recycled = card?.recycledLabel ?? `0 ${symbol}`;
   const fees = card?.feesLabel ?? `0 ${symbol}`;
   const feeAmount = fees.replace(new RegExp(`\\s*${symbol}$`), "");
+  const feeUsd = formatUsdApprox(card?.totalFeesCollected ?? live.book.stats?.totalFeesCollected ?? 0, live.book.nativeUsd);
   const status = live.sample ? `Sample · ${live.book.chainName}` : `Live · ${live.book.chainName}`;
 
   return (
@@ -46,6 +48,7 @@ export function SurvivalScorecard() {
         <div>
           <span>Fees collected</span>
           <strong className="stat-split"><b>{feeAmount}</b><i>{symbol}</i></strong>
+          {feeUsd ? <em>{feeUsd}</em> : null}
         </div>
       </div>
       <PrizeBar />

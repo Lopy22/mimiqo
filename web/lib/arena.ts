@@ -39,7 +39,7 @@ export function sweptLabel(book: Book, echo: EchoProfile): string {
   return `0 ${symbol}`;
 }
 
-export function latestKill(book: Book): { echo: EchoProfile; swept: string; line: string } | null {
+export function latestKill(book: Book): { echo: EchoProfile; swept: string; at: string | null; line: string } | null {
   const death = book.entries.find((entry) => entry.kind === "death");
   const dead = book.echoes.filter((echo) => !echo.alive);
   const echo = death
@@ -47,9 +47,11 @@ export function latestKill(book: Book): { echo: EchoProfile; swept: string; line
     : dead[0];
   if (!echo) return null;
   const swept = sweptLabel(book, echo);
+  const at = death?.at ? new Date(death.at).toISOString().slice(11, 16) : null;
   return {
     echo,
     swept,
+    at: at && at !== "Invalid" ? `${at} UTC` : null,
     line: `LATEST KILL · ${callSign(echo.holder)} died — ${swept} fed to survivors`,
   };
 }

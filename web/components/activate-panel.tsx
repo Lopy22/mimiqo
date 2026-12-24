@@ -335,7 +335,7 @@ export function ActivatePanel() {
       <div className="activate-body">
         <p className="hero-copy">
           Connect the wallet that holds $MIMQ. If it holds at least $50, click Activate Mimiq.
-          Buying $MIMQ does not mint a broker by itself. You choose when it comes on duty.
+          Buying $MIMQ does not mint a Mimiq by itself. You choose when it comes alive.
         </p>
 
         {!account ? (

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { EchoSearch } from "@/components/echo-search";
 import { WalletView } from "@/components/wallet-view";
 import { getBook } from "@/lib/book";
-import { callSign } from "@/lib/broker";
+import { brokerOf, callSign } from "@/lib/broker";
 import { findEcho, isAddress } from "@/lib/present";
 
 export async function generateMetadata({ params }: { params: Promise<{ wallet: string }> }): Promise<Metadata> {
@@ -13,8 +13,9 @@ export async function generateMetadata({ params }: { params: Promise<{ wallet: s
   const id = callSign(wallet);
   const status = echo ? (echo.alive ? "Alive" : "Dead") : "Mimiq";
   const title = `${id} · ${status}`;
+  const broker = echo ? brokerOf(echo.tokenId ?? echo.holder) : null;
   const description = echo
-    ? `${id} is ${status.toLowerCase()} on Mimiqo. ${echo.alive ? echo.percentLabel : "Swept to survivors"}.`
+    ? `${id} is ${status.toLowerCase()} on Mimiqo. ${broker ? `${broker.material} ${broker.archetype}. ` : ""}${echo.tradeCount} trade${echo.tradeCount === 1 ? "" : "s"}. ${echo.alive ? echo.percentLabel : "Swept to survivors"}.`
     : "A soulbound copy-trading Mimiq on Mimiqo.";
   return {
     title,

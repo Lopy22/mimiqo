@@ -35,7 +35,7 @@ export function EchoSearch({ initial = "" }: { initial?: string }) {
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "wallet-error" : "wallet-hint"}
         />
-        <button type="submit">Open</button>
+        <button className="lookup-open" type="submit">Open</button>
       </div>
       {error ? (
         <p id="wallet-error" className="form-error" role="alert">{error}</p>

@@ -81,7 +81,14 @@ export function HoldingsBoard() {
       </header>
       {kill ? (
         <button className="latest-kill" type="button" onClick={() => setOpenKey(lifeKey(kill.echo))}>
-          {kill.line}
+          <span className="latest-kill-mark">
+            <Sigil address={kill.echo.holder} seed={kill.echo.tokenId ?? kill.echo.holder} salt={`kill-${kill.echo.tokenId ?? kill.echo.holder}`} retired size={42} />
+          </span>
+          <span>
+            <strong>Latest Kill</strong>
+            <em>{callSign(kill.echo.holder)} died{kill.at ? ` · ${kill.at}` : ""}</em>
+          </span>
+          <b>{kill.swept} fed to survivors</b>
         </button>
       ) : null}
       {rows.length === 0 && filter !== "all" ? (

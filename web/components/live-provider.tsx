@@ -187,6 +187,7 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
       setLinkedBook({
         ...book,
         ...next,
+        nativeUsd: typeof (next as Book).nativeUsd === "number" ? (next as Book).nativeUsd : book.nativeUsd,
         mode: "live",
         echoes: Array.isArray(next.echoes) ? next.echoes : [],
         entries: Array.isArray(next.entries) ? next.entries : [],

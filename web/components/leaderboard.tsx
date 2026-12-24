@@ -10,7 +10,7 @@ export function Leaderboard({ limit }: { limit?: number }) {
   return (
     <section className="panel-block">
       <header className="block-head">
-        <h2>Top brokers today</h2>
+        <h2>Top Mimiqs today</h2>
         <span>{book.dayLabel}</span>
       </header>
       <div className="table-scroll">
@@ -18,7 +18,7 @@ export function Leaderboard({ limit }: { limit?: number }) {
           <thead>
             <tr>
               <th className="num">#</th>
-              <th>Broker</th>
+              <th>Mimiq</th>
               <th className="num">Day PnL</th>
               <th className="num">Gain</th>
               <th className="num">Trades</th>
@@ -27,7 +27,7 @@ export function Leaderboard({ limit }: { limit?: number }) {
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={5} className="empty">No broker finished the day on duty, in profit, and with a trade.</td>
+                <td colSpan={5} className="empty">No living Mimiq finished the day in profit with a trade.</td>
               </tr>
             ) : rows.map((row) => (
               <tr key={row.holder}>
@@ -44,7 +44,7 @@ export function Leaderboard({ limit }: { limit?: number }) {
           </tbody>
         </table>
       </div>
-      <p className="panel-foot"><a className="text-link" href="/api/winners">Download CSV</a></p>
+      {rows.length > 0 ? <p className="panel-foot"><a className="text-link" href="/api/winners">Download CSV</a></p> : null}
     </section>
   );
 }

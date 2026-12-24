@@ -449,6 +449,7 @@ function withChain(book: Book): Book {
     chainId: chain.chainId,
     chainName: chain.chainName,
     nativeSymbol: symbol,
+    nativeUsd: typeof localized.nativeUsd === "number" && localized.nativeUsd > 0 ? localized.nativeUsd : chain.nativeUsd,
     rpcUrl: chain.rpcUrl,
     explorerUrl: chain.explorerUrl,
   };

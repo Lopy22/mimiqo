@@ -104,13 +104,14 @@ export function WalletView({ wallet, life }: { wallet: string; life?: string }) 
           <div className="threshold">
             <div className="threshold-labels">
               <span>Death under $10</span>
-              <span>Mint at $50</span>
+              <span>Activate at $50</span>
             </div>
             <div className="threshold-track" aria-hidden>
               <i style={{ width: `${span}%` }} />
               <b style={{ left: "20%" }} />
             </div>
-            <p>A dead Mimiq stays dead. Once this wallet holds $50 of $MIMQ again, it can activate a new one on mimiqo.xyz. Price alone never stops a living Mimiq.</p>
+            {held !== null ? <p className="you-are-here">You are here · {echo.echoValueUsd}</p> : null}
+            <p>Death is under $10 of $MIMQ. Activate at $50. A dead Mimiq stays dead. Price alone never kills a living Mimiq.</p>
           </div>
         </div>
       </header>
@@ -142,10 +143,10 @@ export function WalletView({ wallet, life }: { wallet: string; life?: string }) 
           <span>{echo.positions.length}</span>
         </header>
         {echo.positions.length === 0 ? (
-          <p className="empty-block">{echo.alive ? "This Mimiq holds no coins yet." : `A stopped Mimiq’s coins are sold before its ${symbol} is shared out.`}</p>
+          <p className="empty-block">{echo.alive ? "This Mimiq holds no coins yet." : `A dead Mimiq’s coins are sold before its ${symbol} is shared out.`}</p>
         ) : (
           <div className="table-scroll">
-            <table className="tape">
+            <table className="tape positions-table">
               <thead>
                 <tr>
                   <th>Market</th>
@@ -156,9 +157,9 @@ export function WalletView({ wallet, life }: { wallet: string; life?: string }) 
               <tbody>
                 {echo.positions.map((position) => (
                   <tr key={position.symbol}>
-                    <td className="mono">{position.symbol}</td>
-                    <td className="num mono">{formatBagAmount(position)}</td>
-                    <td className="num mono">{position.valueHype}</td>
+                    <td className="mono" data-label="Token">{position.symbol}</td>
+                    <td className="num mono" data-label="Amount">{formatBagAmount(position)}</td>
+                    <td className="num mono" data-label="Value">{position.valueHype}</td>
                   </tr>
                 ))}
               </tbody>

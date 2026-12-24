@@ -88,6 +88,7 @@ export type Book = {
   chainId: number;
   chainName: string;
   nativeSymbol?: string;
+  nativeUsd?: number;
   rpcUrl: string;
   explorerUrl: string;
   dayLabel: string;

@@ -45,13 +45,14 @@ export function MembershipCard({ echo, featured = false }: { echo: EchoProfile; 
       </div>
       <div className="member-name">
         <strong><Emblem kind={broker.emblem} />{broker.archetype}</strong>
-        <span>{echo.name} · {shortAddress(echo.holder)}</span>
+        <span>Owner {shortAddress(echo.holder)}</span>
+        <span>Mimiq wallet {shortAddress(echo.echoWallet)}</span>
       </div>
       <p className="persona">{broker.persona}</p>
       <div className="traits" aria-hidden>
-        <span>Speed</span><i style={{ width: `${broker.speed}%` }} />
-        <span>Nerve</span><i style={{ width: `${broker.nerve}%` }} />
-        <span>Discipline</span><i style={{ width: `${broker.discipline}%` }} />
+        <span>Speed</span><i style={{ width: `${broker.speed}%` }} /><b>{broker.speed} / 100</b>
+        <span>Nerve</span><i style={{ width: `${broker.nerve}%` }} /><b>{broker.nerve} / 100</b>
+        <span>Discipline</span><i style={{ width: `${broker.discipline}%` }} /><b>{broker.discipline} / 100</b>
       </div>
       <dl className="member-stats">
         <div>
@@ -60,7 +61,7 @@ export function MembershipCard({ echo, featured = false }: { echo: EchoProfile; 
         </div>
         <div>
           <dt>Balance</dt>
-          <dd>{echo.hypeBalance}</dd>
+          <dd>{echo.alive ? echo.hypeBalance : "Swept"}</dd>
         </div>
         <div>
           <dt>Trades</dt>
@@ -71,7 +72,7 @@ export function MembershipCard({ echo, featured = false }: { echo: EchoProfile; 
           <dd>{echo.percentLabel}</dd>
         </div>
       </dl>
-      <p className={echo.alive ? "status-live" : "status-dead"}>{echo.alive ? "On duty" : "Retired"}</p>
+      <p className={echo.alive ? "status-live" : "status-dead"}>{echo.alive ? "Alive" : "Dead"}</p>
     </Link>
   );
 }

@@ -98,12 +98,22 @@ export function MimiqDetail({
             <Sigil address={echo.holder} seed={seed} salt={`drawer-${seed}`} retired={!echo.alive} size={132} depth />
             {echo.alive ? <i className="life-dot live" /> : <em className="dead-badge">Dead</em>}
           </span>
-          <Link
-            className="text-link"
-            href={`/mimiq/${echo.holder}?life=${encodeURIComponent(echo.tokenId ?? (echo.alive ? "alive" : "dead"))}`}
-          >
-            Share / Full page
-          </Link>
+          <div className="share-row">
+            <Link
+              className="btn btn-ghost"
+              href={`/mimiq/${echo.holder}?life=${encodeURIComponent(echo.tokenId ?? (echo.alive ? "alive" : "dead"))}`}
+            >
+              Open full page →
+            </Link>
+            <a
+              className="btn btn-ghost"
+              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`${callSign(echo.holder)} is ${echo.alive ? "alive" : "dead"} on Mimiqo.`)}&url=${encodeURIComponent(`https://mimiqo.xyz/mimiq/${echo.holder}`)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Share on X
+            </a>
+          </div>
         </div>
 
         <dl className="mimiq-drawer-stats">

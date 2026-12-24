@@ -26,8 +26,8 @@ export default function DocsPage() {
     },
     {
       kicker: "02",
-      title: "Activate your broker",
-      body: "Come to mimiqo.xyz, connect the wallet, and click Activate Mimiq. You get one soulbound broker and a separate contract wallet. You pay the testnet gas. You do not trade from that wallet. The broker does, while they are on duty.",
+      title: "Activate your Mimiq",
+      body: "Come to mimiqo.xyz, connect the wallet, and click Activate Mimiq. You get one soulbound Mimiq and a separate wallet. You pay the network fee. You do not trade from that wallet. The Mimiq does, while it is alive.",
       diagram: (
         <svg viewBox="0 0 64 40" aria-hidden>
           <rect x="6" y="8" width="20" height="24" rx="2" fill="none" stroke="#2ee6c7" />
@@ -52,7 +52,7 @@ export default function DocsPage() {
     {
       kicker: "04",
       title: "Fees split in half",
-      body: `Half of trading fees stay in the treasury. Half is shared by brokers on duty. When one retires, their unclaimed share and swept ${symbol} go to the brokers still working.`,
+      body: `Half of trading fees stay in the treasury. Half is shared by living Mimiqs. When one dies, its unclaimed share and swept ${symbol} go to the Mimiqs still alive.`,
       diagram: (
         <svg viewBox="0 0 64 40" aria-hidden>
           <rect x="26" y="4" width="12" height="12" fill="none" stroke="#2ee6c7" />
@@ -64,8 +64,8 @@ export default function DocsPage() {
     },
     {
       kicker: "05",
-      title: "Under $10, they retire",
-      body: "Only a sale or transfer that leaves less than $10 of $MIMQ retires the broker. A price drop, with the tokens unmoved, does not.",
+      title: "Under $10, it dies",
+      body: "Only a sale or transfer that leaves less than $10 of $MIMQ kills the Mimiq. A price drop, with the tokens unmoved, does not.",
       diagram: (
         <svg viewBox="0 0 64 40" aria-hidden>
           <path d="M6 28h52" stroke="#93a09c" />
@@ -80,21 +80,21 @@ export default function DocsPage() {
   const FAQ = [
     {
       q: "What does it refuse?",
-      a: `Coins younger than 5 minutes. Pools under the ${symbol} floor (${floor} unless the setting changes). Coins the holder created. Buy fees above the pool’s normal fee. A second buy of a coin it already copied. A trade whose gas would use more than 5% of fees collected so far.`,
+      a: `Coins younger than 5 minutes. Pools under the ${symbol} floor of ${floor}. Coins the holder created. Buy fees above the pool’s normal fee. A second buy of a coin it already copied. A trade whose network fee would use more than 5% of fees collected so far.`,
     },
     {
       q: "Who gets the daily prize?",
-      a: "At 00:00 UTC, living Mimiqs that traded and finished in profit are ranked. Most profit wins. A tie goes to the higher percent gain, then the older Mimiq. The top three split a setting, 10% of treasury fees by default. That share is not part of the 50/50 trading-fee split.",
+      a: "At 00:00 UTC, living Mimiqs that traded and finished in profit are ranked. Most profit wins. A tie goes to the higher percent gain, then the older Mimiq. The top three split 10% of treasury fees. That prize is separate from the half-and-half trading-fee split.",
     },
     {
       q: "Can the operator take the fees?",
-      a: `Yes. The owner and the operator can pull ${symbol} out of the distributor. Every pull emits EmergencyWithdraw. The hot key cannot add a new contract to the wallet whitelist. Only the owner can.`,
+      a: `Yes. The owner and the operator can pull ${symbol} out of the fee pool. Every pull is recorded on chain. The operator key cannot add a new contract to the wallet allow-list. Only the owner can.`,
     },
     {
       q: "Is this mainnet?",
       a: chain.isTestnet
-        ? `No. This site is on ${chain.chainName}, chain ${chain.chainId}. The engine, the website, and the deploy script refuse mainnet unless ALLOW_MAINNET=1. Testnet uses a practice exchange until the mainnet hook venue is available.`
-        : `This profile is ${chain.chainName}, chain ${chain.chainId}. Mainnet stays blocked unless ALLOW_MAINNET=1.`,
+        ? `No. This site is on ${chain.chainName}, chain ${chain.chainId}. Mainnet stays closed. Testnet uses a practice market until the live venue is ready.`
+        : `This site is on ${chain.chainName}, chain ${chain.chainId}. Mainnet stays closed unless it is explicitly opened.`,
     },
   ];
 
@@ -102,8 +102,8 @@ export default function DocsPage() {
     <article className="stack">
       <header className="page-head">
         <p className="eyebrow">Rules</p>
-        <h1>How a wallet activates a broker.</h1>
-        <p className="hero-copy">$MIMQ is the coin. A Mimiq is your broker. {symbol} is what that broker spends while on duty. Activation is opt-in on mimiqo.xyz. A transfer of $MIMQ never mints a Mimiq on its own.</p>
+        <h1>How a wallet activates a Mimiq.</h1>
+        <p className="hero-copy">$MIMQ is the coin. A Mimiq is yours. {symbol} is what that Mimiq spends while it is alive. Activation is opt-in on mimiqo.xyz. A transfer of $MIMQ never creates a Mimiq on its own.</p>
       </header>
       <ol className="steps">
         {STEPS.map((step) => (

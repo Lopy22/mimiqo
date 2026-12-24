@@ -49,6 +49,13 @@ export function formatBagAmount(position: Position): string {
   return formatTokenAmount(position.amount, position.symbol);
 }
 
+export function formatUsdApprox(eth: number, nativeUsd: number | undefined): string | null {
+  if (!nativeUsd || !Number.isFinite(nativeUsd) || nativeUsd <= 0 || !Number.isFinite(eth)) return null;
+  const usd = eth * nativeUsd;
+  if (usd > 0 && usd < 0.01) return "<$0.01";
+  return `$${usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 export function formatEthValue(value: number, symbol: string): string {
   if (!Number.isFinite(value) || value === 0) return `0 ${symbol}`;
   const abs = Math.abs(value);

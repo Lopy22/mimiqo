@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useLive } from "@/components/live-provider";
+import { formatUsdApprox } from "@/lib/amounts";
 import { formatCountdown, msUntilUtcMidnight, prizePoolLabel } from "@/lib/arena";
 
 export function PrizeBar() {
   const { book } = useLive();
-  const [clock, setClock] = useState<string | null>(null);
+  const [clock, setClock] = useState(() => formatCountdown(msUntilUtcMidnight()));
+  const treasury = book.scorecard?.treasuryBalance ?? book.stats?.treasuryBalance ?? 0;
+  const usd = formatUsdApprox(treasury * 0.1, book.nativeUsd);
 
   useEffect(() => {
     const tick = () => setClock(formatCountdown(msUntilUtcMidnight()));
@@ -19,10 +22,11 @@ export function PrizeBar() {
     <div className="prize-bar" aria-label="Daily prize pool">
       <div>
         <span>Daily Prize Pool</span>
-        <strong>{prizePoolLabel(book)}</strong>
+        <strong className="stat-split nowrap">{prizePoolLabel(book)}</strong>
+        {usd ? <em>{usd}</em> : null}
       </div>
       <p>
-        Pays top 3 in <b className="mono">{clock ?? "--:--:--"}</b>
+        Pays top 3 in <b className="mono" suppressHydrationWarning>{clock}</b>
       </p>
     </div>
   );

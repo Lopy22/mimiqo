@@ -38,6 +38,11 @@ export const metadata: Metadata = {
     siteName: "Mimiqo",
     type: "website",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Mimiqo",
+    description: "A soulbound copy-trading Mimiq for wallets that hold $MIMQ.",
+  },
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
