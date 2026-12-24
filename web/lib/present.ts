@@ -10,6 +10,7 @@ export type Entry = {
   tokenSymbol: string;
   reason: string;
   amount?: string;
+  tx?: string;
 };
 
 export type Position = {

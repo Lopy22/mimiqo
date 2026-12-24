@@ -269,7 +269,7 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
       echoWallet: addr(born.wallet),
       kind: "spawn",
       tokenSymbol: "MIMQ",
-      reason: "Activated a Mimiq on mimiqo.xyz. This wallet holds at least $50 of $MIMQ and chose to put a broker on duty.",
+      reason: "Activated a Mimiq on mimiqo.xyz. This wallet holds at least $50 of $MIMQ and chose to put a Mimiq to work.",
     });
   }
 

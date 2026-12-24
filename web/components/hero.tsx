@@ -27,13 +27,13 @@ export function Hero({
     <section className="hero">
       <div className="hero-copy-col">
         <p className="eyebrow">{shownChain} · chain {shownId}</p>
-        <h1>Activate a broker. It trades this wallet’s tape.</h1>
+        <h1>Activate a Mimiq. It trades this wallet’s tape.</h1>
         <p className="hero-copy">
           Hold at least $50 of $MIMQ, come to mimiqo.xyz, connect that wallet, and click Activate Mimiq.
-          Buying the coin does not mint a broker by itself.
-          Each buy the wallet makes is copied with 20% of the broker’s {shownSymbol}.
+          Buying the coin does not mint a Mimiq by itself.
+          Each buy the wallet makes is copied with 20% of the Mimiq’s {shownSymbol}.
           Each sale is copied in the same share.
-          The broker retires only if that wallet sells or transfers $MIMQ and has less than $10 left.
+          The Mimiq dies only if that wallet sells or transfers $MIMQ and has less than $10 left.
         </p>
         <div className="hero-actions">
           <Link className="btn btn-primary" href="/me#activate">Activate Mimiq</Link>

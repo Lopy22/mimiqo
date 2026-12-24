@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { latestKill, prizePoolLabel } from "@/lib/arena";
 import { getBook } from "@/lib/book";
+import { callSign } from "@/lib/broker";
 
 export const runtime = "nodejs";
 export const alt = "Mimiqo arena";
@@ -41,16 +42,16 @@ export default async function OpenGraphImage() {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
-            <div
-              style={{
-                display: "flex",
-                width: "54px",
-                height: "62px",
-                border: "2px solid #2ee6c7",
-                borderRadius: "40px 40px 28px 28px",
-                background: "#06241f",
-              }}
-            />
+            <svg width="54" height="62" viewBox="0 0 40 46">
+              <path
+                d="M20 3C14 10 8 16 9 22C10 29 14 37 20 43C26 37 30 29 31 22C32 16 26 10 20 3Z"
+                fill="#06241f"
+                stroke="#2ee6c7"
+                strokeWidth="1.8"
+              />
+              <path d="M12 20C16 17 24 17 28 20C24 23 16 23 12 20Z" fill="#2ee6c7" />
+              <path d="M14 28L20 33L26 28" fill="none" stroke="#9ff7ea" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
             <div style={{ display: "flex", color: "#2ee6c7", fontSize: 28, letterSpacing: 8 }}>MIMIQO</div>
           </div>
           <div style={{ display: "flex", fontSize: 64, fontWeight: 600, letterSpacing: -2 }}>
@@ -70,8 +71,22 @@ export default async function OpenGraphImage() {
               <div style={{ display: "flex", fontSize: 42 }}>{prize}</div>
             </div>
           </div>
-          <div style={{ display: "flex", color: kill ? "#ffb3bd" : "#93a09c", fontSize: 24 }}>
-            {kill ? kill.line : `${book.chainName} · mimiqo.xyz`}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: "18px 22px",
+              borderRadius: 18,
+              background: kill ? "rgba(255,93,115,0.12)" : "rgba(255,255,255,0.04)",
+              color: kill ? "#ffb3bd" : "#93a09c",
+              fontSize: 26,
+            }}
+          >
+            <div style={{ display: "flex" }}>
+              {kill ? `LATEST KILL · ${callSign(kill.echo.holder)} died${kill.at ? ` · ${kill.at}` : ""}` : `${book.chainName} · mimiqo.xyz`}
+            </div>
+            {kill ? <div style={{ display: "flex", fontWeight: 700, color: "#ff8b9a" }}>{kill.swept} fed to survivors</div> : null}
           </div>
         </div>
       </div>

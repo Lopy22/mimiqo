@@ -78,7 +78,7 @@ function extraEvents(symbol: string): Array<Pick<Entry, "kind" | "tokenSymbol" |
     kind: "spawn",
     name: "New wallet",
     tokenSymbol: "MIMQ",
-    reason: "Activated a Mimiq on mimiqo.xyz. This wallet holds at least $50 of $MIMQ and chose to put a broker on duty.",
+    reason: "Activated a Mimiq on mimiqo.xyz. This wallet holds at least $50 of $MIMQ and chose to put a Mimiq to work.",
   },
   {
     kind: "hold",
@@ -269,14 +269,18 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
         source.onerror = () => {
           source?.close();
           if (cancelled) return;
-          setLinkedBook(null);
-          timer = window.setTimeout(push, 900);
+          if (book.mode !== "live") {
+            setLinkedBook(null);
+            timer = window.setTimeout(push, 900);
+          }
           retry = window.setTimeout(() => void connect(), 10000);
         };
       } catch {
         if (cancelled) return;
-        setLinkedBook(null);
-        timer = window.setTimeout(push, reduce ? 8000 : 7000);
+        if (book.mode !== "live") {
+          setLinkedBook(null);
+          timer = window.setTimeout(push, reduce ? 8000 : 7000);
+        }
         retry = window.setTimeout(() => void connect(), 10000);
       }
     };

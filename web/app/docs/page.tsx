@@ -93,8 +93,8 @@ export default function DocsPage() {
     {
       q: "Is this mainnet?",
       a: chain.isTestnet
-        ? `No. This site is on ${chain.chainName}, chain ${chain.chainId}. Mainnet stays closed. Testnet uses a practice market until the live venue is ready.`
-        : `This site is on ${chain.chainName}, chain ${chain.chainId}. Mainnet stays closed unless it is explicitly opened.`,
+        ? `No. This site is on ${chain.chainName}, chain ${chain.chainId}. Mainnet stays closed until it is opened on purpose.`
+        : `This site is on ${chain.chainName}, chain ${chain.chainId}.`,
     },
   ];
 

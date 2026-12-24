@@ -398,8 +398,8 @@ tr.is-new td { animation: row-in 520ms ease; }
   border: 1px solid var(--line);
   border-radius: 4px;
   background: transparent;
-  color: var(--foreground);
-  font-weight: 600;
+  color: var(--muted-foreground);
+  font-weight: 500;
   cursor: pointer;
 }
 .lookup button:hover { border-color: var(--foreground); }
@@ -453,6 +453,7 @@ tr.is-new td { animation: row-in 520ms ease; }
   border-left-color: #ff5d73;
 }
 .member.is-fallen .mark { opacity: 0.45; }
+.member.is-fallen .traits i { background: #ff5d73; }
 .member-mark { display: grid; place-items: center; }
 .sigil { display: block; max-width: 100%; flex: none; overflow: hidden; }
 .sigil svg { display: block; width: 100%; height: 100%; }
@@ -489,7 +490,7 @@ tr.is-new td { animation: row-in 520ms ease; }
   pointer-events: none;
 }
 .portrait-slot.is-retired::after {
-  content: "RETIRED";
+  content: "DEAD";
   position: absolute;
   left: 50%;
   bottom: 8%;
@@ -552,11 +553,31 @@ tr.is-new td { animation: row-in 520ms ease; }
 .threshold { display: grid; gap: 8px; }
 .threshold-labels, .threshold p { display: flex; justify-content: space-between; color: var(--muted-foreground); font-size: 12px; }
 .threshold p { display: block; margin: 0; }
-.threshold-track { position: relative; height: 4px; background: rgba(255,255,255,0.08); margin-bottom: 18px; }
+.threshold-track { position: relative; height: 4px; background: rgba(255,255,255,0.08); margin: 10px 0 22px; }
 .you-are-here {
   margin: 0;
-  color: var(--muted-foreground);
+  color: #d5dedb;
   font-size: 12px;
+}
+.threshold-track .death-label {
+  position: absolute;
+  top: 10px;
+  left: 20%;
+  transform: translateX(-50%);
+  color: #ff8b9a;
+  font-size: 11px;
+  font-style: normal;
+  letter-spacing: 0.04em;
+}
+.threshold-track .here-tick {
+  position: absolute;
+  top: -5px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: #2ee6c7;
+  text-decoration: none;
 }
 .tape-toggle { min-height: 40px; }
 .wallet-links button { min-width: 40px; min-height: 40px; }
@@ -717,7 +738,7 @@ tr.is-new td { animation: row-in 520ms ease; }
 .latest-kill {
   width: calc(100% - 32px);
   margin: 12px 16px 0;
-  padding: 10px 14px;
+  padding: 14px 16px;
   border: 1px solid rgba(255, 93, 115, 0.28);
   border-radius: 12px;
   background: rgba(255, 93, 115, 0.08);
@@ -734,7 +755,7 @@ tr.is-new td { animation: row-in 520ms ease; }
 .latest-kill-mark { filter: grayscale(1); opacity: 0.8; }
 .latest-kill strong { display: block; letter-spacing: 0.12em; text-transform: uppercase; font-size: 11px; }
 .latest-kill em { display: block; font-style: normal; color: #ffd0d6; }
-.latest-kill b { margin-left: auto; font-weight: 600; white-space: nowrap; }
+.latest-kill b { margin-left: auto; font-weight: 700; font-size: 15px; color: #ff8b9a; white-space: nowrap; }
 .latest-kill:hover { background: rgba(255, 93, 115, 0.14); }
 
 .mimiq-board, .tape-panel {
@@ -1055,7 +1076,7 @@ tr.is-new td { animation: row-in 520ms ease; }
   background: rgba(255, 255, 255, 0.03);
   font-size: 13px;
 }
-.mimiq-trade-list li { grid-template-columns: 64px 52px 1fr auto; }
+.mimiq-trade-list li { grid-template-columns: 64px 72px minmax(0, 1fr) auto; gap: 8px; }
 .mimiq-bag-list em, .mimiq-trade-list .num { font-style: normal; text-align: right; }
 .pnl-up { color: #3dffb0; }
 .pnl-down { color: #ff8b9a; }
@@ -1096,7 +1117,7 @@ tr.is-new td { animation: row-in 520ms ease; }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 26px;
+  min-height: 40px;
   padding: 0 8px 0 6px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.05);
@@ -1121,6 +1142,7 @@ tr.is-new td { animation: row-in 520ms ease; }
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 40px;
   color: var(--muted-foreground);
   font-size: 12px;
   cursor: pointer;
@@ -1179,7 +1201,7 @@ tr.is-new td { animation: row-in 520ms ease; }
   .hero-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .hero-metrics > div { padding: 10px 8px; }
   .hero-metrics strong { font-size: 15px; font-variant-numeric: tabular-nums; }
-  .stat-split { flex-wrap: wrap; gap: 2px 4px; }
+  .stat-split { flex-wrap: nowrap; gap: 2px 4px; white-space: nowrap; }
   .stat-split b { font-size: 14px; }
   .stat-split i { font-size: 10px; }
   .hero-metrics em { font-size: 10px; }
@@ -1213,7 +1235,7 @@ tr.is-new td { animation: row-in 520ms ease; }
     font-size: 11px;
   }
   .tape-panel .tape td[data-label="Action"] { grid-column: 2; grid-row: 1; text-align: right; }
-  .tape-panel .tape td[data-label="Broker"] { grid-column: 1; grid-row: 1; }
+  .tape-panel .tape td[data-label="Mimiq"] { grid-column: 1; grid-row: 1; }
   .tape-panel .tape td[data-label="Market"] { display: none; }
   .tape-panel .tape td[data-label="Size"] {
     grid-column: 2;
@@ -1300,8 +1322,34 @@ tr.is-new td { animation: row-in 520ms ease; }
     color: var(--muted-foreground);
     font-size: 11px;
   }
+  .panel-block .positions-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+  }
+  .panel-block .positions-table td { display: block; padding: 0; }
+  .panel-block .positions-table td[data-label="Token"] { grid-column: 1; grid-row: 1; font-weight: 600; }
+  .panel-block .positions-table td[data-label="Amount"] { grid-column: 1; grid-row: 2; color: var(--muted-foreground); font-size: 12px; text-align: left; }
+  .panel-block .positions-table td[data-label="Value"] {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    justify-self: end;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .tape-tools { flex-wrap: wrap; justify-content: flex-end; }
+  .tape-toggle { white-space: nowrap; }
   .latest-kill { flex-wrap: wrap; }
   .latest-kill b { margin-left: 0; width: 100%; }
+}
+@media (max-width: 380px) {
+  .hero-metrics { gap: 6px; }
+  .hero-metrics > div { padding: 8px 5px; overflow: hidden; }
+  .hero-metrics strong, .hero-metrics .stat-split b { font-size: 12px; letter-spacing: -0.04em; }
+  .hero-metrics .stat-split { gap: 3px; }
+  .hero-metrics .stat-split i { font-size: 8px; letter-spacing: 0.04em; }
+  .hero-metrics em { font-size: 9px; line-height: 1.25; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

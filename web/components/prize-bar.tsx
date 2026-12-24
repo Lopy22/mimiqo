@@ -8,7 +8,10 @@ import { formatCountdown, msUntilUtcMidnight, prizePoolLabel } from "@/lib/arena
 export function PrizeBar() {
   const { book } = useLive();
   const [clock, setClock] = useState(() => formatCountdown(msUntilUtcMidnight()));
+  const symbol = book.nativeSymbol ?? "ETH";
   const treasury = book.scorecard?.treasuryBalance ?? book.stats?.treasuryBalance ?? 0;
+  const prize = prizePoolLabel(book);
+  const prizeAmount = prize.replace(new RegExp(`\\s*${symbol}$`), "");
   const usd = formatUsdApprox(treasury * 0.1, book.nativeUsd);
 
   useEffect(() => {
@@ -22,7 +25,7 @@ export function PrizeBar() {
     <div className="prize-bar" aria-label="Daily prize pool">
       <div>
         <span>Daily Prize Pool</span>
-        <strong className="stat-split nowrap">{prizePoolLabel(book)}</strong>
+        <strong className="stat-split nowrap"><b>{prizeAmount}</b><i>{symbol}</i></strong>
         {usd ? <em>{usd}</em> : null}
       </div>
       <p>

@@ -111,7 +111,7 @@ export function HoldingsBoard() {
                 <span className="mimiq-cell-id">{callSign(echo.holder)}</span>
                 <span className={echo.alive ? "mimiq-face alive lg" : "mimiq-face dead lg"}>
                   <Sigil address={echo.holder} seed={seed} salt={seed} retired={!echo.alive} size={112} />
-                  {echo.alive ? <i className="life-dot live" /> : <em className="dead-badge">Dead</em>}
+                  {echo.alive ? <i className="life-dot live" /> : null}
                 </span>
                 <span className={`mimiq-cell-pnl ${pnlClass(echo)}`}>
                   {gridPercent(echo)}

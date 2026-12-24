@@ -81,7 +81,6 @@ export function WalletView({ wallet, life }: { wallet: string; life?: string }) 
         <div className="stack">
           <p className="eyebrow">Mimiq</p>
           <h1>{callSign(echo.holder)}</h1>
-          <p className="wallet-address mono">{shortAddress(echo.holder)}</p>
           <p className="hero-copy">{echo.summary}</p>
           <div className="share-row">
             <a
@@ -108,7 +107,9 @@ export function WalletView({ wallet, life }: { wallet: string; life?: string }) 
             </div>
             <div className="threshold-track" aria-hidden>
               <i style={{ width: `${span}%` }} />
-              <b style={{ left: "20%" }} />
+              <b className="death-tick" style={{ left: "20%" }} />
+              <em className="death-label">$10</em>
+              {held !== null ? <u className="here-tick" style={{ left: `${span}%` }} /> : null}
             </div>
             {held !== null ? <p className="you-are-here">You are here · {echo.echoValueUsd}</p> : null}
             <p>Death is under $10 of $MIMQ. Activate at $50. A dead Mimiq stays dead. Price alone never kills a living Mimiq.</p>
@@ -158,7 +159,7 @@ export function WalletView({ wallet, life }: { wallet: string; life?: string }) 
                 {echo.positions.map((position) => (
                   <tr key={position.symbol}>
                     <td className="mono" data-label="Token">{position.symbol}</td>
-                    <td className="num mono" data-label="Amount">{formatBagAmount(position)}</td>
+                    <td className="num mono" data-label="Amount">{formatBagAmount(position).replace(` ${position.symbol}`, "")}</td>
                     <td className="num mono" data-label="Value">{position.valueHype}</td>
                   </tr>
                 ))}

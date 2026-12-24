@@ -29,7 +29,7 @@ function logLine(row: Entry, sign: string): string {
   if (row.kind === "death") return `${sign} died. Paper hands paid the survivors.`;
   if (row.kind === "spawn") return `${sign} activated.`;
   if (row.kind === "claim") return `${sign} received a payout.`;
-  return `${sign} stayed on duty.`;
+  return `${sign} stayed alive.`;
 }
 
 function clock(iso: string): string {
@@ -102,7 +102,7 @@ export function TradeTable({ rows, title = "Copy tape", compact = false }: { row
           <span>{filtered.length}</span>
         </div>
       </header>
-      <div className={compact ? "table-scroll" : "table-scroll tape-window"}>
+      <div className="table-scroll">
         <table className="tape">
           <thead>
             <tr>
@@ -124,7 +124,10 @@ export function TradeTable({ rows, title = "Copy tape", compact = false }: { row
               const note = row.kind === "hold" || row.kind === "skip" ? row.reason : logLine(row, callSign(row.holder));
               return (
               <tr key={row.id} className={`${index === 0 && flash ? "is-new" : ""} ${row.kind === "death" ? "is-death" : ""}`.trim() || undefined} data-kind={row.kind}>
-                <td className="mono" data-label="UTC">{clock(row.at)} UTC</td>
+                <td className="mono" data-label="UTC">
+                  {clock(row.at)} UTC
+                  {row.tx ? ` · ${row.tx.slice(0, 6)}…${row.tx.slice(-4)}` : ""}
+                </td>
                 <td data-label="Mimiq">
                   <span className="tape-broker">
                     <span className={retired ? "tape-face dead" : "tape-face live"}>
@@ -139,7 +142,7 @@ export function TradeTable({ rows, title = "Copy tape", compact = false }: { row
                       />
                     </span>
                     <span>
-                      <Link href={`/mimiq/${row.holder}`}>{callSign(row.holder)}</Link>
+                      {(row.groupCount ?? 1) > 1 ? "All living" : <Link href={`/mimiq/${row.holder}`}>{callSign(row.holder)}</Link>}
                     </span>
                   </span>
                 </td>

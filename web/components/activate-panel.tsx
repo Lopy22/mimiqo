@@ -309,7 +309,7 @@ export function ActivatePanel() {
       if (receipt.status !== "success") throw new Error("activate reverted");
       await refresh(account);
       setPhase("success");
-      setMessage("Your Mimiq is on duty. The engine will start watching this wallet after it sees the activation.");
+      setMessage("Your Mimiq is alive. The engine will start watching this wallet after it sees the activation.");
     } catch (error) {
       setPhase("error");
       setMessage(friendlyError(error, chain));
@@ -350,7 +350,7 @@ export function ActivatePanel() {
                 <div><dt>Network</dt><dd>{status ? (status.chainId === chain.chainId ? chain.chainName : `Chain ${status.chainId}`) : "Reading…"}</dd></div>
                 <div><dt>$MIMQ balance</dt><dd>{status ? `${tokens(status.mimqBalance, status.decimals)} ${status.symbol}` : "—"}</dd></div>
                 <div><dt>Dollar value</dt><dd>{status ? money(status.valueUsd) : "—"}</dd></div>
-                <div><dt>Mint line</dt><dd>$50.00</dd></div>
+                <div><dt>Activate at</dt><dd>$50.00</dd></div>
                 <div><dt>Bay</dt><dd>{status ? (status.paused ? "Paused" : "Open") : "—"}</dd></div>
               </dl>
 

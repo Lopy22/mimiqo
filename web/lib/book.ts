@@ -24,7 +24,7 @@ export const sampleBook: Book = {
   rpcUrl: "https://rpc-gel-sepolia.inkonchain.com",
   explorerUrl: "https://explorer-sepolia.inkonchain.com",
   dayLabel: "30 November 2026, UTC",
-  winnerShareLabel: "10% of treasury fees (a setting, default 10%)",
+  winnerShareLabel: "10% of treasury fees",
   stats: { hypeCopied: 18.4, living: 8, fees: 6.2, block: null, latencyMs: null },
   echoes: [
     {
@@ -40,7 +40,7 @@ export const sampleBook: Book = {
       dayPnlHype: "0 HYPE",
       tradeCount: 0,
       percentLabel: "0%",
-      summary: "Retired. This mask stays dead. The wallet minted a new Mimiq after it held $50 again.",
+      summary: "Dead. This mask stays dead. The wallet activated a new Mimiq after it held $50 again.",
     },
     {
       holder: ADA,
@@ -101,7 +101,7 @@ export const sampleBook: Book = {
       tradeCount: 4,
       percentLabel: "120%",
       pendingFees: "0 HYPE",
-      summary: "Retired. Dee sold $MIMQ down under $10. The bag was sold, the HYPE was shared with the brokers still on duty, and a retired broker cannot win the day.",
+      summary: "Dead. Dee sold $MIMQ down under $10. The bag was sold, the HYPE was shared with the Mimiqs still alive, and a dead Mimiq cannot win the day.",
     },
     {
       holder: "0xa1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
@@ -115,7 +115,7 @@ export const sampleBook: Book = {
       dayPnlHype: "8.40 HYPE",
       tradeCount: 6,
       percentLabel: "44%",
-      summary: "On duty. The largest profit in the book today.",
+      summary: "Alive. The largest profit in the book today.",
     },
     {
       holder: "0xb2c3d4e5f60718293a4b5c6d7e8f901234567801",
@@ -129,7 +129,7 @@ export const sampleBook: Book = {
       dayPnlHype: "2.60 HYPE",
       tradeCount: 2,
       percentLabel: "28%",
-      summary: "On duty. Two careful copies, both still open.",
+      summary: "Alive. Two careful copies, both still open.",
     },
     {
       holder: "0xc3d4e5f60718293a4b5c6d7e8f90123456780102",
@@ -143,7 +143,7 @@ export const sampleBook: Book = {
       dayPnlHype: "0.50 HYPE",
       tradeCount: 1,
       percentLabel: "12%",
-      summary: "On duty. One small copy, still above the floor.",
+      summary: "Alive. One small copy, still above the floor.",
     },
     {
       holder: "0xd4e5f60718293a4b5c6d7e8f9012345678010203",
@@ -157,7 +157,7 @@ export const sampleBook: Book = {
       dayPnlHype: "0.15 HYPE",
       tradeCount: 1,
       percentLabel: "4%",
-      summary: "On duty. Passed more tapes than they copied.",
+      summary: "Alive. Passed more tapes than they copied.",
     },
     {
       holder: "0xe5f60718293a4b5c6d7e8f901234567801020304",
@@ -171,7 +171,7 @@ export const sampleBook: Book = {
       dayPnlHype: "3.10 HYPE",
       tradeCount: 4,
       percentLabel: "36%",
-      summary: "On duty. Four copies, the oldest desk still working.",
+      summary: "Alive. Four copies, the oldest desk still working.",
     },
   ],
   winners: [
@@ -368,7 +368,7 @@ export const sampleBook: Book = {
       echoWallet: "—",
       kind: "spawn",
       tokenSymbol: "MIMQ",
-      reason: "Activated a Mimiq on mimiqo.xyz. This wallet holds at least $50 of $MIMQ and chose to put a broker on duty.",
+      reason: "Activated a Mimiq on mimiqo.xyz. This wallet holds at least $50 of $MIMQ and chose to put a Mimiq to work.",
     },
   ],
 };
@@ -449,7 +449,7 @@ function withChain(book: Book): Book {
     chainId: chain.chainId,
     chainName: chain.chainName,
     nativeSymbol: symbol,
-    nativeUsd: typeof localized.nativeUsd === "number" && localized.nativeUsd > 0 ? localized.nativeUsd : chain.nativeUsd,
+    nativeUsd: typeof localized.nativeUsd === "number" && localized.nativeUsd > 0 ? localized.nativeUsd : undefined,
     rpcUrl: chain.rpcUrl,
     explorerUrl: chain.explorerUrl,
   };
