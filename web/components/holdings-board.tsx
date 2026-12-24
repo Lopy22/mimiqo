@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Sigil } from "@/components/sigil";
 import { useLive } from "@/components/live-provider";
 import { callSign } from "@/lib/broker";
-import { shortAddress, type EchoProfile } from "@/lib/present";
+import { shortAddress, type Book, type EchoProfile } from "@/lib/present";
 
 type Filter = "all" | "alive" | "dead";
 
@@ -45,6 +45,15 @@ function tokenHue(symbol: string): number {
   return hash % 360;
 }
 
+function recycledLabel(book: Book, echo: EchoProfile, symbol: string): string | null {
+  const death = book.entries.find(
+    (entry) => entry.kind === "death" && entry.holder.toLowerCase() === echo.holder.toLowerCase() && entry.amount,
+  );
+  if (!death?.amount) return null;
+  const amount = death.amount.includes(symbol) ? death.amount : `${death.amount} ${symbol}`;
+  return `Recycled ${amount}`;
+}
+
 export function HoldingsBoard() {
   const router = useRouter();
   const { book } = useLive();
@@ -71,7 +80,7 @@ export function HoldingsBoard() {
         <h2>Mimiqs</h2>
         <div className="seg" role="tablist" aria-label="Filter Mimiqs">
           {([
-            ["all", "All"],
+            ["all", `All (${book.echoes.length})`],
             ["alive", `Alive (${alive.length})`],
             ["dead", `Dead (${dead.length})`],
           ] as const).map(([id, label]) => (
@@ -94,14 +103,16 @@ export function HoldingsBoard() {
           <Link className="btn btn-primary" href="/me#activate">Activate Mimiq</Link>
         </div>
       ) : (
-        <div className="table-scroll">
+        <div className="mimiq-table-wrap">
           <table className="mimiq-table">
             <thead>
               <tr>
                 <th>Mimiq</th>
+                <th>Status</th>
+                <th className="num">PnL</th>
                 <th className="num">{symbol}</th>
                 <th>Bags</th>
-                <th className="num">PnL</th>
+                <th className="num">Trades</th>
               </tr>
             </thead>
             <tbody>
@@ -110,6 +121,7 @@ export function HoldingsBoard() {
                   key={`${echo.tokenId ?? echo.holder}-${echo.alive ? "alive" : "dead"}`}
                   echo={echo}
                   symbol={symbol}
+                  recycled={echo.alive ? null : recycledLabel(book, echo, symbol)}
                   onOpen={() => router.push(`/mimiq/${echo.holder}?life=${encodeURIComponent(echo.tokenId ?? (echo.alive ? "alive" : "dead"))}`)}
                 />
               ))}
@@ -121,7 +133,17 @@ export function HoldingsBoard() {
   );
 }
 
-function MimiqRow({ echo, symbol, onOpen }: { echo: EchoProfile; symbol: string; onOpen: () => void }) {
+function MimiqRow({
+  echo,
+  symbol,
+  recycled,
+  onOpen,
+}: {
+  echo: EchoProfile;
+  symbol: string;
+  recycled: string | null;
+  onOpen: () => void;
+}) {
   const balance = echo.nativeBalance ?? echo.hypeBalance;
   const pnl = parseSigned(echo.dayPnlHype);
   const seed = echo.tokenId ?? echo.holder;
@@ -137,26 +159,33 @@ function MimiqRow({ echo, symbol, onOpen }: { echo: EchoProfile; symbol: string;
         }
       }}
     >
-      <td data-label="Mimiq">
+      <td>
         <span className="mimiq-id">
           <span className={echo.alive ? "mimiq-face alive" : "mimiq-face dead"}>
             <Sigil address={echo.holder} seed={seed} salt={seed} retired={!echo.alive} size={48} />
-            <i className={echo.alive ? "life-dot live" : "life-dot dead"} />
           </span>
           <span>
             <strong>{callSign(echo.holder)}</strong>
             <em>{shortAddress(echo.holder)}</em>
-            <span className={echo.alive ? "status-pill alive" : "status-pill dead"}>
-              <i />
-              {echo.alive ? "Alive" : "Dead"}
-            </span>
           </span>
         </span>
       </td>
-      <td className="num mono" data-label={symbol}>
-        {echo.alive ? balance : isZeroNative(balance) ? `0 ${symbol}` : balance}
+      <td>
+        <span className={echo.alive ? "status-pill alive" : "status-pill dead"}>
+          <i />
+          {echo.alive ? "Alive" : "Dead"}
+        </span>
       </td>
-      <td data-label="Bags">
+      <td className="num">
+        <span className={`pnl-pill ${echo.alive ? pnlTone(pnl) : "pnl-flat"}`}>
+          <strong>{signedNative(echo.dayPnlHype)}</strong>
+          <em>{echo.alive ? signedPercent(echo.percentLabel) : recycled ?? signedPercent(echo.percentLabel)}</em>
+        </span>
+      </td>
+      <td className="num mono">
+        {echo.alive ? balance : isZeroNative(balance) ? "Swept" : balance}
+      </td>
+      <td>
         {echo.alive ? (
           echo.positions.length === 0 ? (
             <span className="bag-pill muted">{symbol}</span>
@@ -171,15 +200,10 @@ function MimiqRow({ echo, symbol, onOpen }: { echo: EchoProfile; symbol: string;
             </span>
           )
         ) : (
-          <span className="bag-pill muted">—</span>
+          <span className="bag-empty">—</span>
         )}
       </td>
-      <td className="num" data-label="PnL">
-        <span className={`pnl-pill ${echo.alive ? pnlTone(pnl) : "pnl-flat"}`}>
-          <strong>{signedNative(echo.dayPnlHype)}</strong>
-          <em>{signedPercent(echo.percentLabel)}</em>
-        </span>
-      </td>
+      <td className="num mono">{echo.tradeCount}</td>
     </tr>
   );
 }
