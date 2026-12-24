@@ -8,6 +8,7 @@ import {InkVenue} from "../src/InkVenue.sol";
 import {Mimiq} from "../src/Mimiq.sol";
 import {MimiqWallet} from "../src/MimiqWallet.sol";
 import {Router} from "../src/Router.sol";
+import {FeedPriceOracle} from "../src/oracle/FeedPriceOracle.sol";
 import {SpotPriceOracle} from "../src/oracle/SpotPriceOracle.sol";
 
 /// @notice Deploys Mimiqo to Ink mainnet 57073 against an existing Hookit $MIMQ token.
@@ -17,7 +18,6 @@ contract DeployInkMainnet is Script {
         require(block.chainid == 57073, "Refusing to deploy: Ink mainnet 57073 only");
 
         uint256 pk = vm.envUint("DEPLOYER_PRIVATE_KEY");
-        address deployer = vm.addr(pk);
         address owner_ = vm.envAddress("OWNER_ADDRESS");
         address operator_ = vm.envAddress("OPERATOR_ADDRESS");
         require(owner_ != address(0) && operator_ != address(0), "owner/operator");
@@ -43,6 +43,9 @@ contract DeployInkMainnet is Script {
         require(nativeUsd > 0, "NATIVE_USD");
         uint256 liquidity = vm.envOr("MIMQ_LIQUIDITY_WEI", uint256(0));
         address creator = vm.envOr("MIMQ_CREATOR", owner_);
+        address feed = vm.envOr("ETH_USD_FEED", address(0x963d5d3aD2Dfd3fe759d376fF62A0963176DBdF5));
+        address sequencer = vm.envOr("SEQUENCER_FEED", address(0));
+        uint256 heartbeat = vm.envOr("ETH_USD_MAX_STALE", uint256(3600));
 
         vm.startBroadcast(pk);
 
@@ -50,11 +53,22 @@ contract DeployInkMainnet is Script {
         InkVenue venue = new InkVenue(hookitRouter, factory, stateView, weth);
         Mimiq echoNft = new Mimiq();
         MimiqWallet implementation = new MimiqWallet();
-        SpotPriceOracle oracle = new SpotPriceOracle(nativeUsd * 1e18, 1 hours, 100e18, 100_000e18);
+        address oracleAddr;
+        if (feed != address(0)) {
+            require(feed.code.length > 0, "ETH_USD_FEED code");
+            FeedPriceOracle feedOracle = new FeedPriceOracle(feed, heartbeat, 100e18, 100_000e18, sequencer, 1 hours);
+            oracleAddr = address(feedOracle);
+            feedOracle.transferOwnership(owner_);
+        } else {
+            SpotPriceOracle spot = new SpotPriceOracle(nativeUsd * 1e18, 1 hours, 100e18, 100_000e18);
+            spot.setKeeper(operator_);
+            oracleAddr = address(spot);
+            spot.transferOwnership(owner_);
+        }
         Bay bay = new Bay(
             address(echoNft),
             mimq,
-            address(oracle),
+            oracleAddr,
             address(venue),
             address(implementation),
             address(distributor),
@@ -64,6 +78,7 @@ contract DeployInkMainnet is Script {
         distributor.setBay(address(bay));
         Router router = new Router(address(venue));
         bay.setAllowedTarget(address(router), true);
+        bay.setTokenTreasury(owner_);
         venue.setMarket(mimq, creator, launchId, market, poolId, false, liquidity, 500, true);
         venue.setSwapRouter(address(router));
         uint256 attested = vm.envOr("MIMQ_PRICE_WEI", uint256(0));
@@ -73,17 +88,16 @@ contract DeployInkMainnet is Script {
         distributor.transferOwnership(owner_);
         venue.transferOwnership(owner_);
         router.transferOwnership(owner_);
-        oracle.transferOwnership(owner_);
         bay.transferOwnership(owner_);
 
         vm.stopBroadcast();
 
         console2.log("CHAIN", block.chainid);
-        console2.log("DEPLOYER", deployer);
         console2.log("OWNER", owner_);
         console2.log("OPERATOR", operator_);
         console2.log("ECHO_TOKEN", mimq);
-        console2.log("ORACLE", address(oracle));
+        console2.log("ORACLE", oracleAddr);
+        console2.log("ETH_USD_FEED", feed);
         console2.log("VENUE", address(venue));
         console2.log("ECHO_NFT", address(echoNft));
         console2.log("WALLET_IMPL", address(implementation));

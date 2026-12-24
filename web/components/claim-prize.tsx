@@ -90,7 +90,14 @@ export function ClaimPrize() {
         chain: null,
         account,
       });
-      setMessage(`Claim sent. ${hash}`);
+      setMessage(`Claim sent. Waiting for confirmation…`);
+      const client = createPublicClient({ transport: http(rpcUrl) });
+      const receipt = await client.waitForTransactionReceipt({ hash });
+      if (receipt.status !== "success") {
+        setMessage("The claim did not confirm. The pending prize is still shown.");
+        return;
+      }
+      setMessage(`Claim confirmed. ${hash}`);
       setPending(0n);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The claim did not go through.");

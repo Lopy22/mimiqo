@@ -82,6 +82,15 @@ contract InkVenue is IVenue, Ownable, ReentrancyGuard {
         require(msg.sender == weth || msg.sender == address(hookitRouter) || msg.sender == swapRouter, "eth");
     }
 
+    /// @notice Owner rescue for ETH that arrived from WETH, the Hookit router, or the Mimiq router.
+    function rescueEth(address to) external onlyOwner nonReentrant {
+        require(to != address(0), "to");
+        uint256 amount = address(this).balance;
+        require(amount > 0, "empty");
+        (bool ok,) = to.call{value: amount}("");
+        require(ok, "send");
+    }
+
     function setStateView(address next) external onlyOwner {
         stateView = IStateView(next);
         emit StateViewSet(next);

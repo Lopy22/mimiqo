@@ -16,6 +16,8 @@ import type { Addresses } from "./addresses.js";
 import { applyStep, type Address, type EngineState, type PlannedAction } from "./loop.js";
 import { tradesInRange } from "./observations.js";
 import { saveState } from "./store.js";
+import { minOutForTrade, quoteHookitExactIn } from "./quote.js";
+import { shouldRefreshCheckpoint } from "./price-refresh.js";
 
 /** The public testnet RPC rate-limits bursts. Retry with backoff instead of dropping a copy. */
 const RPC_RETRY = { retryCount: Number(process.env.RPC_RETRY_COUNT ?? 8), retryDelay: Number(process.env.RPC_RETRY_DELAY_MS ?? 500) };
@@ -89,6 +91,44 @@ const erc20Abi = [
   { type: "function", name: "symbol", stateMutability: "view", inputs: [], outputs: [{ type: "string" }] },
   { type: "function", name: "approve", stateMutability: "nonpayable", inputs: [{ name: "spender", type: "address" }, { name: "amount", type: "uint256" }], outputs: [{ type: "bool" }] },
 ] as const;
+
+const refreshBayAbi = [
+  { type: "function", name: "checkpointPrice", stateMutability: "nonpayable", inputs: [], outputs: [] },
+] as const;
+const refreshSpotAbi = [
+  { type: "function", name: "refresh", stateMutability: "nonpayable", inputs: [], outputs: [] },
+  { type: "function", name: "updatedAt", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+] as const;
+
+/** Refresh Bay's price checkpoint, and a fallback SpotPriceOracle, before the 1 hour expiry. */
+export async function refreshPrices(input: { client: PublicClient; wallet: WalletClient; addresses: Addresses }): Promise<void> {
+  const account = input.wallet.account;
+  if (!account) return;
+  const hash = await input.wallet.writeContract({
+    account,
+    chain: input.wallet.chain,
+    address: input.addresses.bay,
+    abi: refreshBayAbi,
+    functionName: "checkpointPrice",
+  });
+  const receipt = await input.client.waitForTransactionReceipt({ hash, timeout: 90_000 });
+  if (receipt.status !== "success") throw new Error(`checkpoint refresh failed in ${hash}`);
+  if (!input.addresses.oracle) return;
+  try {
+    await input.client.readContract({ address: input.addresses.oracle, abi: refreshSpotAbi, functionName: "updatedAt" });
+  } catch {
+    return;
+  }
+  const refreshHash = await input.wallet.writeContract({
+    account,
+    chain: input.wallet.chain,
+    address: input.addresses.oracle,
+    abi: refreshSpotAbi,
+    functionName: "refresh",
+  });
+  const refreshReceipt = await input.client.waitForTransactionReceipt({ hash: refreshHash, timeout: 90_000 });
+  if (refreshReceipt.status !== "success") throw new Error(`oracle refresh failed in ${refreshHash}`);
+}
 
 export function walletFromEnv(): WalletClient | null {
   const key = process.env.OPERATOR_PRIVATE_KEY;
@@ -380,7 +420,7 @@ export async function runTick(input: {
         args: [action.token, action.hypeIn],
       });
       if (quoted === 0n) continue;
-      action.minOut = (quoted * 9900n) / 10_000n || 1n;
+      action.minOut = await guardedMinOut(input.client, input.addresses, "buy", action.token, action.hypeIn, quoted);
     }
     if (action.type === "copy_sell") {
       const quoted = await input.client.readContract({
@@ -390,7 +430,7 @@ export async function runTick(input: {
         args: [action.token, action.tokenIn],
       });
       if (quoted === 0n) continue;
-      action.minOut = (quoted * 9900n) / 10_000n || 1n;
+      action.minOut = await guardedMinOut(input.client, input.addresses, "sell", action.token, action.tokenIn, quoted);
     }
     kept.push(action);
   }
@@ -476,11 +516,39 @@ export async function runTick(input: {
 async function requote(client: PublicClient, addresses: Addresses, action: PlannedAction) {
   if (action.type === "copy_buy") {
     const quoted = await client.readContract({ address: addresses.router, abi: routerAbi, functionName: "quoteBuy", args: [action.token, action.hypeIn] });
-    action.minOut = (quoted * 9900n) / 10_000n || 1n;
+    action.minOut = await guardedMinOut(client, addresses, "buy", action.token, action.hypeIn, quoted);
   } else if (action.type === "copy_sell") {
     const quoted = await client.readContract({ address: addresses.router, abi: routerAbi, functionName: "quoteSell", args: [action.token, action.tokenIn] });
-    action.minOut = (quoted * 9900n) / 10_000n || 1n;
+    action.minOut = await guardedMinOut(client, addresses, "sell", action.token, action.tokenIn, quoted);
   }
+}
+
+async function guardedMinOut(
+  client: PublicClient,
+  addresses: Addresses,
+  side: "buy" | "sell",
+  token: `0x${string}`,
+  amountIn: bigint,
+  routerQuote: bigint,
+): Promise<bigint> {
+  const profile = resolveProfile();
+  let hookitQuote: bigint | null = null;
+  if (profile.chainId === 57073 && addresses.hookitRouter) {
+    const factory = (profile.launch?.hookitFactory || "") as `0x${string}`;
+    const launchId = BigInt(process.env.MIMQ_LAUNCH_ID || "0");
+    if (factory.startsWith("0x") && launchId > 0n) {
+      hookitQuote = await quoteHookitExactIn(client, {
+        router: addresses.hookitRouter,
+        currencyIn: side === "buy" ? "0x0000000000000000000000000000000000000000" : token,
+        currencyOut: side === "buy" ? token : "0x0000000000000000000000000000000000000000",
+        amountIn,
+        factory,
+        launchId,
+        hint: addresses.router,
+      });
+    }
+  }
+  return minOutForTrade({ side, amountIn, routerQuote, hookitQuote, mainnet: profile.chainId === 57073 });
 }
 
 function attachTx(state: EngineState, action: PlannedAction, hash: string) {

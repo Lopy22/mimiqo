@@ -14,6 +14,7 @@ contract SpotPriceOracle is IPriceOracle, Ownable {
     uint256 public immutable minPrice;
     uint256 public immutable maxPrice;
     FeedPriceOracle public feedOracle;
+    address public keeper;
 
     event PriceUpdated(uint256 priceUsd, uint256 updatedAt);
     event FeedOracleSet(address indexed feedOracle);
@@ -34,6 +35,18 @@ contract SpotPriceOracle is IPriceOracle, Ownable {
 
     function setPriceUsd(uint256 next) external onlyOwner {
         _setPrice(next);
+    }
+
+    function setKeeper(address next) external onlyOwner {
+        keeper = next;
+    }
+
+    /// @notice Owner or keeper can refresh the timestamp so a fallback price does not expire between updates.
+    function refresh() external {
+        require(msg.sender == owner || msg.sender == keeper, "auth");
+        require(priceUsd >= minPrice && priceUsd <= maxPrice, "bounds");
+        updatedAt = block.timestamp;
+        emit PriceUpdated(priceUsd, updatedAt);
     }
 
     function hypePriceUsd() external view returns (uint256) {

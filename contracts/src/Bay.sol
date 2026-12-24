@@ -81,7 +81,7 @@ contract Bay is Ownable, ReentrancyGuard {
         walletImplementation = walletImplementation_;
         distributor = IDistributor(distributor_);
         operator = operator_;
-        tokenTreasury = distributor_;
+        tokenTreasury = owner;
         emit OperatorSet(address(0), operator_);
     }
 
@@ -200,8 +200,16 @@ contract Bay is Ownable, ReentrancyGuard {
     /// @notice Holder opts in. Mints their soulbound Mimiq and deploys a fresh clone wallet.
     ///         The holder pays their own gas. Protocol contracts and Mimiq wallets cannot activate.
     function activate() external nonReentrant returns (address wallet) {
+        require(msg.sender == tx.origin, "eoa");
         require(!_blockedActivator(msg.sender), "holder");
         return _spawn(msg.sender);
+    }
+
+    /// @notice Operator activation for a smart-contract wallet after the engine has checked multi-block holding.
+    function activateFor(address holder) external onlyOperator nonReentrant returns (address wallet) {
+        require(holder != address(0), "holder");
+        require(!_blockedActivator(holder), "holder");
+        return _spawn(holder);
     }
 
     /// @notice Operator path kept for recovery. Same rules as activate, paid by the operator.
@@ -264,7 +272,7 @@ contract Bay is Ownable, ReentrancyGuard {
     }
 
     function _sweepTokens(address wallet) internal {
-        address to = tokenTreasury == address(0) ? address(distributor) : tokenTreasury;
+        address to = tokenTreasury == address(0) ? owner : tokenTreasury;
         IMimiqWallet(wallet).sweepToken(address(echoToken), to);
         for (uint256 i = 0; i < sweepTokens.length; i++) {
             address token = sweepTokens[i];

@@ -16,6 +16,7 @@ contract MimiqWallet {
     event Approved(address indexed token, address indexed spender, uint256 amount);
     event Swept(address indexed to, uint256 amount);
     event TokenSwept(address indexed token, address indexed to, uint256 amount);
+    event SweepTokenFailed(address indexed token);
 
     constructor() {
         // Lock the implementation so nobody can initialize the logic contract itself.
@@ -100,14 +101,33 @@ contract MimiqWallet {
     }
 
     /// @notice Send the whole balance of one ERC-20. Only Bay, and only as part of kill().
+    ///         A reverting token does not revert the kill. It emits SweepTokenFailed instead.
     function sweepToken(address token, address to) external onlyBay returns (uint256 amount) {
+        return _sweepToken(token, to, false);
+    }
+
+    /// @notice Recover an ERC-20 left in this wallet. Bay owner, or anyone after this wallet is dead.
+    function sweepERC20(address token, address to) external returns (uint256 amount) {
+        require(msg.sender == IBay(bay).owner() || IBay(bay).walletOf(holder) != address(this), "auth");
+        return _sweepToken(token, to, true);
+    }
+
+    function _sweepToken(address token, address to, bool strict) internal returns (uint256 amount) {
         require(token != address(0) && to != address(0), "args");
         (bool okBal, bytes memory balRet) = token.staticcall(abi.encodeWithSignature("balanceOf(address)", address(this)));
-        require(okBal && balRet.length >= 32, "balance");
+        if (!okBal || balRet.length < 32) {
+            if (strict) revert("balance");
+            emit SweepTokenFailed(token);
+            return 0;
+        }
         amount = abi.decode(balRet, (uint256));
         if (amount == 0) return 0;
         (bool ok, bytes memory ret) = token.call(abi.encodeWithSignature("transfer(address,uint256)", to, amount));
-        require(ok && (ret.length == 0 || abi.decode(ret, (bool))), "sweep token");
+        if (!ok || (ret.length != 0 && !abi.decode(ret, (bool)))) {
+            if (strict) revert("sweep token");
+            emit SweepTokenFailed(token);
+            return 0;
+        }
         emit TokenSwept(token, to, amount);
     }
 }

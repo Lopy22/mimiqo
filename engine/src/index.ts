@@ -5,7 +5,8 @@ import { startApi } from "./api.js";
 import { assertLiveChain, assertProfileRunnable, resolveProfile, rpcUrlFor, statePath } from "./chain.js";
 import { engineDefaults } from "./config.js";
 import { loadState } from "./store.js";
-import { publicClient, runTick, walletFromEnv } from "./service.js";
+import { publicClient, refreshPrices, runTick, walletFromEnv } from "./service.js";
+import { shouldRefreshCheckpoint } from "./price-refresh.js";
 import { snapshotOf } from "./snapshot.js";
 
 function loadDotEnv() {
@@ -41,7 +42,8 @@ async function main() {
   if (execute && !process.env.OPERATOR_PRIVATE_KEY) {
     throw new Error("ENGINE_EXECUTE=1 requires OPERATOR_PRIVATE_KEY. It must be a different key from the deployer. No transaction was sent.");
   }
-  const wallet = execute ? walletFromEnv() : null;
+  const wallet = process.env.OPERATOR_PRIVATE_KEY ? walletFromEnv() : null;
+  let lastPriceRefresh = 0;
   let block: number | null = null;
   let latencyMs: number | null = null;
   const api = await startApi(port, () => snapshotOf(state, Math.floor(Date.now() / 1000), block, latencyMs));
@@ -57,8 +59,12 @@ async function main() {
   while (!stopped) {
     const started = Date.now();
     try {
+      if (wallet && shouldRefreshCheckpoint(lastPriceRefresh, Date.now())) {
+        await refreshPrices({ client, wallet, addresses });
+        lastPriceRefresh = Date.now();
+      }
       const span = process.env.ENGINE_BLOCK_SPAN ? BigInt(process.env.ENGINE_BLOCK_SPAN) : undefined;
-      const result = await runTick({ client, wallet, execute, addresses, state, file, span });
+      const result = await runTick({ client, wallet: execute ? wallet : null, execute, addresses, state, file, span });
       state = result.state;
       block = Number(await client.getBlockNumber());
       latencyMs = Date.now() - started;

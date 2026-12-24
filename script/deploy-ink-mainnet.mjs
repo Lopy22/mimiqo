@@ -125,6 +125,8 @@ const forge = spawnSync(
       OPERATOR_ADDRESS: operator,
       CHAIN_ID: "57073",
       CHAIN_PROFILE: "ink",
+      ETH_USD_FEED: process.env.ETH_USD_FEED || profile.launch?.ethUsdFeed || "",
+      ETH_USD_MAX_STALE: process.env.ETH_USD_MAX_STALE || profile.launch?.ethUsdHeartbeatSec || "3600",
     },
     encoding: "utf8",
   },

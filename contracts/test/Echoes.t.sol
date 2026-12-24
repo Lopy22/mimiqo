@@ -229,7 +229,7 @@ contract EchoesTest is Test {
         echoToken.mint(ada, _bagForUsd(50e18));
         address predicted = bay.predictWallet(ada);
 
-        vm.prank(ada);
+        vm.prank(ada, ada);
         address wallet = bay.activate();
 
         assertEq(wallet, predicted);
@@ -244,7 +244,7 @@ contract EchoesTest is Test {
 
     function test_activateRevertsBelowFiftyDollars() public {
         echoToken.mint(ada, _bagForUsd(50e18) - 1);
-        vm.prank(ada);
+        vm.prank(ada, ada);
         vm.expectRevert(bytes("below $50"));
         bay.activate();
         assertEq(bay.walletOf(ada), address(0));
@@ -252,10 +252,10 @@ contract EchoesTest is Test {
 
     function test_activateRevertsWhenAlreadyLiving() public {
         echoToken.mint(ada, _bagForUsd(50e18));
-        vm.prank(ada);
+        vm.prank(ada, ada);
         bay.activate();
         echoToken.mint(ada, _bagForUsd(50e18));
-        vm.prank(ada);
+        vm.prank(ada, ada);
         vm.expectRevert(bytes("live"));
         bay.activate();
         assertEq(echoNft.balanceOf(ada), 1);
@@ -264,24 +264,24 @@ contract EchoesTest is Test {
     function test_activateRevertsWhilePaused() public {
         echoToken.mint(ada, _bagForUsd(50e18));
         bay.pause();
-        vm.prank(ada);
+        vm.prank(ada, ada);
         vm.expectRevert(bytes("paused"));
         bay.activate();
         bay.unpause();
-        vm.prank(ada);
+        vm.prank(ada, ada);
         assertTrue(bay.activate() != address(0));
     }
 
     function test_activateAfterDeathGetsNewTokenAndWallet() public {
         uint256 firstId = uint256(uint160(ada));
         echoToken.mint(ada, _bagForUsd(50e18));
-        vm.prank(ada);
+        vm.prank(ada, ada);
         address firstWallet = bay.activate();
         bay.kill(ada, "holder fell under $10");
 
         echoToken.mint(ada, _bagForUsd(50e18));
         address predicted = bay.predictWallet(ada);
-        vm.prank(ada);
+        vm.prank(ada, ada);
         address secondWallet = bay.activate();
         uint256 secondId = bay.echoOf(ada);
 
@@ -299,33 +299,33 @@ contract EchoesTest is Test {
 
     function test_protocolContractsAndMimiqWalletsCannotActivate() public {
         echoToken.mint(address(bay), _bagForUsd(80e18));
-        vm.prank(address(bay));
+        vm.prank(address(bay), address(bay));
         vm.expectRevert(bytes("holder"));
         bay.activate();
 
         echoToken.mint(address(distributor), _bagForUsd(80e18));
-        vm.prank(address(distributor));
+        vm.prank(address(distributor), address(distributor));
         vm.expectRevert(bytes("holder"));
         bay.activate();
 
         echoToken.mint(ada, _bagForUsd(50e18));
-        vm.prank(ada);
+        vm.prank(ada, ada);
         address wallet = bay.activate();
         echoToken.mint(wallet, _bagForUsd(80e18));
-        vm.prank(wallet);
+        vm.prank(wallet, wallet);
         vm.expectRevert(bytes("holder"));
         bay.activate();
 
         bay.kill(ada, "wind down");
         echoToken.mint(wallet, _bagForUsd(80e18));
-        vm.prank(wallet);
+        vm.prank(wallet, wallet);
         vm.expectRevert(bytes("holder"));
         bay.activate();
     }
 
     function test_activateDoesNotLetAStrangerMintForSomeoneElse() public {
         echoToken.mint(ada, _bagForUsd(50e18));
-        vm.prank(stranger);
+        vm.prank(stranger, stranger);
         vm.expectRevert(bytes("below $50"));
         bay.activate();
         assertEq(bay.walletOf(ada), address(0));
@@ -664,7 +664,7 @@ contract EchoesTest is Test {
     function test_revertingHolderFallsBackToPendingPrizeWithoutBlockingOthers() public {
         RevertingHolder blocked = new RevertingHolder(bay, echoToken);
         echoToken.mint(address(blocked), _bagForUsd(50e18));
-        blocked.activate();
+        bay.spawn(address(blocked));
         _spawn(ada);
         _spawn(bo);
         distributor.deposit{value: 100 ether}();

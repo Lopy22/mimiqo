@@ -143,6 +143,14 @@ contract Distributor is Ownable, ReentrancyGuard {
         emit Recycled(holder, swept, owed, credited, liveCount);
     }
 
+    /// @notice Owner rescue for any ERC-20 that landed here. ETH accounting is untouched.
+    function rescueERC20(address token, address to, uint256 amount) external onlyOwner nonReentrant {
+        require(token != address(0) && to != address(0), "args");
+        require(amount > 0, "amount");
+        (bool ok, bytes memory ret) = token.call(abi.encodeWithSignature("transfer(address,uint256)", to, amount));
+        require(ok && (ret.length == 0 || abi.decode(ret, (bool))), "rescue");
+    }
+
     /// @notice Owner-only hatch. It can take treasury ETH and unallocated surplus only.
     ///         It cannot touch echoLiability or pendingPrizeTotal.
     function emergencyWithdraw(address to, uint256 amount) external onlyOwner nonReentrant {

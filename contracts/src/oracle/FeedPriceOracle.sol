@@ -54,6 +54,7 @@ contract FeedPriceOracle is IPriceOracle, Ownable {
         if (address(sequencer) == address(0)) return;
         (, int256 answer, uint256 startedAt,,) = sequencer.latestRoundData();
         require(answer == 0, "sequencer");
+        require(startedAt > 0, "sequencer");
         require(block.timestamp - startedAt > gracePeriod, "grace");
     }
 }

@@ -86,7 +86,7 @@ contract AuditFixesTest is Test {
     function test_H4_flashPumpCannotActivateBelowCheckpoint() public {
         // 2 tokens * 1 ETH * $20 = $40, under the $50 line at the checkpoint.
         echoToken.mint(ada, 2 ether);
-        vm.prank(ada);
+        vm.prank(ada, ada);
         vm.expectRevert(bytes("below $50"));
         bay.activate();
 
@@ -94,7 +94,7 @@ contract AuditFixesTest is Test {
         vm.deal(address(this), 200 ether);
         venue.addLiquidity{value: 100 ether}(address(echoToken), 1 ether);
         assertGt(venue.spotPriceHype(address(echoToken)), bay.priceCheckpoint());
-        vm.prank(ada);
+        vm.prank(ada, ada);
         vm.expectRevert(bytes("below $50"));
         bay.activate();
     }
@@ -130,7 +130,8 @@ contract AuditFixesTest is Test {
         bay.setSweepToken(address(bag), true);
         bay.kill(ada, "dead");
         assertEq(bag.balanceOf(wallet), 0);
-        assertEq(bag.balanceOf(address(distributor)), 5 ether);
+        assertEq(bag.balanceOf(address(this)), 5 ether);
+        assertEq(bag.balanceOf(address(distributor)), 0);
     }
 
     function test_M5_directEthIsUnallocatedSurplus() public {
