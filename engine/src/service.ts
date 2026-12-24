@@ -165,7 +165,13 @@ export async function runTick(input: {
   }
 
   const swapTokens = [...new Set(swaps.map((swap) => swap.token))];
-  for (const token of swapTokens) {
+  const swapLogs = [...swaps];
+  const watchTokens = new Set(swapTokens);
+  if (resolveProfile().chainId === 57073) {
+    for (const token of input.addresses.supportedTokens) watchTokens.add(token);
+  }
+  for (const token of watchTokens) {
+    if (token === input.addresses.echoToken && swapTokens.includes(token)) continue;
     if (token === input.addresses.echoToken) continue;
     const tokenLogs = await input.client.getLogs({ address: token as ViemAddress, event: transferEvent, fromBlock: from, toBlock: to });
     for (const log of tokenLogs) {
@@ -178,6 +184,20 @@ export async function runTick(input: {
       });
     }
   }
+  if (resolveProfile().chainId === 57073) {
+    const venues = new Set(
+      [input.addresses.router, input.addresses.venue, input.addresses.hookitRouter, input.addresses.poolManager]
+        .filter(Boolean)
+        .map((item) => String(item).toLowerCase()),
+    );
+    for (const transfer of transfers) {
+      if (venues.has(transfer.from) || venues.has(transfer.to)) {
+        swapTokens.push(transfer.token);
+        swapLogs.push({ token: transfer.token, tx: transfer.tx });
+      }
+    }
+  }
+  const uniqueSwapTokens = [...new Set(swapTokens)];
 
   // Only wallets that already activated, or that just emitted Spawned, are watched.
   // A plain $MIMQ transfer never creates a Mimiq. Passive buyers, snipers, and bots stay untracked.
@@ -190,7 +210,7 @@ export async function runTick(input: {
   // (before = now + sold). The old code used the Mimiq's position here by mistake.
   const holderBalances = new Map<string, bigint>();
   for (const holder of holders) {
-    for (const token of swapTokens) {
+    for (const token of uniqueSwapTokens) {
       if (token === input.addresses.echoToken) continue;
       const touched = transfers.some((t) => t.token === token && (t.from === holder || t.to === holder));
       if (!touched) continue;
@@ -203,7 +223,7 @@ export async function runTick(input: {
   for (const echo of input.state.echoes) {
     if (!echo.alive) continue;
     echo.positionHype = echo.positionHype ?? {};
-    const tokens = new Set<string>([...Object.keys(echo.positions), ...echo.copied, ...swapTokens.filter((t) => t !== input.addresses.echoToken)]);
+    const tokens = new Set<string>([...Object.keys(echo.positions), ...echo.copied, ...uniqueSwapTokens.filter((t) => t !== input.addresses.echoToken)]);
     for (const token of tokens) {
       const bal = await input.client.readContract({ address: token as ViemAddress, abi: erc20Abi, functionName: "balanceOf", args: [echo.wallet as ViemAddress] });
       echo.positions[token] = bal.toString();
@@ -227,10 +247,11 @@ export async function runTick(input: {
 
   const trades = tradesInRange({
     transfers,
-    swaps,
+    swaps: swapLogs,
     holders: [...holders],
-    router: input.addresses.router,
+    router: input.addresses.hookitRouter || input.addresses.router,
     venue: input.addresses.venue,
+    venues: [input.addresses.router, input.addresses.hookitRouter, input.addresses.poolManager].filter(Boolean) as string[],
     balanceOf: (holder, token) => {
       const echo = input.state.echoes.find((item) => item.holder === holder.toLowerCase());
       if (token.toLowerCase() === input.addresses.echoToken) return echo?.echoBalance ?? 0n;
@@ -239,7 +260,7 @@ export async function runTick(input: {
   }).map((trade) => ({ ...trade, at: Math.floor(Date.now() / 1000) }));
 
   const markets: Record<string, { token: Address; symbol: string; creator: Address; createdAt: number; liquidityHype: bigint; buyFeeBps: number; normalFeeBps: number }> = {};
-  for (const token of new Set([...swapTokens, input.addresses.echoToken])) {
+  for (const token of new Set([...uniqueSwapTokens, input.addresses.echoToken])) {
     try {
       const [creator, createdAt, liquidity, buyFee, normalFee, symbol] = await Promise.all([
         input.client.readContract({ address: input.addresses.venue, abi: venueAbi, functionName: "creatorOf", args: [token as ViemAddress] }),

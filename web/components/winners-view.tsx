@@ -21,6 +21,7 @@ export function WinnersView() {
         <h1>Top Mimiqs today.</h1>
         <p className="hero-copy">
           Profit for the UTC day, then percent gain, then age. A dead Mimiq cannot win.
+          The daily top-3 ETH prize pays straight to each winning holder&apos;s personal wallet. The Mimiq wallet stays locked as arena ammo.
           {sample ? " This board is the sample day until the engine is reachable." : " This board is from the engine."}
         </p>
       </header>

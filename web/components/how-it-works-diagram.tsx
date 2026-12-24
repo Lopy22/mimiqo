@@ -52,7 +52,7 @@ const STEPS: Step[] = [
     num: "5A",
     kicker: "Top 3 Daily Prizes",
     title: "Diamond Hands: Survive & Win",
-    body: "Keep holding and your Mimiq stays alive, compounds gains, and competes on the leaderboard. Every day at 00:00 UTC, the top 3 living Mimiqs by PnL split 10% of the Daily Prize Pool.",
+    body: "Keep holding and your Mimiq stays alive, compounds gains, and competes on the leaderboard. Every day at 00:00 UTC, the top 3 living Mimiqs by PnL split 10% of the Daily Prize Pool. That ETH prize pays straight to each winning holder's personal wallet. The Mimiq wallet stays locked as arena ammo.",
   },
   {
     id: "swept",

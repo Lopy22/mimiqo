@@ -50,7 +50,13 @@ describe("chain profiles", () => {
     expect(ink.chainIdHex).toBe("0xba5ed");
     expect(ink.nativeSymbol).toBe("ETH");
     expect(ink.rpcUrl).toBe("https://rpc-gel-sepolia.inkonchain.com");
+    expect(ink.weth).toBe("0x4200000000000000000000000000000000000006");
     expect(ink.deploymentsFile).toBe("deployments/763373.json");
+    const mainnet = profileById("ink");
+    expect(mainnet.chainId).toBe(57073);
+    expect(mainnet.rpcUrl).toBe("https://rpc-gel.inkonchain.com");
+    expect(mainnet.explorerUrl).toBe("https://explorer.inkonchain.com");
+    expect(mainnet.weth).toBe("0x4200000000000000000000000000000000000006");
     expect(ink.stateFile).toBe("engine/data/state-763373.json");
 
     const elysium = profileById("elysium-testnet");

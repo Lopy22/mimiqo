@@ -23,7 +23,7 @@ Ink mainnet `$MIMQ` is planned to launch on [Hookit](https://www.hookit.fun/), a
 | Uniswap V4 PoolManager | `0x360e68faccca8ca495c1b759fd9eee466db9fb32` |
 | Universal Router | `0x112908dac86e20e7241b0927479ea3bf935d1fa0` |
 
-Hookit contract addresses are not hardcoded. Venue calls go through `IVenue`, and fee claims go through `IFeeAdapter`, so a later Hookit / Uniswap V4 adapter can plug in without rewriting Bay or Distributor.
+Ink mainnet deploy uses `DeployInkMainnet` and an existing Hookit `$MIMQ` address. It does not deploy a mock token or mock meme pools. `InkVenue` routes allowlisted tokens through HookitRouterV3 with a live quote and a 3% slippage cap. The engine watches those allowlisted tokens and the Hookit router. The Hookit fee claimer is off unless `HOOKIT_CLAIM=1`, reads `feeEscrow()` from `MasterLaunchHook` on every run, and defaults to `DRY_RUN`. Hookit `$MIMQ` is planned with a 1% base fee plus a 4% Fixed Hook Tax, 100% Hook to Creator, Buyback Vesting off, so 4.6% of swap volume in ETH reaches FeeEscrow from day 1.
 
 Elysium mainnet still has the earlier Montra reference addresses, recorded and **not called**:
 
@@ -102,7 +102,7 @@ Accounting is per living Mimiq (reward-per-share). `pending` and `accrue` read t
 
 `recycle` runs on death. The dead Mimiq is removed first, then its unclaimed rewards plus the swept native coin are credited to whoever is still alive. If nobody is left, that native coin joins the treasury. This is not a 50/50 deposit.
 
-`winnerShareBps` defaults to **1000** (10% of the treasury balance). It is a parameter: `setWinnerShareBps` is owner-only. `payWinners` sends an equal slice of that share to one, two, or three living Mimiq wallets.
+`winnerShareBps` defaults to **1000** (10% of the treasury balance). It is a parameter: `setWinnerShareBps` is owner-only. `payWinners` sends an equal slice of that share to one, two, or three living holders' personal wallets. It checks Bay and the Mimiq NFT, and rejects a dead Mimiq or a zero holder. A direct push uses a gas stipend. If the holder wallet reverts, that share is credited to `pendingPrizes` and the other winners are still paid. The holder later calls `claimPendingPrize`. The Mimiq wallet stays locked: there is no holder withdraw, and Mimiq capital remains arena ammo until the death sweep.
 
 `emergencyWithdraw(to, amount)` is callable by the owner **or** the Bay operator. It emits `EmergencyWithdraw(caller, to, amount)`. It can take treasury native coin and, if asked for more, native coin owed to Mimiqs. That insolvency is the point of the hatch. After a withdrawal that eats into Mimiq funds, later claims can revert until the shortfall is repaired.
 

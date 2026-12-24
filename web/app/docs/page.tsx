@@ -85,7 +85,7 @@ export default function DocsPage() {
     },
     {
       q: "Who gets the daily prize?",
-      a: "At 00:00 UTC, living Mimiqs that traded and finished in profit are ranked. Most profit wins. A tie goes to the higher percent gain, then the older Mimiq. The top three split 10% of treasury fees. That prize is separate from the half-and-half trading-fee split.",
+      a: "At 00:00 UTC, living Mimiqs that traded and finished in profit are ranked. Most profit wins. A tie goes to the higher percent gain, then the older Mimiq. The top three split 10% of treasury fees, paid straight to each winning holder's personal wallet. The Mimiq wallet stays locked as arena ammo. That prize is separate from the half-and-half trading-fee split.",
     },
     {
       q: "Can the operator take the fees?",
