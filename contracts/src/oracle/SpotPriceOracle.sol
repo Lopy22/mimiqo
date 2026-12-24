@@ -3,28 +3,50 @@ pragma solidity 0.8.28;
 
 import {IPriceOracle} from "../interfaces/IPriceOracle.sol";
 import {Ownable} from "../lib/Ownable.sol";
+import {FeedPriceOracle} from "./FeedPriceOracle.sol";
 
 /// @title SpotPriceOracle
-/// @notice Owner-set USD price of 1 native coin, 18 decimals. Used on Ink mainnet until a pool oracle is wired.
-///         Bay reads this for the $50 activate and $10 death checks. The owner updates it; the operator cannot.
+/// @notice Owner-set ETH/USD with stale and bound checks. If a feed is set, the feed wins.
 contract SpotPriceOracle is IPriceOracle, Ownable {
     uint256 public priceUsd;
+    uint256 public updatedAt;
+    uint256 public immutable maxStaleAge;
+    uint256 public immutable minPrice;
+    uint256 public immutable maxPrice;
+    FeedPriceOracle public feedOracle;
 
-    event PriceUpdated(uint256 priceUsd);
+    event PriceUpdated(uint256 priceUsd, uint256 updatedAt);
+    event FeedOracleSet(address indexed feedOracle);
 
-    constructor(uint256 priceUsd_) {
-        require(priceUsd_ > 0, "price");
-        priceUsd = priceUsd_;
-        emit PriceUpdated(priceUsd_);
+    constructor(uint256 priceUsd_, uint256 maxStaleAge_, uint256 minPrice_, uint256 maxPrice_) {
+        require(maxStaleAge_ > 0, "stale");
+        require(minPrice_ > 0 && maxPrice_ > minPrice_, "bounds");
+        maxStaleAge = maxStaleAge_;
+        minPrice = minPrice_;
+        maxPrice = maxPrice_;
+        _setPrice(priceUsd_);
+    }
+
+    function setFeedOracle(address next) external onlyOwner {
+        feedOracle = FeedPriceOracle(next);
+        emit FeedOracleSet(next);
     }
 
     function setPriceUsd(uint256 next) external onlyOwner {
-        require(next > 0, "price");
-        priceUsd = next;
-        emit PriceUpdated(next);
+        _setPrice(next);
     }
 
     function hypePriceUsd() external view returns (uint256) {
+        if (address(feedOracle) != address(0)) return feedOracle.hypePriceUsd();
+        require(updatedAt > 0 && block.timestamp - updatedAt <= maxStaleAge, "stale");
+        require(priceUsd >= minPrice && priceUsd <= maxPrice, "bounds");
         return priceUsd;
+    }
+
+    function _setPrice(uint256 next) internal {
+        require(next >= minPrice && next <= maxPrice, "bounds");
+        priceUsd = next;
+        updatedAt = block.timestamp;
+        emit PriceUpdated(next, updatedAt);
     }
 }

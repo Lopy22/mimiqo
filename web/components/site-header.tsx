@@ -43,6 +43,18 @@ export function SiteHeader() {
             );
           })}
         </nav>
+        <a
+          className="nav x-link"
+          href="https://x.com/Mimiqo_xyz"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Mimiqo on X, @Mimiqo_xyz"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden>
+            <path fill="currentColor" d="M18.244 2H21.5l-7.5 8.57L22.5 22h-6.59l-5.16-6.74L5.2 22H1.94l8.03-9.17L1.5 2h6.75l4.66 6.17L18.244 2Zm-1.16 18h1.8L7.01 3.94H5.08L17.084 20Z" />
+          </svg>
+          <span>@Mimiqo_xyz</span>
+        </a>
       </div>
     </header>
   );

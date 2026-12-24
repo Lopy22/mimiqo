@@ -38,6 +38,13 @@ contract Bay is Ownable, ReentrancyGuard {
     mapping(address target => bool) public isAllowedTarget;
     /// @notice True for every clone wallet Bay has deployed, including dead ones.
     mapping(address wallet => bool) public isMimiqWallet;
+    /// @notice Operator checkpoint of $MIMQ native price. Activation uses this, not a same-block spot pump.
+    uint256 public priceCheckpoint;
+    uint256 public priceCheckpointAt;
+    uint256 public constant PRICE_MAX_AGE = 1 hours;
+    address[] public sweepTokens;
+    mapping(address token => bool) public isSweepToken;
+    address public tokenTreasury;
 
     event OperatorSet(address indexed previousOperator, address indexed nextOperator);
     event OracleSet(address indexed oracle);
@@ -47,6 +54,9 @@ contract Bay is Ownable, ReentrancyGuard {
     event Unpaused(address indexed caller);
     event Spawned(address indexed holder, uint256 indexed tokenId, address indexed wallet, uint256 valueUsd);
     event Killed(address indexed holder, address indexed wallet, uint256 hypeSwept, string reason);
+    event PriceCheckpoint(uint256 hypePerToken, uint256 at);
+    event SweepTokenSet(address indexed token, bool allowed);
+    event TokenTreasurySet(address indexed treasury);
 
     constructor(
         address echoNft_,
@@ -71,6 +81,7 @@ contract Bay is Ownable, ReentrancyGuard {
         walletImplementation = walletImplementation_;
         distributor = IDistributor(distributor_);
         operator = operator_;
+        tokenTreasury = distributor_;
         emit OperatorSet(address(0), operator_);
     }
 
@@ -115,15 +126,49 @@ contract Bay is Ownable, ReentrancyGuard {
         emit Unpaused(msg.sender);
     }
 
-    /// @notice USD value of a holder's $MIMQ, using the venue spot and the HYPE/USD oracle.
+    /// @notice Record the current $MIMQ price. Owner or operator. Activation will not use a fresher pumped spot.
+    function checkpointPrice() external {
+        require(msg.sender == owner || msg.sender == operator, "auth");
+        uint256 spot = venue.spotPriceHype(address(echoToken));
+        require(spot > 0, "price");
+        priceCheckpoint = spot;
+        priceCheckpointAt = block.timestamp;
+        emit PriceCheckpoint(spot, block.timestamp);
+    }
+
+    function setSweepToken(address token, bool allowed) external onlyOwner {
+        require(token != address(0), "token");
+        if (allowed && !isSweepToken[token]) {
+            isSweepToken[token] = true;
+            sweepTokens.push(token);
+        } else if (!allowed) {
+            isSweepToken[token] = false;
+        }
+        emit SweepTokenSet(token, allowed);
+    }
+
+    function setTokenTreasury(address treasury) external onlyOwner {
+        require(treasury != address(0), "treasury");
+        tokenTreasury = treasury;
+        emit TokenTreasurySet(treasury);
+    }
+
+    /// @notice USD value of a holder's $MIMQ. Uses the lower of live spot and the last checkpoint when the checkpoint is fresh.
     function holderValueUsd(address holder) public view returns (uint256) {
         uint256 balance = echoToken.balanceOf(holder);
         if (balance == 0) return 0;
-        uint256 hypePerToken = venue.spotPriceHype(address(echoToken));
+        uint256 hypePerToken = _guardedTokenPrice();
         if (hypePerToken == 0) return 0;
         uint256 price = oracle.hypePriceUsd();
         uint256 hypeValue = (balance * hypePerToken) / 1e18;
         return (hypeValue * price) / 1e18;
+    }
+
+    function _guardedTokenPrice() internal view returns (uint256) {
+        uint256 live = venue.spotPriceHype(address(echoToken));
+        if (priceCheckpointAt == 0 || block.timestamp - priceCheckpointAt > PRICE_MAX_AGE) return live;
+        if (live == 0) return priceCheckpoint;
+        return live < priceCheckpoint ? live : priceCheckpoint;
     }
 
     /// @notice Predicted clone for the holder's next life. First life uses the holder as salt.
@@ -175,6 +220,7 @@ contract Bay is Ownable, ReentrancyGuard {
         require(wallet != address(0), "no echo");
         uint256 tokenId = tokenOf[holder];
         swept = IMimiqWallet(wallet).sweep(address(distributor));
+        _sweepTokens(wallet);
         distributor.recycle(holder, swept);
         echoNft.burn(tokenId);
         delete walletOf[holder];
@@ -186,8 +232,11 @@ contract Bay is Ownable, ReentrancyGuard {
         require(!paused, "paused");
         require(holder != address(0), "holder");
         require(walletOf[holder] == address(0), "live");
+        require(priceCheckpointAt != 0 && block.timestamp - priceCheckpointAt <= PRICE_MAX_AGE, "price");
         uint256 valueUsd = holderValueUsd(holder);
         require(valueUsd >= MINT_USD, "below $50");
+        uint256 checkpointUsd = _usdAtPrice(holder, priceCheckpoint);
+        require(checkpointUsd >= MINT_USD, "below $50");
 
         uint256 life = lives[holder];
         uint256 tokenId;
@@ -205,6 +254,23 @@ contract Bay is Ownable, ReentrancyGuard {
         tokenOf[holder] = tokenId;
         distributor.register(holder);
         emit Spawned(holder, tokenId, wallet, valueUsd);
+    }
+
+    function _usdAtPrice(address holder, uint256 hypePerToken) internal view returns (uint256) {
+        uint256 balance = echoToken.balanceOf(holder);
+        if (balance == 0 || hypePerToken == 0) return 0;
+        uint256 price = oracle.hypePriceUsd();
+        return (((balance * hypePerToken) / 1e18) * price) / 1e18;
+    }
+
+    function _sweepTokens(address wallet) internal {
+        address to = tokenTreasury == address(0) ? address(distributor) : tokenTreasury;
+        IMimiqWallet(wallet).sweepToken(address(echoToken), to);
+        for (uint256 i = 0; i < sweepTokens.length; i++) {
+            address token = sweepTokens[i];
+            if (!isSweepToken[token] || token == address(echoToken)) continue;
+            IMimiqWallet(wallet).sweepToken(token, to);
+        }
     }
 
     function _blockedActivator(address account) internal view returns (bool) {

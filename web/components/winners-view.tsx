@@ -1,5 +1,6 @@
 "use client";
 
+import { ClaimPrize } from "@/components/claim-prize";
 import { Leaderboard } from "@/components/leaderboard";
 import { PrizeBar } from "@/components/prize-bar";
 import { useLive } from "@/components/live-provider";
@@ -26,6 +27,7 @@ export function WinnersView() {
         </p>
       </header>
       <PrizeBar />
+      <ClaimPrize />
       {book.winners.length === 0 ? (
         <section className="panel-block">
           <header className="block-head">

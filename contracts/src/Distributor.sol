@@ -9,7 +9,7 @@ import {ReentrancyGuard} from "./lib/ReentrancyGuard.sol";
 /// @notice Fees split 50/50. Half stays in the treasury. Half is shared equally by living Mimiqs.
 ///         When a Mimiq dies, its native coin is recycled to the Mimiqs still alive.
 ///         Daily top-3 prizes pay the winning holders' personal wallets.
-///         Owner or operator can emergency-withdraw. That power is deliberate and evented.
+///         Only the owner can emergency-withdraw, and only treasury plus unallocated surplus.
 contract Distributor is Ownable, ReentrancyGuard {
     /// @notice Half of every deposit. 5000 / 10000.
     uint256 public constant TREASURY_BPS = 5000;
@@ -32,6 +32,8 @@ contract Distributor is Ownable, ReentrancyGuard {
     /// @notice Daily prize ETH that could not be pushed to a holder wallet. The holder claims it.
     mapping(address holder => uint256) public pendingPrizes;
     uint256 public pendingPrizeTotal;
+    /// @notice UTC day of the last successful payWinners. Zero means none yet.
+    uint256 public lastWinnerDay;
 
     /// @notice Gas stipend for a direct prize push. A reverting wallet falls back to pendingPrizes.
     uint256 public constant PRIZE_PUSH_GAS = 100_000;
@@ -141,25 +143,26 @@ contract Distributor is Ownable, ReentrancyGuard {
         emit Recycled(holder, swept, owed, credited, liveCount);
     }
 
-    /// @notice Deliberate emergency hatch, kept from the original protocol.
-    ///         Owner or the Bay operator can pull HYPE out. Every call emits EmergencyWithdraw.
-    function emergencyWithdraw(address to, uint256 amount) external nonReentrant {
-        require(_isAuthorized(msg.sender), "auth");
+    /// @notice Owner-only hatch. It can take treasury ETH and unallocated surplus only.
+    ///         It cannot touch echoLiability or pendingPrizeTotal.
+    function emergencyWithdraw(address to, uint256 amount) external onlyOwner nonReentrant {
         require(to != address(0), "to");
         require(amount > 0, "amount");
-        require(amount <= address(this).balance, "balance");
-        require(address(this).balance - amount >= pendingPrizeTotal, "prizes");
-        if (amount <= treasuryBalance) {
-            treasuryBalance -= amount;
-        } else {
-            uint256 rest = amount - treasuryBalance;
-            treasuryBalance = 0;
-            if (rest >= echoLiability) echoLiability = 0;
-            else echoLiability -= rest;
-        }
+        uint256 available = treasuryBalance + unallocatedSurplus();
+        require(amount <= available, "reserved");
+        if (amount <= treasuryBalance) treasuryBalance -= amount;
+        else treasuryBalance = 0;
         (bool ok,) = to.call{value: amount}("");
         require(ok, "send");
         emit EmergencyWithdraw(msg.sender, to, amount);
+    }
+
+    /// @notice ETH that is not treasury, echo liability, pending prizes, or carried echo fees.
+    function unallocatedSurplus() public view returns (uint256) {
+        uint256 reserved = treasuryBalance + echoLiability + pendingPrizeTotal + carriedEchoFees;
+        uint256 balance = address(this).balance;
+        if (balance <= reserved) return 0;
+        return balance - reserved;
     }
 
     /// @notice Pay up to three living holders an equal slice of `winnerShareBps` of the treasury.
@@ -167,6 +170,9 @@ contract Distributor is Ownable, ReentrancyGuard {
     ///         A wallet that rejects ETH is credited in pendingPrizes so the other winners still get paid.
     function payWinners(address[] calldata holders) external nonReentrant {
         require(_isAuthorized(msg.sender), "auth");
+        uint256 day = block.timestamp / 1 days;
+        require(day > lastWinnerDay, "paid");
+        lastWinnerDay = day;
         require(holders.length > 0 && holders.length <= 3, "winners");
         uint256 pot = (treasuryBalance * winnerShareBps) / BPS;
         require(pot > 0, "empty");

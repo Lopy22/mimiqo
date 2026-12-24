@@ -15,6 +15,7 @@ contract MimiqWallet {
     event Executed(address indexed target, uint256 value, bytes data);
     event Approved(address indexed token, address indexed spender, uint256 amount);
     event Swept(address indexed to, uint256 amount);
+    event TokenSwept(address indexed token, address indexed to, uint256 amount);
 
     constructor() {
         // Lock the implementation so nobody can initialize the logic contract itself.
@@ -96,5 +97,17 @@ contract MimiqWallet {
             require(ok, "sweep");
         }
         emit Swept(to, amount);
+    }
+
+    /// @notice Send the whole balance of one ERC-20. Only Bay, and only as part of kill().
+    function sweepToken(address token, address to) external onlyBay returns (uint256 amount) {
+        require(token != address(0) && to != address(0), "args");
+        (bool okBal, bytes memory balRet) = token.staticcall(abi.encodeWithSignature("balanceOf(address)", address(this)));
+        require(okBal && balRet.length >= 32, "balance");
+        amount = abi.decode(balRet, (uint256));
+        if (amount == 0) return 0;
+        (bool ok, bytes memory ret) = token.call(abi.encodeWithSignature("transfer(address,uint256)", to, amount));
+        require(ok && (ret.length == 0 || abi.decode(ret, (bool))), "sweep token");
+        emit TokenSwept(token, to, amount);
     }
 }

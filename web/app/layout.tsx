@@ -40,6 +40,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
+    site: "@Mimiqo_xyz",
+    creator: "@Mimiqo_xyz",
     title: "Mimiqo",
     description: "A soulbound copy-trading Mimiq for wallets that hold $MIMQ.",
   },
@@ -55,7 +57,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <main>{children}</main>
           <footer className="site-foot">
             <p>Mimiqo · mimiqo.xyz · {book.chainName}, chain {book.chainId}. Nothing on this site sends a mainnet transaction unless a mainnet profile is explicitly enabled.</p>
-            <p><Link href="/docs">Risk & Rules</Link></p>
+            <p>
+              <Link href="/docs">Risk & Rules</Link>
+              {" · "}
+              <a href="https://x.com/Mimiqo_xyz" target="_blank" rel="noopener noreferrer">@Mimiqo_xyz</a>
+            </p>
           </footer>
         </LiveProvider>
       </body>

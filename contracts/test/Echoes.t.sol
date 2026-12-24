@@ -46,6 +46,7 @@ contract EchoesTest is Test {
     receive() external payable {}
 
     function setUp() public {
+        vm.warp(1_700_000_000);
         vm.deal(address(this), 1_000 ether);
 
         oracle = new MockPriceOracle(HYPE_USD);
@@ -76,6 +77,7 @@ contract EchoesTest is Test {
 
         hook = new MockLaunchHook();
         adapter = new MontraFeeAdapter(address(distributor), address(hook), address(this));
+        bay.checkpointPrice();
     }
 
     function _bagForUsd(uint256 usdWad) internal pure returns (uint256) {
@@ -637,6 +639,7 @@ contract EchoesTest is Test {
         distributor.setWinnerShareBps(0);
 
         winners[2] = ada;
+        vm.warp(block.timestamp + 1 days);
         vm.expectRevert(bytes("duplicate"));
         distributor.payWinners(winners);
     }
@@ -696,6 +699,7 @@ contract EchoesTest is Test {
         distributor.payWinners(winners);
 
         winners[0] = address(0);
+        vm.warp(block.timestamp + 1 days);
         vm.expectRevert(bytes("holder"));
         distributor.payWinners(winners);
     }
@@ -711,7 +715,7 @@ contract EchoesTest is Test {
         address sink = makeAddr("sink");
 
         vm.prank(stranger);
-        vm.expectRevert(bytes("auth"));
+        vm.expectRevert(bytes("owner"));
         distributor.emergencyWithdraw(sink, 1 ether);
 
         vm.expectEmit(true, true, false, true);
@@ -722,10 +726,9 @@ contract EchoesTest is Test {
 
         bay.setOperator(hot);
         vm.prank(hot);
-        vm.expectEmit(true, true, false, true);
-        emit Distributor.EmergencyWithdraw(hot, sink, 2 ether);
+        vm.expectRevert(bytes("owner"));
         distributor.emergencyWithdraw(sink, 2 ether);
-        assertEq(sink.balance, 3 ether);
+        assertEq(sink.balance, 1 ether);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -818,10 +821,12 @@ contract EchoesTest is Test {
         // 20 HYPE and 1,000 stable => 0.02 HYPE per stable => $50 per HYPE.
         venue.addLiquidity{value: 20 ether}(address(stable), 1_000 ether);
 
-        PoolPriceOracle poolOracle = new PoolPriceOracle(address(venue), address(stable));
+        PoolPriceOracle poolOracle = new PoolPriceOracle(address(venue), address(stable), 1 hours, 1e18, 1_000_000e18);
+        poolOracle.poke();
         assertEq(poolOracle.hypePriceUsd(), 50e18);
 
         bay.setOracle(address(poolOracle));
+        bay.checkpointPrice();
         // ECHO spot is 1 HYPE, and HYPE is $50, so 1 ECHO is $50. Exactly the mint line.
         echoToken.mint(ada, 1 ether);
         assertEq(bay.holderValueUsd(ada), 50e18);

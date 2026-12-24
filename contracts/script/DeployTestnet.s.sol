@@ -40,7 +40,7 @@ contract DeployTestnet is Script {
         MockVenue venue = new MockVenue(address(distributor), deployer);
         Mimiq echoNft = new Mimiq();
         MimiqWallet implementation = new MimiqWallet();
-        PoolPriceOracle oracle = new PoolPriceOracle(address(venue), address(stable));
+        PoolPriceOracle oracle = new PoolPriceOracle(address(venue), address(stable), 1 days, 1e18, 1_000_000e18);
         Bay bay = new Bay(
             address(echoNft),
             address(echoToken),
@@ -72,6 +72,8 @@ contract DeployTestnet is Script {
         stable.approve(address(venue), type(uint256).max);
         venue.list(address(stable), deployer, 0, 0);
         venue.addLiquidity{value: seed}(address(stable), stableTokens);
+        oracle.poke();
+        bay.checkpointPrice();
 
         // A few meme coins the engine can watch. Creator is the deployer, not a future holder.
         address kelp = _seedMeme(venue, "Kelp", "KELP", deployer, seed);

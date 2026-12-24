@@ -12,34 +12,45 @@ import {SpotPriceOracle} from "../src/oracle/SpotPriceOracle.sol";
 
 /// @notice Deploys Mimiqo to Ink mainnet 57073 against an existing Hookit $MIMQ token.
 ///         Does not deploy a mock token or mock meme pools. Refuses every other chain.
-///         Run only through script/deploy-ink-mainnet.mjs. This script never broadcasts by itself
-///         unless the wrapper is given INK_MAINNET_BROADCAST=1.
 contract DeployInkMainnet is Script {
     function run() external {
         require(block.chainid == 57073, "Refusing to deploy: Ink mainnet 57073 only");
 
         uint256 pk = vm.envUint("DEPLOYER_PRIVATE_KEY");
         address deployer = vm.addr(pk);
+        address owner_ = vm.envAddress("OWNER_ADDRESS");
+        address operator_ = vm.envAddress("OPERATOR_ADDRESS");
+        require(owner_ != address(0) && operator_ != address(0), "owner/operator");
+        require(owner_ != operator_, "owner==operator");
+
         address mimq = vm.envAddress("MIMQ_TOKEN");
-        require(mimq != address(0), "MIMQ_TOKEN");
-        require(mimq.code.length > 0, "MIMQ_TOKEN code");
+        require(mimq != address(0) && mimq.code.length > 0, "MIMQ_TOKEN");
 
         address hookitRouter = vm.envOr("HOOKIT_ROUTER", address(0x163e77A0Ac77dC88c918527038feac6E8AEB80E8));
         address factory = vm.envOr("HOOKIT_FACTORY", address(0x8098eD381d8145682618Eb2de779dB0d06d4050a));
+        address stateView = vm.envOr("INK_STATE_VIEW", address(0x76fd297e2d437cd7f76d50f01afe6160f86e9990));
+        address weth = vm.envOr("WETH", address(0x4200000000000000000000000000000000000006));
+        require(hookitRouter.code.length > 0, "HOOKIT_ROUTER code");
+        require(factory.code.length > 0, "HOOKIT_FACTORY code");
+        require(stateView.code.length > 0, "INK_STATE_VIEW code");
+        require(weth.code.length > 0, "WETH code");
+
         uint256 launchId = vm.envUint("MIMQ_LAUNCH_ID");
         require(launchId > 0, "MIMQ_LAUNCH_ID");
+        uint8 market = uint8(vm.envOr("MIMQ_MARKET", uint256(0)));
+        bytes32 poolId = vm.envOr("MIMQ_POOL_ID", bytes32(0));
         uint256 nativeUsd = vm.envOr("NATIVE_USD", uint256(0));
         require(nativeUsd > 0, "NATIVE_USD");
         uint256 liquidity = vm.envOr("MIMQ_LIQUIDITY_WEI", uint256(0));
-        address creator = vm.envOr("MIMQ_CREATOR", deployer);
+        address creator = vm.envOr("MIMQ_CREATOR", owner_);
 
         vm.startBroadcast(pk);
 
         Distributor distributor = new Distributor();
-        InkVenue venue = new InkVenue(hookitRouter, factory);
+        InkVenue venue = new InkVenue(hookitRouter, factory, stateView, weth);
         Mimiq echoNft = new Mimiq();
         MimiqWallet implementation = new MimiqWallet();
-        SpotPriceOracle oracle = new SpotPriceOracle(nativeUsd * 1e18);
+        SpotPriceOracle oracle = new SpotPriceOracle(nativeUsd * 1e18, 1 hours, 100e18, 100_000e18);
         Bay bay = new Bay(
             address(echoNft),
             mimq,
@@ -47,18 +58,30 @@ contract DeployInkMainnet is Script {
             address(venue),
             address(implementation),
             address(distributor),
-            deployer
+            operator_
         );
         echoNft.setBay(address(bay));
         distributor.setBay(address(bay));
         Router router = new Router(address(venue));
         bay.setAllowedTarget(address(router), true);
-        venue.setMarket(mimq, creator, launchId, liquidity, 500, true);
+        venue.setMarket(mimq, creator, launchId, market, poolId, false, liquidity, 500, true);
+        venue.setSwapRouter(address(router));
+        uint256 attested = vm.envOr("MIMQ_PRICE_WEI", uint256(0));
+        if (attested > 0) venue.attestPrice(mimq, attested);
+        if (venue.spotPriceHype(mimq) > 0) bay.checkpointPrice();
+
+        distributor.transferOwnership(owner_);
+        venue.transferOwnership(owner_);
+        router.transferOwnership(owner_);
+        oracle.transferOwnership(owner_);
+        bay.transferOwnership(owner_);
 
         vm.stopBroadcast();
 
         console2.log("CHAIN", block.chainid);
         console2.log("DEPLOYER", deployer);
+        console2.log("OWNER", owner_);
+        console2.log("OPERATOR", operator_);
         console2.log("ECHO_TOKEN", mimq);
         console2.log("ORACLE", address(oracle));
         console2.log("VENUE", address(venue));

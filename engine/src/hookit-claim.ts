@@ -1,6 +1,18 @@
-import { createPublicClient, createWalletClient, formatEther, http, parseEther, type Address, type Hex } from "viem";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import {
+  createPublicClient,
+  createWalletClient,
+  formatEther,
+  http,
+  parseEther,
+  type Address,
+  type Hex,
+  type PublicClient,
+  type WalletClient,
+} from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { assertLiveChain, resolveProfile, rpcUrlFor } from "./chain.js";
+import { assertLiveChain, findRepoRoot, resolveProfile, rpcUrlFor } from "./chain.js";
 
 /**
  * Hookit $MIMQ launch note:
@@ -32,15 +44,23 @@ const distributorAbi = [
 ] as const;
 
 const NATIVE = "0x0000000000000000000000000000000000000000" as Address;
+const ADDRESS = /^0x[a-fA-F0-9]{40}$/;
 
 export type HookitClaimPlan = {
   enabled: boolean;
   dryRun: boolean;
   escrow: Address | null;
+  distributor: Address | null;
   claimableWei: bigint;
   walletBalanceWei: bigint;
   forwardWei: bigint;
   reason: string;
+};
+
+export type ClaimClients = {
+  publicClient: Pick<PublicClient, "getChainId" | "readContract" | "getBalance" | "getBytecode" | "waitForTransactionReceipt" | "estimateGas">;
+  walletClient?: Pick<WalletClient, "writeContract">;
+  launcher: Address;
 };
 
 function flag(name: string, fallback = false): boolean {
@@ -49,13 +69,36 @@ function flag(name: string, fallback = false): boolean {
   return value === "1" || value === "true";
 }
 
-function ethEnv(name: string, fallback: string): bigint {
-  return parseEther(process.env[name] || fallback);
+export function ethEnv(name: string, fallback: string): bigint {
+  const raw = (process.env[name] || fallback).trim();
+  if (!raw || raw.startsWith("-")) throw new Error(`${name} must be a non-negative ETH amount. No transaction was sent.`);
+  const value = parseEther(raw);
+  if (value < 0n) throw new Error(`${name} must be a non-negative ETH amount. No transaction was sent.`);
+  return value;
 }
 
 function normalizeKey(key: string): Hex {
   const trimmed = key.trim();
   return (trimmed.startsWith("0x") ? trimmed : `0x${trimmed}`) as Hex;
+}
+
+function inkLaunchHook(): string {
+  const file = path.join(findRepoRoot(), "chains", "ink.json");
+  if (!existsSync(file)) return "";
+  const profile = JSON.parse(readFileSync(file, "utf8")) as { launch?: { hookitMasterHook?: string } };
+  return profile.launch?.hookitMasterHook ?? "";
+}
+
+export function resolveMasterHook(env: NodeJS.ProcessEnv = process.env): Address {
+  const hook = (env.HOOKIT_MASTER_HOOK || inkLaunchHook()).trim();
+  if (!ADDRESS.test(hook)) throw new Error("HOOKIT_MASTER_HOOK is required. No transaction was sent.");
+  return hook as Address;
+}
+
+export function resolveDistributor(env: NodeJS.ProcessEnv = process.env): Address {
+  const distributor = (env.MIMQ_DISTRIBUTOR || env.MIMIQO_DISTRIBUTOR || env.ECHO_DISTRIBUTOR || "").trim();
+  if (!ADDRESS.test(distributor)) throw new Error("MIMQ_DISTRIBUTOR is required. No transaction was sent.");
+  return distributor as Address;
 }
 
 export function hookitClaimEnabled(profileId = resolveProfile().id): boolean {
@@ -64,7 +107,17 @@ export function hookitClaimEnabled(profileId = resolveProfile().id): boolean {
   return true;
 }
 
-export async function planHookitClaim(): Promise<HookitClaimPlan> {
+export function surplusToForward(balance: bigint, gasReserve: bigint, depositGasWei: bigint): bigint {
+  const keep = gasReserve + depositGasWei;
+  return balance > keep ? balance - keep : 0n;
+}
+
+async function requireCode(client: ClaimClients["publicClient"], address: Address, label: string) {
+  const code = await client.getBytecode({ address });
+  if (!code || code === "0x") throw new Error(`${label} has no contract code. No transaction was sent.`);
+}
+
+export async function planHookitClaim(clients?: ClaimClients): Promise<HookitClaimPlan> {
   const profile = resolveProfile();
   const dryRun = process.env.DRY_RUN !== "0";
   if (!hookitClaimEnabled(profile.id)) {
@@ -72,6 +125,7 @@ export async function planHookitClaim(): Promise<HookitClaimPlan> {
       enabled: false,
       dryRun,
       escrow: null,
+      distributor: null,
       claimableWei: 0n,
       walletBalanceWei: 0n,
       forwardWei: 0n,
@@ -81,21 +135,22 @@ export async function planHookitClaim(): Promise<HookitClaimPlan> {
     };
   }
 
-  const hook = (process.env.HOOKIT_MASTER_HOOK || "").trim() as Address;
-  const distributor = (process.env.MIMIQO_DISTRIBUTOR || process.env.ECHO_DISTRIBUTOR || "").trim() as Address;
+  const hook = resolveMasterHook();
+  const distributor = resolveDistributor();
   const key = (process.env.HOOKIT_LAUNCHER_KEY || "").trim();
-  if (!/^0x[a-fA-F0-9]{40}$/.test(hook)) throw new Error("HOOKIT_MASTER_HOOK is required. No transaction was sent.");
-  if (!/^0x[a-fA-F0-9]{40}$/.test(distributor)) throw new Error("MIMIQO_DISTRIBUTOR is required. No transaction was sent.");
-  if (!key) throw new Error("HOOKIT_LAUNCHER_KEY is required. No transaction was sent.");
+  if (!clients && !key) throw new Error("HOOKIT_LAUNCHER_KEY is required. No transaction was sent.");
 
-  const client = createPublicClient({ transport: http(rpcUrlFor(profile)) });
+  const client = clients?.publicClient ?? createPublicClient({ transport: http(rpcUrlFor(profile)) });
   const liveChain = await client.getChainId();
   assertLiveChain(liveChain, profile);
+  await requireCode(client, hook, "HOOKIT_MASTER_HOOK");
+  await requireCode(client, distributor, "MIMQ_DISTRIBUTOR");
 
   const escrow = await client.readContract({ address: hook, abi: hookAbi, functionName: "feeEscrow" });
   if (!escrow || escrow === NATIVE) throw new Error("MasterLaunchHook.feeEscrow() returned no address. No transaction was sent.");
+  await requireCode(client, escrow, "FeeEscrow");
 
-  const launcher = privateKeyToAccount(normalizeKey(key)).address;
+  const launcher = clients?.launcher ?? privateKeyToAccount(normalizeKey(key)).address;
   const claimableWei = await client.readContract({
     address: escrow,
     abi: escrowAbi,
@@ -105,35 +160,27 @@ export async function planHookitClaim(): Promise<HookitClaimPlan> {
   const walletBalanceWei = await client.getBalance({ address: launcher });
   const minClaim = ethEnv("HOOKIT_CLAIM_MIN_ETH", "0.01");
   const gasReserve = ethEnv("HOOKIT_GAS_RESERVE_ETH", "0.002");
-  const afterClaim = walletBalanceWei + claimableWei;
-  const forwardWei = afterClaim > gasReserve ? afterClaim - gasReserve : 0n;
+  const depositGasWei = ethEnv("HOOKIT_DEPOSIT_GAS_ETH", "0.0002");
+  const afterClaim = walletBalanceWei + (claimableWei >= minClaim ? claimableWei : 0n);
+  const forwardWei = surplusToForward(afterClaim, gasReserve, depositGasWei);
 
-  if (claimableWei < minClaim) {
+  if (claimableWei < minClaim && forwardWei === 0n) {
     return {
       enabled: true,
       dryRun,
       escrow,
+      distributor,
       claimableWei,
       walletBalanceWei,
       forwardWei: 0n,
-      reason: `Claimable ${formatEther(claimableWei)} ETH is below HOOKIT_CLAIM_MIN_ETH.`,
-    };
-  }
-  if (forwardWei === 0n) {
-    return {
-      enabled: true,
-      dryRun,
-      escrow,
-      claimableWei,
-      walletBalanceWei,
-      forwardWei,
-      reason: "Nothing left to forward after HOOKIT_GAS_RESERVE_ETH.",
+      reason: `Claimable ${formatEther(claimableWei)} ETH is below HOOKIT_CLAIM_MIN_ETH and no surplus is stranded.`,
     };
   }
   return {
     enabled: true,
     dryRun,
     escrow,
+    distributor,
     claimableWei,
     walletBalanceWei,
     forwardWei,
@@ -141,39 +188,65 @@ export async function planHookitClaim(): Promise<HookitClaimPlan> {
   };
 }
 
-export async function runHookitClaim(): Promise<HookitClaimPlan> {
-  const plan = await planHookitClaim();
+export async function runHookitClaim(clients?: ClaimClients): Promise<HookitClaimPlan> {
+  const plan = await planHookitClaim(clients);
   console.log(
     `Hookit claim: enabled=${plan.enabled} dryRun=${plan.dryRun} escrow=${plan.escrow ?? "none"} claimable=${formatEther(plan.claimableWei)} ETH forward=${formatEther(plan.forwardWei)} ETH. ${plan.reason}`,
   );
-  if (!plan.enabled || plan.dryRun || plan.forwardWei === 0n || plan.claimableWei === 0n) return plan;
+  if (!plan.enabled || plan.dryRun || !plan.escrow || !plan.distributor) return plan;
 
   const profile = resolveProfile();
   const key = normalizeKey(process.env.HOOKIT_LAUNCHER_KEY || "");
-  const account = privateKeyToAccount(key);
-  const wallet = createWalletClient({ account, transport: http(rpcUrlFor(profile)) });
-  const distributor = (process.env.MIMIQO_DISTRIBUTOR || process.env.ECHO_DISTRIBUTOR) as Address;
+  const account = clients ? undefined : privateKeyToAccount(key);
+  const publicClient = (clients?.publicClient ?? createPublicClient({ transport: http(rpcUrlFor(profile)) })) as PublicClient;
+  const wallet = clients?.walletClient ?? createWalletClient({ account: account!, transport: http(rpcUrlFor(profile)) });
+  const launcher = clients?.launcher ?? account!.address;
+  const minClaim = ethEnv("HOOKIT_CLAIM_MIN_ETH", "0.01");
 
-  const claimHash = await wallet.writeContract({
-    address: plan.escrow!,
-    abi: escrowAbi,
-    functionName: "claim",
-    args: [NATIVE],
-    chain: null,
-    account,
-  });
-  console.log(`Claimed Hookit fees: ${claimHash}`);
+  if (plan.claimableWei >= minClaim) {
+    const claimHash = await wallet.writeContract({
+      address: plan.escrow,
+      abi: escrowAbi,
+      functionName: "claim",
+      args: [NATIVE],
+      chain: null,
+      account: account ?? launcher,
+    });
+    const receipt = await publicClient.waitForTransactionReceipt({ hash: claimHash });
+    if (receipt.status !== "success") throw new Error(`FeeEscrow claim failed in ${claimHash}. Distributor deposit was not sent.`);
+    console.log(`Claimed Hookit fees: ${claimHash}`);
+  }
+
+  const balance = await publicClient.getBalance({ address: launcher });
+  const gasReserve = ethEnv("HOOKIT_GAS_RESERVE_ETH", "0.002");
+  let depositGasWei = ethEnv("HOOKIT_DEPOSIT_GAS_ETH", "0.0002");
+  try {
+    const gas = await publicClient.estimateGas({
+      account: launcher,
+      to: plan.distributor,
+      value: 1n,
+      data: "0xd0e30db0",
+    });
+    const gasPrice = await publicClient.getGasPrice();
+    depositGasWei = gas * gasPrice;
+  } catch {
+    /* keep the configured deposit gas cushion */
+  }
+  const forwardWei = surplusToForward(balance, gasReserve, depositGasWei);
+  if (forwardWei === 0n) return { ...plan, walletBalanceWei: balance, forwardWei, reason: "Nothing left to forward after gas reserve." };
 
   const depositHash = await wallet.writeContract({
-    address: distributor,
+    address: plan.distributor,
     abi: distributorAbi,
     functionName: "deposit",
-    value: plan.forwardWei,
+    value: forwardWei,
     chain: null,
-    account,
+    account: account ?? launcher,
   });
-  console.log(`Forwarded ${formatEther(plan.forwardWei)} ETH to Distributor: ${depositHash}`);
-  return plan;
+  const depositReceipt = await publicClient.waitForTransactionReceipt({ hash: depositHash });
+  if (depositReceipt.status !== "success") throw new Error(`Distributor deposit failed in ${depositHash}.`);
+  console.log(`Forwarded ${formatEther(forwardWei)} ETH to Distributor: ${depositHash}`);
+  return { ...plan, walletBalanceWei: balance, forwardWei, reason: "Claimed and forwarded." };
 }
 
 const entry = process.argv[1] ?? "";

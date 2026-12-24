@@ -105,6 +105,10 @@ export default function DocsPage() {
         <p className="eyebrow">Rules</p>
         <h1>How a wallet activates a Mimiq.</h1>
         <p className="hero-copy">$MIMQ is the coin. A Mimiq is yours. {symbol} is what that Mimiq spends while it is alive. Activation is opt-in on mimiqo.xyz. A transfer of $MIMQ never creates a Mimiq on its own.</p>
+        <p className="hero-copy">
+          Official updates:{" "}
+          <a className="text-link" href="https://x.com/Mimiqo_xyz" target="_blank" rel="noopener noreferrer">@Mimiqo_xyz</a>
+        </p>
       </header>
       <HowItWorksDiagram />
       <ol className="steps">
@@ -121,7 +125,7 @@ export default function DocsPage() {
       </ol>
       <section className="stack" id="risk">
         <h2>Risk</h2>
-        <p className="hero-copy">The owner and the operator can emergency-withdraw fees. That power is real, and every use is logged.</p>
+        <p className="hero-copy">Only the owner can emergency-withdraw treasury fees and unallocated surplus. Mimiq balances and pending prizes stay reserved. Every use is logged.</p>
       </section>
       <section className="stack">
         <h2>Questions</h2>

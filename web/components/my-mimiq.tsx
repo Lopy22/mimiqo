@@ -1,6 +1,7 @@
 "use client";
 
 import { ActivatePanel } from "@/components/activate-panel";
+import { ClaimPrize } from "@/components/claim-prize";
 import { EchoSearch } from "@/components/echo-search";
 import { MembershipCard } from "@/components/membership-card";
 import { useLive } from "@/components/live-provider";
@@ -36,6 +37,7 @@ export function MyMimiq() {
         </p>
       </header>
       <ActivatePanel />
+      <ClaimPrize />
       <EchoSearch />
       <section className="rule-row">
         {rules(book.nativeSymbol ?? "ETH", book.chainId === 763373 ? "$0.05" : "$1").map(([title, body]) => (

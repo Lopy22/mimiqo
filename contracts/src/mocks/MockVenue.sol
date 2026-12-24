@@ -169,7 +169,16 @@ contract MockVenue is IVenue {
         return hypeGross - fee;
     }
 
+    function swapHypeForTokens(address token, uint256 minOut, address to, uint256 deadline) external payable returns (uint256 amountOut) {
+        require(deadline >= block.timestamp, "deadline");
+        return _buy(token, minOut, to);
+    }
+
     function swapHypeForTokens(address token, uint256 minOut, address to) external payable returns (uint256 amountOut) {
+        return _buy(token, minOut, to);
+    }
+
+    function _buy(address token, uint256 minOut, address to) internal returns (uint256 amountOut) {
         Pool storage pool = pools[token];
         require(pool.exists, "market");
         require(to != address(0), "to");
@@ -187,8 +196,16 @@ contract MockVenue is IVenue {
         emit Swap(msg.sender, token, true, msg.value, amountOut, pool.buyFeeBps);
     }
 
-    function swapTokensForHype(address token, uint256 amountIn, uint256 minOut, address to)
+    function swapTokensForHype(address token, uint256 amountIn, uint256 minOut, address to, uint256 deadline)
         external
+        returns (uint256 amountOut)
+    {
+        require(deadline >= block.timestamp, "deadline");
+        return swapTokensForHype(token, amountIn, minOut, to);
+    }
+
+    function swapTokensForHype(address token, uint256 amountIn, uint256 minOut, address to)
+        public
         returns (uint256 amountOut)
     {
         Pool storage pool = pools[token];
