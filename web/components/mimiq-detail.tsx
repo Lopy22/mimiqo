@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Sigil } from "@/components/sigil";
 import { formatBagAmount, formatTradeAmount } from "@/lib/amounts";
+import { EthUsd } from "@/components/eth-usd";
 import { sweptLabel } from "@/lib/arena";
 import { callSign } from "@/lib/broker";
 import { explorerAddress } from "@/lib/chain";
@@ -47,6 +48,7 @@ export function MimiqDetail({
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
   const symbol = book.nativeSymbol ?? "ETH";
+  const ethUsd = book.ethUsd ?? book.nativeUsd;
   const seed = echo.tokenId ?? echo.holder;
   const balance = echo.nativeBalance ?? echo.hypeBalance;
   const successor = !echo.alive
@@ -119,7 +121,7 @@ export function MimiqDetail({
         <dl className="mimiq-drawer-stats">
           <div>
             <dt>PnL</dt>
-            <dd className={pnlClass(echo)}>{signedNative(echo.dayPnlHype)}</dd>
+            <dd className={pnlClass(echo)}><EthUsd label={signedNative(echo.dayPnlHype)} ethUsd={ethUsd} /></dd>
           </div>
           <div>
             <dt>Gain</dt>
@@ -127,7 +129,7 @@ export function MimiqDetail({
           </div>
           <div>
             <dt>{symbol}</dt>
-            <dd>{echo.alive ? balance : isZeroNative(balance) ? "Swept" : balance}</dd>
+            <dd>{echo.alive ? <EthUsd label={balance} ethUsd={ethUsd} /> : isZeroNative(balance) ? "Swept" : <EthUsd label={balance} ethUsd={ethUsd} />}</dd>
           </div>
           <div>
             <dt>Trades</dt>
@@ -135,7 +137,7 @@ export function MimiqDetail({
           </div>
         </dl>
         {!echo.alive ? (
-          <p className="swept-callout">Fed to survivors · {sweptLabel(book, echo)}</p>
+          <p className="swept-callout">Fed to survivors · <EthUsd label={sweptLabel(book, echo)} ethUsd={ethUsd} inline /></p>
         ) : null}
 
         <section className="mimiq-drawer-block">
@@ -148,7 +150,7 @@ export function MimiqDetail({
                 <li key={position.symbol}>
                   <strong>{position.symbol}</strong>
                   <span>{formatBagAmount(position).replace(` ${position.symbol}`, "")}</span>
-                  <em>{position.valueHype.replaceAll("HYPE", symbol)}</em>
+                  <em><EthUsd label={position.valueHype.replaceAll("HYPE", symbol)} ethUsd={ethUsd} /></em>
                 </li>
               ))}
             </ul>

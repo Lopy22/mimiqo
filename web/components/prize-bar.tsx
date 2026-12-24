@@ -12,7 +12,7 @@ export function PrizeBar() {
   const treasury = book.scorecard?.treasuryBalance ?? book.stats?.treasuryBalance ?? 0;
   const prize = prizePoolLabel(book);
   const prizeAmount = prize.replace(new RegExp(`\\s*${symbol}$`), "");
-  const usd = formatUsdApprox(treasury * 0.1, book.nativeUsd);
+  const usd = formatUsdApprox(treasury * 0.1, book.ethUsd ?? book.nativeUsd);
 
   useEffect(() => {
     const tick = () => setClock(formatCountdown(msUntilUtcMidnight()));

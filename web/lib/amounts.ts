@@ -49,11 +49,49 @@ export function formatBagAmount(position: Position): string {
   return formatTokenAmount(position.amount, position.symbol);
 }
 
+export function parseNativeAmount(label: string | undefined): number | null {
+  if (!label) return null;
+  const raw = label.trim();
+  if (!raw || raw === "—" || /swept/i.test(raw)) return raw && /swept/i.test(raw) ? 0 : null;
+  const negative = raw.startsWith("-") || raw.startsWith("−");
+  const cleaned = raw.replace(/[^0-9.]/g, "");
+  if (!cleaned) return null;
+  const value = Number(cleaned);
+  if (!Number.isFinite(value)) return null;
+  return negative ? -value : value;
+}
+
+export function formatUsd(usd: number): string {
+  if (!Number.isFinite(usd)) return "$0.00";
+  const sign = usd < 0 ? "-" : "";
+  const abs = Math.abs(usd);
+  if (abs === 0) return "$0.00";
+  if (abs < 0.01) return `${sign}<$0.01`;
+  if (abs >= 1000) {
+    if (abs >= 10_000) {
+      const compact = abs / 1000;
+      const text = compact >= 100 ? compact.toFixed(0) : compact.toFixed(1).replace(/\.0$/, "");
+      return `${sign}$${text}K`;
+    }
+    return `${sign}$${Math.round(abs).toLocaleString("en-US")}`;
+  }
+  return `${sign}$${abs.toFixed(2)}`;
+}
+
 export function formatUsdApprox(eth: number, nativeUsd: number | undefined): string | null {
   if (!nativeUsd || !Number.isFinite(nativeUsd) || nativeUsd <= 0 || !Number.isFinite(eth)) return null;
-  const usd = eth * nativeUsd;
-  if (usd > 0 && usd < 0.01) return "<$0.01";
-  return `$${usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return formatUsd(eth * nativeUsd);
+}
+
+export function usdFromLabel(label: string | undefined, ethUsd: number | undefined): string | null {
+  const eth = parseNativeAmount(label);
+  if (eth === null) return null;
+  return formatUsdApprox(eth, ethUsd);
+}
+
+export function withUsdLabel(label: string, ethUsd: number | undefined): string {
+  const usd = usdFromLabel(label, ethUsd);
+  return usd ? `${label} (${usd})` : label;
 }
 
 export function formatEthValue(value: number, symbol: string): string {

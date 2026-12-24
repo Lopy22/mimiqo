@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { formatUsdApprox, withUsdLabel } from "@/lib/amounts";
 import { latestKill, prizePoolLabel } from "@/lib/arena";
 import { getBook } from "@/lib/book";
 import { callSign } from "@/lib/broker";
@@ -13,7 +14,9 @@ export default async function OpenGraphImage() {
   const alive = book.scorecard?.livingCount ?? book.echoes.filter((echo) => echo.alive).length;
   const dead = book.scorecard?.deadCount ?? book.echoes.filter((echo) => !echo.alive).length;
   const prize = prizePoolLabel(book);
+  const prizeUsd = formatUsdApprox((book.scorecard?.treasuryBalance ?? book.stats?.treasuryBalance ?? 0) * 0.1, book.ethUsd ?? book.nativeUsd);
   const kill = latestKill(book);
+  const killUsd = kill ? withUsdLabel(kill.swept, book.ethUsd ?? book.nativeUsd) : null;
 
   return new ImageResponse(
     (
@@ -54,8 +57,9 @@ export default async function OpenGraphImage() {
             </svg>
             <div style={{ display: "flex", color: "#2ee6c7", fontSize: 28, letterSpacing: 8 }}>MIMIQO</div>
           </div>
-          <div style={{ display: "flex", fontSize: 64, fontWeight: 600, letterSpacing: -2 }}>
-            Paper hands feed diamond hands
+          <div style={{ display: "flex", flexDirection: "column", fontSize: 52, fontWeight: 600, letterSpacing: -1.6, lineHeight: 1.12 }}>
+            <div style={{ display: "flex" }}>Your wallet trades.</div>
+            <div style={{ display: "flex" }}>Your Mimiq fights to survive.</div>
           </div>
           <div style={{ display: "flex", gap: "28px" }}>
             <div style={{ display: "flex", flexDirection: "column" }}>
@@ -69,6 +73,7 @@ export default async function OpenGraphImage() {
             <div style={{ display: "flex", flexDirection: "column" }}>
               <div style={{ display: "flex", color: "#93a09c", fontSize: 18 }}>DAILY PRIZE POOL</div>
               <div style={{ display: "flex", fontSize: 42 }}>{prize}</div>
+              {prizeUsd ? <div style={{ display: "flex", color: "#93a09c", fontSize: 22 }}>{prizeUsd}</div> : null}
             </div>
           </div>
           <div
@@ -86,7 +91,7 @@ export default async function OpenGraphImage() {
             <div style={{ display: "flex" }}>
               {kill ? `LATEST KILL · ${callSign(kill.echo.holder)} died${kill.at ? ` · ${kill.at}` : ""}` : `${book.chainName} · mimiqo.xyz`}
             </div>
-            {kill ? <div style={{ display: "flex", fontWeight: 700, color: "#ff8b9a" }}>{kill.swept} fed to survivors</div> : null}
+            {kill ? <div style={{ display: "flex", fontWeight: 700, color: "#ff8b9a" }}>{killUsd} fed to survivors</div> : null}
           </div>
         </div>
       </div>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { MimiqDetail } from "@/components/mimiq-detail";
 import { Sigil } from "@/components/sigil";
 import { useLive } from "@/components/live-provider";
+import { withUsdLabel } from "@/lib/amounts";
 import { latestKill, lifeKey } from "@/lib/arena";
 import { callSign } from "@/lib/broker";
 import { type EchoProfile } from "@/lib/present";
@@ -88,7 +89,7 @@ export function HoldingsBoard() {
             <strong>Latest Kill</strong>
             <em>{callSign(kill.echo.holder)} died{kill.at ? ` · ${kill.at}` : ""}</em>
           </span>
-          <b>{kill.swept} fed to survivors</b>
+          <b>{withUsdLabel(kill.swept, book.ethUsd ?? book.nativeUsd)} fed to survivors</b>
         </button>
       ) : null}
       {rows.length === 0 && filter !== "all" ? (

@@ -1,6 +1,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { formatBagAmount, formatTradeAmount } from "./amounts";
+import { bookEthUsd, resolveEthUsd } from "./eth-usd";
 import { normalizeMimiqId, type Book, type Scorecard } from "./present";
 import { publicChain, resolveWebProfile } from "./profile";
 
@@ -449,7 +450,8 @@ function withChain(book: Book): Book {
     chainId: chain.chainId,
     chainName: chain.chainName,
     nativeSymbol: symbol,
-    nativeUsd: typeof localized.nativeUsd === "number" && localized.nativeUsd > 0 ? localized.nativeUsd : undefined,
+    nativeUsd: bookEthUsd(localized),
+    ethUsd: bookEthUsd(localized),
     rpcUrl: chain.rpcUrl,
     explorerUrl: chain.explorerUrl,
   };
@@ -483,6 +485,22 @@ function withChain(book: Book): Book {
   };
 }
 
+async function withEthUsd(book: Book): Promise<Book> {
+  if ((book.nativeSymbol ?? "ETH") !== "ETH") return book;
+  const ethUsd = await resolveEthUsd(book.ethUsd ?? book.nativeUsd);
+  if (!ethUsd) return { ...book, ethUsd: undefined, nativeUsd: undefined };
+  return { ...book, ethUsd, nativeUsd: ethUsd };
+}
+
+export async function attachEthUsd<T extends Record<string, unknown>>(payload: T): Promise<T & { ethUsd?: number; nativeUsd?: number }> {
+  const symbol = typeof payload.nativeSymbol === "string" ? payload.nativeSymbol : "ETH";
+  if (symbol !== "ETH") return payload;
+  const existing = bookEthUsd(payload as { ethUsd?: number; nativeUsd?: number });
+  const ethUsd = await resolveEthUsd(existing);
+  if (!ethUsd) return payload;
+  return { ...payload, ethUsd, nativeUsd: ethUsd };
+}
+
 async function fetchEngineBook(): Promise<Book | null> {
   const engine = process.env.ENGINE_URL ?? "http://127.0.0.1:8787";
   try {
@@ -491,7 +509,7 @@ async function fetchEngineBook(): Promise<Book | null> {
     const parsed = (await response.json()) as Book & { connected?: boolean };
     if (parsed.connected === false) return null;
     if (!parsed || !Array.isArray(parsed.entries) || !Array.isArray(parsed.echoes)) return null;
-    return withChain({ ...parsed, mode: "live" });
+    return withEthUsd(withChain({ ...parsed, mode: "live" }));
   } catch {
     return null;
   }
@@ -505,13 +523,13 @@ export async function getBook(): Promise<Book> {
     try {
       const parsed = JSON.parse(readFileSync(livePath, "utf8")) as Book;
       if (parsed && Array.isArray(parsed.entries) && Array.isArray(parsed.echoes)) {
-        return withChain({ ...parsed, mode: "live" });
+        return withEthUsd(withChain({ ...parsed, mode: "live" }));
       }
     } catch {
-      return withChain(sampleBook);
+      return withEthUsd(withChain(sampleBook));
     }
   }
-  return withChain(sampleBook);
+  return withEthUsd(withChain(sampleBook));
 }
 
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { callSign } from "@/lib/broker";
 import { useLive } from "@/components/live-provider";
 import { formatTradeAmount } from "@/lib/amounts";
+import { EthUsd } from "@/components/eth-usd";
 import { markUrl, type Entry, type Kind } from "@/lib/present";
 
 const ACTION: Record<Kind, string> = {
@@ -38,9 +39,10 @@ function clock(iso: string): string {
   return date.toISOString().slice(11, 19);
 }
 
-export function TradeTable({ rows, title = "Copy tape", compact = false }: { rows: Entry[]; title?: string; compact?: boolean }) {
+export function TradeTable({ rows, title = "Copy tape", compact = false, showUsd = false }: { rows: Entry[]; title?: string; compact?: boolean; showUsd?: boolean }) {
   const { book } = useLive();
   const symbol = book.nativeSymbol ?? "ETH";
+  const ethUsd = book.ethUsd ?? book.nativeUsd;
   const [showQuiet, setShowQuiet] = useState(false);
   const [showActivations, setShowActivations] = useState(false);
   const filtered = useMemo(() => {
@@ -148,7 +150,7 @@ export function TradeTable({ rows, title = "Copy tape", compact = false }: { row
                 </td>
                 <td data-label="Action"><span className={`pill pill-${row.kind}${row.kind === "death" ? " pill-recycle" : ""}`}>{(row.groupCount ?? 1) > 1 ? `${ACTION[row.kind]} × ${row.groupCount}` : ACTION[row.kind]}</span></td>
                 <td className="mono" data-label="Market">{row.tokenSymbol}</td>
-                <td className="num mono" data-label="Size">{(row.groupCount ?? 1) > 1 ? "—" : formatTradeAmount(row, symbol)}</td>
+                <td className="num mono" data-label="Size">{(row.groupCount ?? 1) > 1 ? "—" : showUsd && row.kind !== "copy_sell" ? <EthUsd label={formatTradeAmount(row, symbol)} ethUsd={ethUsd} /> : formatTradeAmount(row, symbol)}</td>
                 {!showQuiet ? null : <td className="col-note" data-label="Log" title={row.reason}>{(row.groupCount ?? 1) > 1 ? `Hold × ${row.groupCount} · ${row.tokenSymbol} — All living holders kept $MIMQ` : note}</td>}
               </tr>
               );

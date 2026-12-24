@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
+import { withUsdLabel } from "@/lib/amounts";
 import { sweptLabel } from "@/lib/arena";
 import { getBook } from "@/lib/book";
 import { brokerOf, callSign } from "@/lib/broker";
@@ -32,10 +33,11 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ wal
   const alive = Boolean(echo?.alive);
   const broker = echo ? brokerOf(echo.tokenId ?? echo.holder) : null;
   const pnl = echo ? (alive ? percentLine(echo.percentLabel) : "Swept") : "—";
+  const ethUsd = book.ethUsd ?? book.nativeUsd;
   const balance = echo
     ? echo.alive
-      ? (echo.nativeBalance ?? echo.hypeBalance)
-      : `${sweptLabel(book, echo)} fed to survivors`
+      ? withUsdLabel(echo.nativeBalance ?? echo.hypeBalance, ethUsd)
+      : `${withUsdLabel(sweptLabel(book, echo), ethUsd)} fed to survivors`
     : "—";
   const pnlColor = !echo || !alive || parseSigned(echo.percentLabel) < 0
     ? "#ff8b9a"

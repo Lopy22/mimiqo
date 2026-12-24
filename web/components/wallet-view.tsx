@@ -9,6 +9,7 @@ import { explorerAddress } from "@/lib/chain";
 import { TradeTable } from "@/components/trade-table";
 import { useLive } from "@/components/live-provider";
 import { formatBagAmount } from "@/lib/amounts";
+import { EthUsd } from "@/components/eth-usd";
 import { echoesFor, entriesFor, findEcho, markUrl, shortAddress } from "@/lib/present";
 
 function dollars(label: string): number | null {
@@ -31,6 +32,7 @@ function pickLife(book: ReturnType<typeof useLive>["book"], wallet: string, life
 export function WalletView({ wallet, life }: { wallet: string; life?: string }) {
   const { book } = useLive();
   const symbol = book.nativeSymbol ?? "ETH";
+  const ethUsd = book.ethUsd ?? book.nativeUsd;
   const echo = pickLife(book, wallet, life);
   if (!echo) {
     return (
@@ -94,9 +96,9 @@ export function WalletView({ wallet, life }: { wallet: string; life?: string }) 
             <CopyLink url={pageUrl} />
           </div>
           <dl className="kv">
-            <div><dt>{symbol} balance</dt><dd>{echo.hypeBalance}</dd></div>
+            <div><dt>{symbol} balance</dt><dd><EthUsd label={echo.nativeBalance ?? echo.hypeBalance} ethUsd={ethUsd} /></dd></div>
             <div><dt>$MIMQ held</dt><dd>{echo.echoValueUsd}</dd></div>
-            <div><dt>Day PnL</dt><dd>{echo.dayPnlHype}</dd></div>
+            <div><dt>Day PnL</dt><dd><EthUsd label={echo.dayPnlHype} ethUsd={ethUsd} /></dd></div>
             <div><dt>Trades</dt><dd>{echo.tradeCount}</dd></div>
             <div><dt>Gain</dt><dd>{echo.percentLabel}</dd></div>
           </dl>
@@ -160,7 +162,7 @@ export function WalletView({ wallet, life }: { wallet: string; life?: string }) 
                   <tr key={position.symbol}>
                     <td className="mono" data-label="Token">{position.symbol}</td>
                     <td className="num mono" data-label="Amount">{formatBagAmount(position).replace(` ${position.symbol}`, "")}</td>
-                    <td className="num mono" data-label="Value">{position.valueHype}</td>
+                    <td className="num mono" data-label="Value"><EthUsd label={position.valueHype} ethUsd={ethUsd} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -168,7 +170,7 @@ export function WalletView({ wallet, life }: { wallet: string; life?: string }) 
           </div>
         )}
       </section>
-      <TradeTable rows={rows} title="Copied trades" />
+      <TradeTable rows={rows} title="Copied trades" showUsd />
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { PrizeBar } from "@/components/prize-bar";
-import { formatUsdApprox } from "@/lib/amounts";
+import { formatUsdApprox, withUsdLabel } from "@/lib/amounts";
 import { useLive } from "@/components/live-provider";
 
 export function SurvivalScorecard() {
@@ -14,7 +14,9 @@ export function SurvivalScorecard() {
   const recycled = card?.recycledLabel ?? `0 ${symbol}`;
   const fees = card?.feesLabel ?? `0 ${symbol}`;
   const feeAmount = fees.replace(new RegExp(`\\s*${symbol}$`), "");
-  const feeUsd = formatUsdApprox(card?.totalFeesCollected ?? live.book.stats?.totalFeesCollected ?? 0, live.book.nativeUsd);
+  const ethUsd = live.book.ethUsd ?? live.book.nativeUsd;
+  const feeUsd = formatUsdApprox(card?.totalFeesCollected ?? live.book.stats?.totalFeesCollected ?? 0, ethUsd);
+  const recycledUsd = withUsdLabel(recycled, ethUsd);
   const status = live.sample ? `Sample · ${live.book.chainName}` : `Live · ${live.book.chainName}`;
 
   return (
@@ -25,7 +27,10 @@ export function SurvivalScorecard() {
             <i className={live.sample ? "dot sample" : "dot live"} />
             {status}
           </p>
-          <h1>Paper hands feed diamond hands</h1>
+          <h1>
+            <span>Your wallet trades.</span>{" "}
+            <span>Your Mimiq fights to survive.</span>
+          </h1>
           <p className="hero-hook">
             Hold $MIMQ to activate a soulbound Mimiq that auto-copies trades into its own wallet. Sell or transfer, and it dies—feeding the survivors.
           </p>
@@ -43,7 +48,7 @@ export function SurvivalScorecard() {
         <div>
           <span>Dead</span>
           <strong>{dead}</strong>
-          <em>{recycled} fed to survivors</em>
+          <em>{recycledUsd} fed to survivors</em>
         </div>
         <div>
           <span>Fees collected</span>

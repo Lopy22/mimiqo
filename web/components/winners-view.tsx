@@ -4,10 +4,12 @@ import { Leaderboard } from "@/components/leaderboard";
 import { PrizeBar } from "@/components/prize-bar";
 import { useLive } from "@/components/live-provider";
 import { callSign } from "@/lib/broker";
+import { EthUsd } from "@/components/eth-usd";
 import Link from "next/link";
 
 export function WinnersView() {
   const { book, sample } = useLive();
+  const ethUsd = book.ethUsd ?? book.nativeUsd;
   const leaders = [...book.echoes]
     .filter((echo) => echo.alive)
     .sort((a, b) => (Number.parseFloat(b.dayPnlHype) || 0) - (Number.parseFloat(a.dayPnlHype) || 0))
@@ -46,7 +48,7 @@ export function WinnersView() {
                   <tr key={echo.tokenId ?? echo.holder}>
                     <td className="num">{index + 1}</td>
                     <td><Link href={`/mimiq/${echo.holder}`}>{callSign(echo.holder)}</Link></td>
-                    <td className="num mono">{echo.dayPnlHype}</td>
+                    <td className="num mono"><EthUsd label={echo.dayPnlHype} ethUsd={ethUsd} /></td>
                     <td className="num mono">{echo.percentLabel}</td>
                   </tr>
                 ))}

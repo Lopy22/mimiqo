@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useLive } from "@/components/live-provider";
 import { callSign } from "@/lib/broker";
+import { EthUsd } from "@/components/eth-usd";
 
 export function Leaderboard({ limit }: { limit?: number }) {
   const { book } = useLive();
+  const ethUsd = book.ethUsd ?? book.nativeUsd;
   const rows = limit ? book.winners.slice(0, limit) : book.winners;
   return (
     <section className="panel-block">
@@ -36,7 +38,7 @@ export function Leaderboard({ limit }: { limit?: number }) {
                   <Link href={`/mimiq/${row.holder}`}>{callSign(row.holder)}</Link>
                   <span className="sub">{row.name}</span>
                 </td>
-                <td className="num mono">{row.dayPnlHype}</td>
+                <td className="num mono"><EthUsd label={row.dayPnlHype} ethUsd={ethUsd} /></td>
                 <td className="num mono">{row.percentLabel}</td>
                 <td className="num">{row.tradeCount}</td>
               </tr>
