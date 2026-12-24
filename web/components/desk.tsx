@@ -43,6 +43,8 @@ export function Desk() {
       <StatStrip />
       {live.sample ? (
         <p className="notice">Sample book. The engine is not connected, so this tape is a labeled preview, not the chain.</p>
+      ) : live.book.echoes.length === 0 ? (
+        <p className="notice">Engine connected. No Mimiqs activated yet — hold $50 of $MIMQ and activate the first Mimiq on /me.</p>
       ) : null}
       <div className="split">
         <TradeTable rows={live.events} />

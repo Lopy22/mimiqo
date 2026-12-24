@@ -112,7 +112,7 @@ function holderFor(book: Book, name: string): string {
 export function LiveProvider({ book, children }: { book: Book; children: ReactNode }) {
   const reduce = usePrefersReducedMotion();
   const [events, setEvents] = useState<Entry[]>(book.entries);
-  const [linkedBook, setLinkedBook] = useState<Book | null>(null);
+  const [linkedBook, setLinkedBook] = useState<Book | null>(book.mode === "live" ? book : null);
   const [pulse, setPulse] = useState<Pulse | null>(null);
   const [hypeCopied, setHypeCopied] = useState(18.4);
   const [fees, setFees] = useState(6.2);
@@ -183,7 +183,14 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
 
     const apply = (next: Book & { stats?: { hypeCopied?: number; fees?: number; block?: number | null; latencyMs?: number | null } }) => {
       window.clearTimeout(timer);
-      setLinkedBook({ ...book, ...next, mode: "live" });
+      setLinkedBook({
+        ...book,
+        ...next,
+        mode: "live",
+        echoes: Array.isArray(next.echoes) ? next.echoes : [],
+        entries: Array.isArray(next.entries) ? next.entries : [],
+        winners: Array.isArray(next.winners) ? next.winners : [],
+      });
       setEvents(next.entries ?? []);
       if (typeof next.stats?.hypeCopied === "number") setHypeCopied(next.stats.hypeCopied);
       if (typeof next.stats?.fees === "number") setFees(next.stats.fees);

@@ -61,7 +61,7 @@ try {
   fail(error instanceof Error ? error.message : String(error));
 }
 
-const key = process.env.DEPLOYER_PRIVATE_KEY || process.env.MIMIQO_TESTNET_OWNER_KEY;
+const key = (process.env.DEPLOYER_PRIVATE_KEY || process.env.MIMIQO_TESTNET_OWNER_KEY || "").trim();
 if (!key) {
   fail(`Deploy stopped before any transaction.
 
@@ -109,7 +109,7 @@ const forge = spawnSync(
     cwd: path.join(ROOT, "contracts"),
     env: {
       ...env,
-      DEPLOYER_PRIVATE_KEY: key,
+      DEPLOYER_PRIVATE_KEY: key.startsWith("0x") ? key : `0x${key}`,
       SEED_NATIVE_WEI: SEED.toString(),
       SEED_HYPE_WEI: SEED.toString(),
       NATIVE_USD: String(profile.nativeUsd),

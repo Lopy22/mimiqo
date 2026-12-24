@@ -146,6 +146,8 @@ main { padding: 32px 0 64px; }
   z-index: 0;
 }
 .hero-copy-col, .hero > .member { position: relative; z-index: 1; }
+.hero-empty { display: grid; gap: 12px; align-content: center; min-height: 280px; }
+.hero-empty strong { font-size: 22px; font-weight: 500; }
 .hero-copy-col { display: grid; gap: 16px; }
 .eyebrow {
   margin: 0;
