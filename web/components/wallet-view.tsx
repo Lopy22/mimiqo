@@ -13,10 +13,22 @@ function dollars(label: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-export function WalletView({ wallet }: { wallet: string }) {
+function pickLife(book: ReturnType<typeof useLive>["book"], wallet: string, life?: string) {
+  const matches = echoesFor(book, wallet);
+  if (life) {
+    const needle = life.toLowerCase();
+    const byId = matches.find((echo) => (echo.tokenId ?? echo.holder).toLowerCase() === needle);
+    if (byId) return byId;
+    if (needle === "dead") return matches.find((echo) => !echo.alive) ?? findEcho(book, wallet);
+    if (needle === "alive") return matches.find((echo) => echo.alive) ?? findEcho(book, wallet);
+  }
+  return findEcho(book, wallet);
+}
+
+export function WalletView({ wallet, life }: { wallet: string; life?: string }) {
   const { book } = useLive();
   const symbol = book.nativeSymbol ?? "ETH";
-  const echo = findEcho(book, wallet);
+  const echo = pickLife(book, wallet, life);
   if (!echo) {
     return (
       <div className="stack">
@@ -99,7 +111,7 @@ export function WalletView({ wallet }: { wallet: string }) {
                 height={101}
                 decoding="async"
                 loading="lazy"
-                src={`/api/mimiq/${item.tokenId ?? item.holder}/mark.webp?retired=1&w=176`}
+                src={`/api/mimiq/${item.tokenId ?? item.holder}/mark.webp?retired=${item.alive ? 0 : 1}&w=176`}
               />
             ))}
           </div>

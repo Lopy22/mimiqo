@@ -12,8 +12,15 @@ export async function generateMetadata({ params }: { params: Promise<{ wallet: s
   };
 }
 
-export default async function MimiqPage({ params }: { params: Promise<{ wallet: string }> }) {
+export default async function MimiqPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ wallet: string }>;
+  searchParams: Promise<{ life?: string }>;
+}) {
   const { wallet } = await params;
+  const { life } = await searchParams;
   if (!isAddress(wallet)) {
     return (
       <div className="stack">
@@ -26,5 +33,5 @@ export default async function MimiqPage({ params }: { params: Promise<{ wallet: 
       </div>
     );
   }
-  return <WalletView wallet={wallet} />;
+  return <WalletView wallet={wallet} life={life} />;
 }
