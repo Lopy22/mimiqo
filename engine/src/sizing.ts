@@ -1,4 +1,4 @@
-import { formatHype, hypeToUsd } from "./format.js";
+import { formatHype, formatUsdWad, hypeToUsd } from "./format.js";
 
 export type SizeResult =
   | { ok: true; amount: bigint; capped: boolean; reason: string }
@@ -23,6 +23,7 @@ export function sizeBuy(input: {
   nativeSymbol?: string;
 }): SizeResult {
   const symbol = input.nativeSymbol ?? "HYPE";
+  const minLabel = formatUsdWad(input.minBuyUsdWad);
   const desired = (input.echoHypeBalance * input.copyBps) / 10_000n;
   const desiredUsd = hypeToUsd(desired, input.hypeUsdWad);
   if (desired === 0n || desiredUsd < input.minBuyUsdWad) {
@@ -30,7 +31,7 @@ export function sizeBuy(input: {
       ok: false,
       amount: 0n,
       code: "below_min_notional",
-      reason: `Skipped. 20% of this Mimiq's ${symbol} is worth less than $1.`,
+      reason: `Skipped. 20% of this Mimiq's ${symbol} is worth less than ${minLabel}.`,
     };
   }
 
@@ -42,7 +43,7 @@ export function sizeBuy(input: {
         ok: false,
         amount: 0n,
         code: "liquidity_cap_below_min",
-        reason: "Skipped. Capping the buy at 2% of liquidity puts it under the $1 minimum.",
+        reason: `Skipped. Capping the buy at 2% of liquidity puts it under the ${minLabel} minimum.`,
       };
     }
     return {

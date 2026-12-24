@@ -18,6 +18,8 @@
   "minLiquidityWei": "1000000000000000000",
   "deepenNativeWei": "2500000000000000000",
   "nativeUsd": 20,
+  "gasWeiPerAction": "200000000000000",
+  "claimDustWei": "0",
   "launch": {
     "token": "$MIMQ",
     "venue": "Montra",

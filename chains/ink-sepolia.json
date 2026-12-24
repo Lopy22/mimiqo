@@ -19,5 +19,7 @@
   "deepenNativeWei": "1000000000000000",
   "nativeUsd": 3000,
   "minBuyUsdWad": "50000000000000000",
+  "gasWeiPerAction": "500000000000",
+  "claimDustWei": "1000000000000",
   "notes": "Default upcoming testnet. Practice pools seed 0.001 ETH each, about 0.005 ETH across five pools, plus a 0.003 ETH L2 gas cushion, so a full deploy fits inside about 0.008 ETH. Liquidity floor is 0.0005 ETH, below the seed, so copies are not skipped for thin pools. Practice ETH stays $3,000 for $50 activation and $10 death. The practice copy minimum is $0.05 so a 2% copy against a 0.001 ETH pool can still fill without huge slippage."
 }

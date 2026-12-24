@@ -25,14 +25,49 @@ export type EchoProfile = {
   alive: boolean;
   spawnedAt: string;
   hypeBalance: string;
+  nativeBalance?: string;
   echoValueUsd: string;
   positions: Position[];
+  portfolioValue?: string;
+  pendingFees?: string;
   dayPnlHype: string;
   tradeCount: number;
   percentLabel: string;
   summary: string;
   /** On-chain id. The first life is the holder address. A later life is a different id, so the mask changes. */
   tokenId?: string;
+};
+
+export type Scorecard = {
+  livingCount: number;
+  deadCount: number;
+  totalRecycledNative: number;
+  totalRecycledEth: number;
+  totalFeesCollected: number;
+  treasuryBalance: number;
+  livingFeePool: number;
+  totalLivingBalance: number;
+  avgLivingBalance: number;
+  recycledLabel: string;
+  feesLabel: string;
+  treasuryLabel: string;
+  livingPoolLabel: string;
+  avgLivingLabel: string;
+  totalLivingLabel: string;
+};
+
+export type BookStats = {
+  hypeCopied?: number;
+  living?: number;
+  fees?: number;
+  block?: number | null;
+  latencyMs?: number | null;
+  livingCount?: number;
+  deadCount?: number;
+  totalRecycledNative?: number;
+  totalFeesCollected?: number;
+  treasuryBalance?: number;
+  avgLivingBalance?: number;
 };
 
 export type Winner = {
@@ -60,6 +95,8 @@ export type Book = {
   entries: Entry[];
   echoes: EchoProfile[];
   winners: Winner[];
+  scorecard?: Scorecard;
+  stats?: BookStats;
 };
 
 export function isAddress(value: string): boolean {

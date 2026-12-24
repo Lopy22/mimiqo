@@ -15,6 +15,9 @@ export async function loadState(file: string): Promise<EngineState> {
       echo.positionHype = echo.positionHype ?? {};
     }
     state.fills = state.fills.map((fill) => ({ ...fill, hype: BigInt(fill.hype), tokens: BigInt(fill.tokens) }));
+    state.recycled = state.recycled ?? "0";
+    state.treasuryBalance = state.treasuryBalance ?? "0";
+    state.echoLiability = state.echoLiability ?? "0";
     return state;
   } catch {
     return emptyState();

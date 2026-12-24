@@ -2,6 +2,7 @@ import { decideBuy, decideSell } from "./decisions.js";
 import { decideDeath } from "./death.js";
 import { trySpendGas, type Ledger } from "./gas.js";
 import { engineDefaults } from "./config.js";
+import { formatHype } from "./format.js";
 import type { Fill } from "./winners.js";
 import { dayTradingPnl, rankWinners, utcDayStart } from "./winners.js";
 
@@ -31,6 +32,8 @@ export type EchoState = {
   copied: string[];
   symbolByToken: Record<string, string>;
   tokenId?: string;
+  /** Unclaimed fee/recycle share still sitting in the distributor, wei string. */
+  pendingFees?: string;
 };
 
 export type PublicEvent = {
@@ -56,6 +59,10 @@ export type EngineState = {
   gasSpent: string;
   hypeCopied: string;
   lastWinnerDay: number;
+  /** Native coin swept from dead Mimiqs, wei string. */
+  recycled?: string;
+  treasuryBalance?: string;
+  echoLiability?: string;
 };
 
 export type MarketView = {
@@ -111,6 +118,7 @@ export type StepInput = {
     deathUsdWad: bigint;
     slippageBps: bigint;
     nativeSymbol: string;
+    claimDustWei: bigint;
   }>;
 };
 
@@ -126,6 +134,9 @@ export function emptyState(): EngineState {
   gasSpent: "0",
   hypeCopied: "0",
   lastWinnerDay: 0,
+  recycled: "0",
+  treasuryBalance: "0",
+  echoLiability: "0",
 };
 }
 
@@ -163,6 +174,7 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
     deathUsdWad: defaults.deathUsdWad,
     slippageBps: 100n,
     nativeSymbol: defaults.nativeSymbol,
+    claimDustWei: 0n,
     ...input.config,
   };
   let ledger: Ledger = { fees: BigInt(state.fees) + input.feesDeposited, spent: BigInt(state.gasSpent) };
@@ -415,6 +427,23 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
     record(state, echo, "hold", "MIMQ", decision.reason, `price-${check.holder}-${input.block}`);
   }
 
+  for (const echo of state.echoes) {
+    if (!echo.alive) continue;
+    const pending = BigInt(echo.pendingFees ?? "0");
+    if (pending <= cfg.claimDustWei) continue;
+    if (actions.some((action) => action.type === "claim" && action.holder === echo.holder)) continue;
+    if (!spend(echo.holder, "claim", cfg.nativeSymbol)) continue;
+    actions.push({ type: "claim", holder: echo.holder });
+    record(
+      state,
+      echo,
+      "claim",
+      cfg.nativeSymbol,
+      `Claimed ${formatHype(pending)} ${cfg.nativeSymbol} of fee share into this Mimiq's wallet, ready for the next copy.`,
+      `claim-${echo.holder}-${input.block}`,
+    );
+  }
+
   const day = utcDayStart(input.now);
   if (state.lastWinnerDay === 0) {
     state.lastWinnerDay = day;
@@ -514,7 +543,7 @@ function record(
     holder: echo.holder,
     name: shortName(echo.holder),
     echoWallet: echo.wallet,
-    kind: kind === "copy_buy" || kind === "copy_sell" || kind === "skip" || kind === "death" || kind === "hold" || kind === "spawn" ? kind : "skip",
+    kind: kind === "copy_buy" || kind === "copy_sell" || kind === "skip" || kind === "death" || kind === "hold" || kind === "spawn" || kind === "claim" ? kind : "skip",
     tokenSymbol,
     reason,
     amount: hype !== undefined ? `${hype}` : tokens !== undefined ? `${tokens}` : undefined,

@@ -13,12 +13,20 @@ export type Snapshot = {
   entries: PublicEvent[];
   echoes: unknown[];
   winners: unknown[];
+  scorecard?: Record<string, unknown>;
   stats: {
     hypeCopied: number;
     living: number;
     fees: number;
     block: number | null;
     latencyMs: number | null;
+    livingCount?: number;
+    deadCount?: number;
+    totalRecycledNative?: number;
+    totalRecycledEth?: number;
+    totalFeesCollected?: number;
+    treasuryBalance?: number;
+    avgLivingBalance?: number;
   };
 };
 

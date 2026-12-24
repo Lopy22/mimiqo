@@ -39,8 +39,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const book = getBook();
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const book = await getBook();
   return (
     <html lang="en" className={`${grotesk.variable} ${mono.variable}`}>
       <body>

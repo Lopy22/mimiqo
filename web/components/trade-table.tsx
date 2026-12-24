@@ -20,7 +20,7 @@ function logLine(row: Entry, sign: string): string {
   if (row.kind === "copy_buy") return `${sign} copied a buy in ${row.tokenSymbol}.`;
   if (row.kind === "copy_sell") return `${sign} copied a sale in ${row.tokenSymbol}.`;
   if (row.kind === "skip") return `${sign} passed on ${row.tokenSymbol}.`;
-  if (row.kind === "death") return `${sign} retired.`;
+  if (row.kind === "death") return `${sign} died. Paper hands paid the survivors.`;
   if (row.kind === "spawn") return `${sign} came on duty.`;
   if (row.kind === "claim") return `${sign} claimed a fee share.`;
   return `${sign} stayed on duty.`;
@@ -71,7 +71,7 @@ export function TradeTable({ rows, title = "Copy tape" }: { rows: Entry[]; title
                 <td colSpan={6} className="empty">No copies yet.</td>
               </tr>
             ) : rows.map((row, index) => (
-              <tr key={row.id} className={index === 0 && flash ? "is-new" : undefined} data-kind={row.kind}>
+              <tr key={row.id} className={`${index === 0 && flash ? "is-new" : ""} ${row.kind === "death" ? "is-death" : ""}`.trim() || undefined} data-kind={row.kind}>
                 <td className="mono" data-label="UTC">{clock(row.at)}</td>
                 <td data-label="Broker">
                   <span className="tape-broker">
@@ -90,7 +90,7 @@ export function TradeTable({ rows, title = "Copy tape" }: { rows: Entry[]; title
                     </span>
                   </span>
                 </td>
-                <td data-label="Action"><span className={`pill pill-${row.kind}`}>{ACTION[row.kind]}</span></td>
+                <td data-label="Action"><span className={`pill pill-${row.kind}${row.kind === "death" ? " pill-recycle" : ""}`}>{row.kind === "death" ? "Died · recycled" : ACTION[row.kind]}</span></td>
                 <td className="mono" data-label="Market">{row.tokenSymbol}</td>
                 <td className="num mono" data-label="Size">{row.amount ?? "—"}</td>
                 <td className="col-note" data-label="Log" title={row.reason}>{logLine(row, callSign(row.holder))}</td>

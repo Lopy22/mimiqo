@@ -114,11 +114,12 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
   const [events, setEvents] = useState<Entry[]>(book.entries);
   const [linkedBook, setLinkedBook] = useState<Book | null>(book.mode === "live" ? book : null);
   const [pulse, setPulse] = useState<Pulse | null>(null);
-  const [hypeCopied, setHypeCopied] = useState(18.4);
-  const [fees, setFees] = useState(6.2);
-  const [block, setBlock] = useState<number | null>(null);
-  const [blockLive, setBlockLive] = useState(false);
-  const [latencyMs, setLatencyMs] = useState<number | null>(null);
+  const liveStart = book.mode === "live";
+  const [hypeCopied, setHypeCopied] = useState(book.stats?.hypeCopied ?? (liveStart ? 0 : 18.4));
+  const [fees, setFees] = useState(book.stats?.fees ?? (liveStart ? 0 : 6.2));
+  const [block, setBlock] = useState<number | null>(book.stats?.block ?? null);
+  const [blockLive, setBlockLive] = useState(typeof book.stats?.block === "number");
+  const [latencyMs, setLatencyMs] = useState<number | null>(book.stats?.latencyMs ?? null);
   const script = useRef(0);
   const seen = useRef(new Set(book.entries.map((entry) => entry.id)));
   const scrolling = useRef(false);
@@ -161,7 +162,7 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
       }
       if (!stop) {
         setBlockLive(false);
-        setBlock((current) => (current ?? 12_480_200) + 1);
+        if (book.mode !== "live") setBlock((current) => (current ?? 12_480_200) + 1);
         setLatencyMs(null);
       }
     };
@@ -173,7 +174,7 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
       stop = true;
       window.clearInterval(timer);
     };
-  }, [book.rpcUrl]);
+  }, [book.mode, book.rpcUrl]);
 
   useEffect(() => {
     let cancelled = false;
@@ -193,7 +194,10 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
       });
       setEvents(next.entries ?? []);
       if (typeof next.stats?.hypeCopied === "number") setHypeCopied(next.stats.hypeCopied);
+      else setHypeCopied(0);
       if (typeof next.stats?.fees === "number") setFees(next.stats.fees);
+      else if (typeof next.stats?.totalFeesCollected === "number") setFees(next.stats.totalFeesCollected);
+      else setFees(0);
       if (typeof next.stats?.block === "number") {
         setBlock(next.stats.block);
         setBlockLive(true);

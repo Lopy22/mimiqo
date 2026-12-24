@@ -3,18 +3,35 @@ import { formatHype, formatUsd } from "./format.js";
 import type { EngineState, PublicEvent } from "./loop.js";
 import { dayTradingPnl, rankWinners, utcDayStart } from "./winners.js";
 
+function weiNumber(value: string | undefined): number {
+  return Number(BigInt(value ?? "0")) / 1e18;
+}
+
+function nativeLabel(wei: bigint, symbol: string): string {
+  return `${formatHype(wei)} ${symbol}`;
+}
+
 export function snapshotOf(state: EngineState, now: number, block: number | null, latencyMs: number | null) {
   const profile = resolveProfile();
   const symbol = profile.nativeSymbol;
   const day = utcDayStart(now);
   const echoes = state.echoes.map((echo) => {
+    const mark = (token: string) => {
+      const amount = BigInt(echo.positions[token] ?? "0");
+      const value = BigInt(echo.positionHype?.[token] ?? "0");
+      if (amount === 0n) return 0n;
+      return (value * 10n ** 18n) / amount;
+    };
     const pnl = dayTradingPnl({
       holder: echo.holder,
       fills: state.fills,
       dayStart: day,
       dayEnd: day + 86_400,
-      markHypePerToken: () => 0n,
+      markHypePerToken: mark,
     });
+    const bagValue = Object.values(echo.positionHype ?? {}).reduce((sum, value) => sum + BigInt(value || "0"), 0n);
+    const pending = BigInt(echo.pendingFees ?? "0");
+    const portfolio = echo.hypeBalance + bagValue;
     const positions = Object.entries(echo.positions)
       .filter(([, amount]) => BigInt(amount) > 0n)
       .map(([token, amount]) => ({
@@ -30,8 +47,11 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
       alive: echo.alive,
       spawnedAt: new Date(echo.spawnedAt * 1000).toISOString(),
       hypeBalance: `${formatHype(echo.hypeBalance)} ${symbol}`,
+      nativeBalance: `${formatHype(echo.hypeBalance)} ${symbol}`,
       echoValueUsd: formatUsd(BigInt(echo.echoValueUsd ?? "0")),
       positions,
+      portfolioValue: nativeLabel(portfolio, symbol),
+      pendingFees: nativeLabel(pending, symbol),
       dayPnlHype: `${formatHype(pnl.pnl)} ${symbol}`,
       tradeCount: pnl.tradeCount,
       percentLabel: `${(Number(pnl.percentBps) / 100).toFixed(0)}%`,
@@ -69,7 +89,34 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
     tradeCount: row.tradeCount,
     spawnedAt: row.spawnedAt,
   }));
+  const livingEchoes = state.echoes.filter((echo) => echo.alive);
+  const deadCount = state.echoes.filter((echo) => !echo.alive).length;
+  const livingBalance = livingEchoes.reduce((sum, echo) => sum + echo.hypeBalance, 0n);
+  const avgLiving = livingEchoes.length === 0 ? 0n : livingBalance / BigInt(livingEchoes.length);
+  const fees = BigInt(state.fees || "0");
+  const treasury = BigInt(state.treasuryBalance ?? "0");
+  const livingPool = BigInt(state.echoLiability ?? "0");
+  const recycled = BigInt(state.recycled ?? "0");
   const dayLabel = new Date(now * 1000).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }) + ", UTC";
+  const scorecard = {
+    livingCount: livingEchoes.length,
+    deadCount,
+    totalRecycledNative: weiNumber(state.recycled),
+    totalRecycledEth: weiNumber(state.recycled),
+    totalFeesCollected: weiNumber(state.fees),
+    treasuryBalance: weiNumber(state.treasuryBalance),
+    livingFeePool: weiNumber(state.echoLiability),
+    totalLivingBalance: Number(livingBalance) / 1e18,
+    avgLivingBalance: Number(avgLiving) / 1e18,
+    livingCountLabel: String(livingEchoes.length),
+    deadCountLabel: String(deadCount),
+    recycledLabel: nativeLabel(recycled, symbol),
+    feesLabel: nativeLabel(fees, symbol),
+    treasuryLabel: nativeLabel(treasury, symbol),
+    livingPoolLabel: nativeLabel(livingPool, symbol),
+    avgLivingLabel: nativeLabel(avgLiving, symbol),
+    totalLivingLabel: nativeLabel(livingBalance, symbol),
+  };
   return {
     mode: "live" as const,
     profile: profile.id,
@@ -83,12 +130,14 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
     entries: state.events,
     echoes,
     winners,
+    scorecard,
     stats: {
-      hypeCopied: Number(BigInt(state.hypeCopied)) / 1e18,
-      living: state.echoes.filter((echo) => echo.alive).length,
-      fees: Number(BigInt(state.fees)) / 1e18,
+      hypeCopied: weiNumber(state.hypeCopied),
+      living: livingEchoes.length,
+      fees: weiNumber(state.fees),
       block,
       latencyMs,
+      ...scorecard,
     },
   };
 }

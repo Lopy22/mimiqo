@@ -10,7 +10,7 @@ import {
   type WalletClient,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { assertLiveChain, resolveProfile, rpcUrlFor } from "./chain.js";
+import { assertLiveChain, claimDustWei, gasWeiPerAction, resolveProfile, rpcUrlFor } from "./chain.js";
 import { engineDefaults } from "./config.js";
 import type { Addresses } from "./addresses.js";
 import { applyStep, type Address, type EngineState, type PlannedAction } from "./loop.js";
@@ -78,6 +78,10 @@ const venueAbi = [
 const distAbi = [
   { type: "function", name: "claim", stateMutability: "nonpayable", inputs: [{ name: "holder", type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "payWinners", stateMutability: "nonpayable", inputs: [{ name: "holders", type: "address[]" }], outputs: [] },
+  { type: "function", name: "pending", stateMutability: "view", inputs: [{ name: "holder", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "treasuryBalance", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "echoLiability", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "liveCount", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
 ] as const;
 
 const erc20Abi = [
@@ -128,6 +132,7 @@ export async function runTick(input: {
   const spawned: { holder: Address; wallet: Address; at: number; tokenId?: string }[] = [];
   const killed: Address[] = [];
   let feesDeposited = 0n;
+  let recycledSwept = 0n;
   const swaps: { token: string; tx: string }[] = [];
   const transfers: { token: string; from: string; to: string; amount: bigint; tx: string }[] = [];
 
@@ -143,6 +148,7 @@ export async function runTick(input: {
       });
     } else if (decoded.eventName === "Killed") {
       killed.push(String(decoded.args.holder).toLowerCase() as Address);
+      recycledSwept += BigInt(decoded.args.hypeSwept ?? 0);
     } else if (decoded.eventName === "FeesDeposited") {
       feesDeposited += BigInt(decoded.args.total);
     } else if (decoded.eventName === "Swap") {
@@ -307,6 +313,18 @@ export async function runTick(input: {
   for (const echo of input.state.echoes) {
     if (!echo.alive) continue;
     echo.hypeBalance = await input.client.getBalance({ address: echo.wallet });
+    try {
+      echo.pendingFees = (
+        await input.client.readContract({
+          address: input.addresses.distributor,
+          abi: distAbi,
+          functionName: "pending",
+          args: [echo.holder as ViemAddress],
+        })
+      ).toString();
+    } catch {
+      echo.pendingFees = echo.pendingFees ?? "0";
+    }
   }
 
   const stepped = applyStep(input.state, {
@@ -322,11 +340,12 @@ export async function runTick(input: {
     quoteBuy: () => 0n,
     quoteSell: () => 0n,
     feesDeposited,
-    gasPerAction: BigInt(process.env.GAS_WEI_PER_ACTION ?? "200000000000000"),
+    gasPerAction: await estimateGasPerAction(input.client, profile),
     deferQuotes: true,
     config: {
       minLiquidityHype: engineDefaults(profile).minLiquidityHype,
       nativeSymbol: profile.nativeSymbol,
+      claimDustWei: claimDustWei(profile),
     },
   });
 
@@ -375,6 +394,18 @@ export async function runTick(input: {
     ]);
     echo.echoBalance = balance;
     echo.echoValueUsd = value.toString();
+  }
+  stepped.state.recycled = (BigInt(stepped.state.recycled ?? "0") + recycledSwept).toString();
+  try {
+    const [treasury, liability] = await Promise.all([
+      input.client.readContract({ address: input.addresses.distributor, abi: distAbi, functionName: "treasuryBalance" }),
+      input.client.readContract({ address: input.addresses.distributor, abi: distAbi, functionName: "echoLiability" }),
+    ]);
+    stepped.state.treasuryBalance = treasury.toString();
+    stepped.state.echoLiability = liability.toString();
+  } catch {
+    stepped.state.treasuryBalance = stepped.state.treasuryBalance ?? "0";
+    stepped.state.echoLiability = stepped.state.echoLiability ?? "0";
   }
   let sent = 0;
   if (input.execute && input.wallet) {
@@ -479,4 +510,16 @@ function decodeAny(log: { address: ViemAddress; topics: [] | [signature: `0x${st
 
 export function publicClient(rpcUrl: string): PublicClient {
   return createPublicClient({ transport: http(rpcUrl, RPC_RETRY) });
+}
+
+async function estimateGasPerAction(client: PublicClient, profile: ReturnType<typeof resolveProfile>): Promise<bigint> {
+  if (process.env.GAS_WEI_PER_ACTION) return BigInt(process.env.GAS_WEI_PER_ACTION);
+  const fallback = gasWeiPerAction(profile);
+  try {
+    const price = await client.getGasPrice();
+    const live = price * 350_000n;
+    return live > 0n ? live : fallback;
+  } catch {
+    return fallback;
+  }
 }

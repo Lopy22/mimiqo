@@ -47,5 +47,20 @@ describe("engine api", () => {
     expect(snap.chainId).toBe(763373);
     expect(snap.nativeSymbol).toBe("ETH");
     expect(snap.chainName).toBe("Ink Sepolia");
+    expect(snap.scorecard.livingCount).toBe(1);
+    expect(snap.scorecard.deadCount).toBe(0);
+    expect(snap.scorecard.avgLivingBalance).toBe(1);
+  });
+
+  it("exports zero survival counters when no Mimiq has activated", () => {
+    const snap = snapshotOf(emptyState(), 1_763_000_000, 10, 12);
+    expect(snap.scorecard.livingCount).toBe(0);
+    expect(snap.scorecard.deadCount).toBe(0);
+    expect(snap.scorecard.totalRecycledNative).toBe(0);
+    expect(snap.scorecard.totalFeesCollected).toBe(0);
+    expect(snap.scorecard.treasuryBalance).toBe(0);
+    expect(snap.scorecard.avgLivingBalance).toBe(0);
+    expect(snap.stats.livingCount).toBe(0);
+    expect(snap.echoes).toEqual([]);
   });
 });

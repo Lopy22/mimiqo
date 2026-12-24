@@ -1,6 +1,6 @@
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
-import type { Book } from "./present";
+import type { Book, Scorecard } from "./present";
 import { publicChain, resolveWebProfile } from "./profile";
 
 export type { Book, EchoProfile, Entry, Kind, Position, Winner } from "./present";
@@ -24,6 +24,7 @@ export const sampleBook: Book = {
   explorerUrl: "https://explorer-sepolia.inkonchain.com",
   dayLabel: "30 November 2026, UTC",
   winnerShareLabel: "10% of treasury fees (a setting, default 10%)",
+  stats: { hypeCopied: 18.4, living: 8, fees: 6.2, block: null, latencyMs: null },
   echoes: [
     {
       holder: ADA,
@@ -98,6 +99,7 @@ export const sampleBook: Book = {
       dayPnlHype: "9.00 HYPE",
       tradeCount: 4,
       percentLabel: "120%",
+      pendingFees: "0 HYPE",
       summary: "Retired. Dee sold $MIMQ down under $10. The bag was sold, the HYPE was shared with the brokers still on duty, and a retired broker cannot win the day.",
     },
     {
@@ -345,7 +347,7 @@ export const sampleBook: Book = {
       kind: "death",
       tokenSymbol: "MIMQ",
       reason: "This Mimiq dies. The holder sold or transferred $MIMQ and now holds less than $10. Positions were sold, then the HYPE was recycled to the Mimiqs still alive.",
-      amount: "under $10",
+      amount: "1.05 HYPE",
     },
     {
       id: "e14",
@@ -378,11 +380,70 @@ export function winnersToCsv(book: Book): string {
   return [header, ...lines].join("\n") + "\n";
 }
 
+function zeroScorecard(symbol: string): Scorecard {
+  const zero = `0.0000 ${symbol}`;
+  return {
+    livingCount: 0,
+    deadCount: 0,
+    totalRecycledNative: 0,
+    totalRecycledEth: 0,
+    totalFeesCollected: 0,
+    treasuryBalance: 0,
+    livingFeePool: 0,
+    totalLivingBalance: 0,
+    avgLivingBalance: 0,
+    recycledLabel: zero,
+    feesLabel: zero,
+    treasuryLabel: zero,
+    livingPoolLabel: zero,
+    avgLivingLabel: zero,
+    totalLivingLabel: zero,
+  };
+}
+
+function scorecardFromBook(book: Book, symbol: string): Scorecard {
+  if (book.scorecard) return book.scorecard;
+  const living = book.echoes.filter((echo) => echo.alive);
+  const dead = book.echoes.filter((echo) => !echo.alive);
+  const parseNative = (label: string | undefined) => {
+    if (!label || /under|\$/i.test(label)) return 0;
+    return Number(String(label).replace(/[^0-9.-]/g, "")) || 0;
+  };
+  const totalLiving = living.reduce((sum, echo) => sum + parseNative(echo.hypeBalance), 0);
+  const recycled = book.entries
+    .filter((entry) => entry.kind === "death")
+    .reduce((sum, entry) => sum + parseNative(entry.amount), 0);
+  const fees = book.stats?.fees ?? book.stats?.totalFeesCollected ?? 0;
+  const treasury = book.stats?.treasuryBalance ?? fees / 2;
+  const avg = living.length === 0 ? 0 : totalLiving / living.length;
+  const fmt = (value: number) => {
+    if (value > 0 && value < 0.01) return `${value.toFixed(6).replace(/0+$/, "").replace(/\.$/, "")} ${symbol}`;
+    return `${value.toFixed(4)} ${symbol}`;
+  };
+  return {
+    livingCount: living.length,
+    deadCount: dead.length,
+    totalRecycledNative: recycled,
+    totalRecycledEth: recycled,
+    totalFeesCollected: fees,
+    treasuryBalance: treasury,
+    livingFeePool: Math.max(0, fees - treasury),
+    totalLivingBalance: totalLiving,
+    avgLivingBalance: avg,
+    recycledLabel: fmt(recycled),
+    feesLabel: fmt(fees),
+    treasuryLabel: fmt(treasury),
+    livingPoolLabel: fmt(Math.max(0, fees - treasury)),
+    avgLivingLabel: fmt(avg),
+    totalLivingLabel: fmt(totalLiving),
+  };
+}
+
 function withChain(book: Book): Book {
   const chain = publicChain(resolveWebProfile());
   const symbol = chain.nativeSymbol;
   const localized = JSON.parse(JSON.stringify(book).replaceAll("HYPE", symbol)) as Book;
-  return {
+  const next = {
     ...localized,
     chainId: chain.chainId,
     chainName: chain.chainName,
@@ -390,9 +451,40 @@ function withChain(book: Book): Book {
     rpcUrl: chain.rpcUrl,
     explorerUrl: chain.explorerUrl,
   };
+  const scorecard = next.mode === "live" && !next.scorecard && next.echoes.length === 0
+    ? zeroScorecard(symbol)
+    : scorecardFromBook(next, symbol);
+  return {
+    ...next,
+    scorecard,
+    stats: {
+      hypeCopied: next.stats?.hypeCopied ?? 0,
+      living: scorecard.livingCount,
+      fees: scorecard.totalFeesCollected,
+      block: next.stats?.block ?? null,
+      latencyMs: next.stats?.latencyMs ?? null,
+      ...scorecard,
+    },
+  };
 }
 
-export function getBook(): Book {
+async function fetchEngineBook(): Promise<Book | null> {
+  const engine = process.env.ENGINE_URL ?? "http://127.0.0.1:8787";
+  try {
+    const response = await fetch(`${engine}/api/state`, { cache: "no-store" });
+    if (!response.ok) return null;
+    const parsed = (await response.json()) as Book & { connected?: boolean };
+    if (parsed.connected === false) return null;
+    if (!parsed || !Array.isArray(parsed.entries) || !Array.isArray(parsed.echoes)) return null;
+    return withChain({ ...parsed, mode: "live" });
+  } catch {
+    return null;
+  }
+}
+
+export async function getBook(): Promise<Book> {
+  const live = await fetchEngineBook();
+  if (live) return live;
   const livePath = path.join(process.cwd(), "data", "live.json");
   if (existsSync(livePath)) {
     try {

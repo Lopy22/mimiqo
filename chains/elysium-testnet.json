@@ -18,5 +18,7 @@
   "minLiquidityWei": "1000000000000000000",
   "deepenNativeWei": "2500000000000000000",
   "nativeUsd": 20,
+  "gasWeiPerAction": "200000000000000",
+  "claimDustWei": "0",
   "notes": "Existing Elysium testnet demo. deployments/99801.json stays the address book. Practice oracle prices HYPE at $20."
 }

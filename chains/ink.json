@@ -18,6 +18,8 @@
   "minLiquidityWei": "10000000000000000",
   "deepenNativeWei": "100000000000000000",
   "nativeUsd": 3000,
+  "gasWeiPerAction": "1000000000000",
+  "claimDustWei": "1000000000000",
   "launch": {
     "token": "$MIMQ",
     "venue": "Hookit",
