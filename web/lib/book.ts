@@ -1,11 +1,11 @@
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { formatBagAmount, formatTradeAmount } from "./amounts";
-import type { Book, Scorecard } from "./present";
+import { normalizeMimiqId, type Book, type Scorecard } from "./present";
 import { publicChain, resolveWebProfile } from "./profile";
 
 export type { Book, EchoProfile, Entry, Kind, Position, Winner } from "./present";
-export { entriesFor, echoesFor, findEcho, isAddress, kindLabel, shortAddress } from "./present";
+export { entriesFor, echoesFor, findEcho, isAddress, kindLabel, markUrl, normalizeMimiqId, shortAddress } from "./present";
 
 const ADA = "0x1111111111111111111111111111111111111111";
 const BO = "0x2222222222222222222222222222222222222222";
@@ -459,6 +459,8 @@ function withChain(book: Book): Book {
     ...next,
     echoes: next.echoes.map((echo) => ({
       ...echo,
+      holder: echo.holder.startsWith("0x") ? normalizeMimiqId(echo.holder) : echo.holder,
+      tokenId: echo.tokenId ? normalizeMimiqId(echo.tokenId) : echo.tokenId,
       positions: echo.positions.map((position) => ({
         ...position,
         amount: formatBagAmount(position).replace(` ${position.symbol}`, ""),

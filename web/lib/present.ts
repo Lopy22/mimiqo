@@ -103,6 +103,18 @@ export function isAddress(value: string): boolean {
   return /^0x[a-fA-F0-9]{40}$/.test(value);
 }
 
+/** Pad a Mimiq id so `/api/mimiq/...` never drops a leading zero after 0x. */
+export function normalizeMimiqId(value: string): string {
+  const hex = value.replace(/^0x/i, "").replace(/[^a-fA-F0-9]/g, "").toLowerCase();
+  if (!hex) return value;
+  if (hex.length <= 40) return `0x${hex.padStart(40, "0")}`;
+  return `0x${hex.padStart(64, "0")}`;
+}
+
+export function markUrl(id: string, retired: boolean, width: number): string {
+  return `/api/mimiq/${normalizeMimiqId(id)}/mark.webp?retired=${retired ? 1 : 0}&w=${width}`;
+}
+
 export function shortAddress(value: string): string {
   if (!value.startsWith("0x") || value.length < 10) return value;
   return `${value.slice(0, 6)}…${value.slice(-4)}`;

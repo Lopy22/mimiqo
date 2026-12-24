@@ -87,7 +87,8 @@ export function explorerAddress(address: string, explorerUrl = DEFAULT_CHAIN.exp
 export function nextTokenId(holder: string, lives: bigint): string {
   const base = BigInt(holder);
   if (lives === 0n) return holder.toLowerCase();
-  return `0x${(base | (lives << 160n)).toString(16)}`;
+  const hex = (base | (lives << 160n)).toString(16);
+  return `0x${hex.padStart(hex.length > 40 ? 64 : 40, "0")}`;
 }
 
 export function isZeroAddress(value: string): boolean {

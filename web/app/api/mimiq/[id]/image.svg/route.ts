@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { brokerOf } from "@/lib/broker";
+import { normalizeMimiqId } from "@/lib/present";
 import { sigilMarkup } from "@/lib/sigil";
 
 function texture(name: string): string {
@@ -9,7 +10,7 @@ function texture(name: string): string {
 }
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
+  const id = normalizeMimiqId((await context.params).id);
   if (!/^0x[a-fA-F0-9]{40,64}$/.test(id)) {
     return new Response("A wallet address starts with 0x and has 40 letters or numbers.", { status: 400 });
   }

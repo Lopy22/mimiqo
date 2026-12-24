@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BrokerPortrait } from "@/components/broker-portrait";
 import { brokerOf, callSign, type Broker } from "@/lib/broker";
-import { shortAddress, type EchoProfile } from "@/lib/present";
+import { markUrl, shortAddress, type EchoProfile } from "@/lib/present";
 
 function Emblem({ kind }: { kind: Broker["emblem"] }) {
   return (
@@ -39,7 +39,7 @@ export function MembershipCard({ echo, featured = false }: { echo: EchoProfile; 
             height={202}
             decoding="async"
             loading="lazy"
-            src={`/api/mimiq/${echo.tokenId ?? echo.holder}/mark.webp?retired=${echo.alive ? 0 : 1}&w=352`}
+            src={markUrl(echo.tokenId ?? echo.holder, !echo.alive, 352)}
           />
         )}
       </div>

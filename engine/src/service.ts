@@ -143,7 +143,7 @@ export async function runTick(input: {
       spawned.push({
         holder: String(decoded.args.holder).toLowerCase() as Address,
         wallet: String(decoded.args.wallet).toLowerCase() as Address,
-        tokenId: decoded.args.tokenId === undefined ? undefined : `0x${BigInt(decoded.args.tokenId).toString(16)}`,
+        tokenId: decoded.args.tokenId === undefined ? undefined : `0x${BigInt(decoded.args.tokenId).toString(16).padStart(40, "0")}`,
         at: Number((await input.client.getBlock({ blockNumber: log.blockNumber })).timestamp),
       });
     } else if (decoded.eventName === "Killed") {

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { callSign } from "@/lib/broker";
 import { useLive } from "@/components/live-provider";
 import { formatTradeAmount } from "@/lib/amounts";
-import { type Entry, type Kind } from "@/lib/present";
+import { markUrl, type Entry, type Kind } from "@/lib/present";
 
 const ACTION: Record<Kind, string> = {
   copy_buy: "Buy",
@@ -40,8 +40,8 @@ export function TradeTable({ rows, title = "Copy tape", compact = false }: { row
   const symbol = book.nativeSymbol ?? "ETH";
   const [showQuiet, setShowQuiet] = useState(false);
   const filtered = useMemo(
-    () => (compact && !showQuiet ? rows.filter((row) => ARENA.includes(row.kind)) : rows),
-    [compact, rows, showQuiet],
+    () => (!showQuiet ? rows.filter((row) => ARENA.includes(row.kind)) : rows),
+    [rows, showQuiet],
   );
   const newest = filtered[0]?.id;
   const seen = useRef(newest);
@@ -69,12 +69,10 @@ export function TradeTable({ rows, title = "Copy tape", compact = false }: { row
       <header className="block-head">
         <h2>{title}</h2>
         <div className="tape-tools">
-          {compact ? (
-            <label className="tape-toggle">
-              <input type="checkbox" checked={showQuiet} onChange={(event) => setShowQuiet(event.target.checked)} />
-              Show holds & skips
-            </label>
-          ) : null}
+          <label className="tape-toggle">
+            <input type="checkbox" checked={showQuiet} onChange={(event) => setShowQuiet(event.target.checked)} />
+            Show holds & skips
+          </label>
           <span>{filtered.length}</span>
         </div>
       </header>
@@ -87,20 +85,20 @@ export function TradeTable({ rows, title = "Copy tape", compact = false }: { row
               <th>Action</th>
               <th>Market</th>
               <th className="num">Size</th>
-              {compact && !showQuiet ? null : <th className="col-note">Note</th>}
+              {!showQuiet ? null : <th className="col-note">Note</th>}
             </tr>
           </thead>
           <tbody>
             {visible.length === 0 ? (
               <tr>
-                <td colSpan={compact && !showQuiet ? 5 : 6} className="empty">Quiet.</td>
+                <td colSpan={!showQuiet ? 5 : 6} className="empty">Quiet.</td>
               </tr>
             ) : visible.map((row, index) => {
               const retired = isRetired(row);
               const note = row.kind === "hold" || row.kind === "skip" ? row.reason : logLine(row, callSign(row.holder));
               return (
               <tr key={row.id} className={`${index === 0 && flash ? "is-new" : ""} ${row.kind === "death" ? "is-death" : ""}`.trim() || undefined} data-kind={row.kind}>
-                <td className="mono" data-label="UTC">{clock(row.at)}</td>
+                <td className="mono" data-label="UTC">{clock(row.at)} UTC</td>
                 <td data-label="Broker">
                   <span className="tape-broker">
                     <span className={retired ? "tape-face dead" : "tape-face live"}>
@@ -111,7 +109,7 @@ export function TradeTable({ rows, title = "Copy tape", compact = false }: { row
                         height={30}
                         decoding="async"
                         loading="lazy"
-                        src={`/api/mimiq/${seedFor(row.holder, retired)}/mark.webp?retired=${retired ? 1 : 0}&w=64`}
+                        src={markUrl(seedFor(row.holder, retired), retired, 64)}
                       />
                     </span>
                     <span>
@@ -122,7 +120,7 @@ export function TradeTable({ rows, title = "Copy tape", compact = false }: { row
                 <td data-label="Action"><span className={`pill pill-${row.kind}${row.kind === "death" ? " pill-recycle" : ""}`}>{ACTION[row.kind]}</span></td>
                 <td className="mono" data-label="Market">{row.tokenSymbol}</td>
                 <td className="num mono" data-label="Size">{formatTradeAmount(row, symbol)}</td>
-                {compact && !showQuiet ? null : <td className="col-note" data-label="Log" title={row.reason}>{note}</td>}
+                {!showQuiet ? null : <td className="col-note" data-label="Log" title={row.reason}>{note}</td>}
               </tr>
               );
             })}

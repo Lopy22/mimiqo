@@ -43,7 +43,7 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
       holder: echo.holder,
       name: short(echo.holder),
       echoWallet: echo.wallet,
-      tokenId: echo.tokenId,
+      tokenId: echo.tokenId ? `0x${echo.tokenId.replace(/^0x/i, "").padStart(echo.tokenId.replace(/^0x/i, "").length > 40 ? 64 : 40, "0")}` : echo.tokenId,
       alive: echo.alive,
       spawnedAt: new Date(echo.spawnedAt * 1000).toISOString(),
       hypeBalance: `${formatHype(echo.hypeBalance)} ${symbol}`,

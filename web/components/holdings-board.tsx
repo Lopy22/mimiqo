@@ -18,7 +18,7 @@ function parseSigned(label: string | undefined): number {
 }
 
 function gridPercent(echo: EchoProfile): string {
-  if (!echo.alive) return "DEAD";
+  if (!echo.alive) return "Swept";
   const value = parseSigned(echo.percentLabel);
   if (value === 0) return "0.0%";
   const text = `${Math.abs(value).toFixed(1)}%`;
@@ -112,13 +112,13 @@ export function HoldingsBoard() {
               </button>
             );
           })}
-          {filter !== "dead" ? (
-            <Link className="mimiq-cell mimiq-cta" href="/me#activate">
-              Activate your Mimiq →
-            </Link>
-          ) : null}
         </div>
       )}
+      {filter !== "dead" ? (
+        <Link className="mimiq-cta-strip" href="/me#activate">
+          Activate your Mimiq →
+        </Link>
+      ) : null}
       {selected ? <MimiqDetail book={book} echo={selected} onClose={() => setOpenKey(null)} /> : null}
     </section>
   );

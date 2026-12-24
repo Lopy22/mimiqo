@@ -1,8 +1,10 @@
 import { ImageResponse } from "next/og";
+import sharp from "sharp";
+import { sweptLabel } from "@/lib/arena";
 import { getBook } from "@/lib/book";
-import { callSign } from "@/lib/broker";
+import { brokerOf, callSign } from "@/lib/broker";
 import { findEcho, isAddress } from "@/lib/present";
-import { sigilMarkup } from "@/lib/sigil";
+import { rasterSigil } from "@/lib/raster";
 
 export const runtime = "nodejs";
 export const alt = "Mimiq share card";
@@ -15,8 +17,7 @@ function parseSigned(label: string | undefined): number {
   return Number.isFinite(value) ? value : 0;
 }
 
-function percentLine(alive: boolean, label: string): string {
-  if (!alive) return "DEAD";
+function percentLine(label: string): string {
   const value = parseSigned(label);
   if (value === 0) return "0.0%";
   const text = `${Math.abs(value).toFixed(1)}%`;
@@ -27,32 +28,27 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ wal
   const { wallet } = await params;
   const book = await getBook();
   const echo = isAddress(wallet) ? findEcho(book, wallet) : undefined;
-  const symbol = book.nativeSymbol ?? "ETH";
   const id = echo ? callSign(echo.holder) : "MQ-????";
   const alive = Boolean(echo?.alive);
-  const pnl = echo ? percentLine(echo.alive, echo.percentLabel) : "—";
+  const broker = echo ? brokerOf(echo.tokenId ?? echo.holder) : null;
+  const pnl = echo ? (alive ? percentLine(echo.percentLabel) : "Swept") : "—";
   const balance = echo
     ? echo.alive
       ? (echo.nativeBalance ?? echo.hypeBalance)
-      : "Swept"
+      : `${sweptLabel(book, echo)} fed to survivors`
     : "—";
-  const pnlColor = !echo || (!alive) || parseSigned(echo.percentLabel) < 0
+  const pnlColor = !echo || !alive || parseSigned(echo.percentLabel) < 0
     ? "#ff8b9a"
     : parseSigned(echo.percentLabel) > 0
       ? "#3dffb0"
       : "#9aa3ad";
-  const art = echo
-    ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
-        sigilMarkup({
-          address: echo.holder,
-          seed: echo.tokenId ?? echo.holder,
-          retired: !echo.alive,
-          lite: true,
-          depth: false,
-          salt: "og",
-        }),
-      )}`
-    : "";
+
+  let art = "";
+  if (echo) {
+    const webp = await rasterSigil(echo.tokenId ?? echo.holder, !echo.alive, 280);
+    const png = await sharp(webp).png().toBuffer();
+    art = `data:image/png;base64,${png.toString("base64")}`;
+  }
 
   return new ImageResponse(
     (
@@ -83,22 +79,18 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ wal
           <div
             style={{
               display: "flex",
-              width: "280px",
-              height: "322px",
+              width: "300px",
+              height: "345px",
               alignItems: "center",
               justifyContent: "center",
               borderRadius: "24px",
-              background: alive ? "rgba(46,230,199,0.08)" : "rgba(255,255,255,0.04)",
+              background: alive ? "rgba(46,230,199,0.10)" : "rgba(255,255,255,0.04)",
+              boxShadow: alive ? "0 0 40px rgba(46,230,199,0.25)" : "none",
             }}
           >
-            {art ? (
-              // ImageResponse supports img elements for data URLs.
-              <img src={art} width={240} height={276} alt="" />
-            ) : (
-              <div style={{ display: "flex", color: "#2ee6c7", fontSize: 42 }}>MIMIQO</div>
-            )}
+            {art ? <img src={art} width={260} height={299} alt="" /> : null}
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: "18px", flex: 1 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "16px", flex: 1 }}>
             <div style={{ display: "flex", color: "#2ee6c7", fontSize: 22, letterSpacing: 6 }}>MIMIQO</div>
             <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
               <div style={{ display: "flex", fontSize: 72, fontWeight: 600 }}>{id}</div>
@@ -115,10 +107,16 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ wal
                 {alive ? "ALIVE" : "DEAD"}
               </div>
             </div>
+            {broker ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <div style={{ display: "flex", fontSize: 28, color: broker.materialColor }}>
+                  {broker.material} · {broker.archetype}
+                </div>
+                <div style={{ display: "flex", fontSize: 22, color: "#c5d0cc" }}>{broker.persona}</div>
+              </div>
+            ) : null}
             <div style={{ display: "flex", fontSize: 64, color: pnlColor, fontWeight: 700 }}>{pnl}</div>
-            <div style={{ display: "flex", fontSize: 32, color: "#c5d0cc" }}>
-              {echo?.alive ? `${balance}` : `Swept · ${symbol}`}
-            </div>
+            <div style={{ display: "flex", fontSize: 30, color: "#c5d0cc" }}>{balance}</div>
             <div style={{ display: "flex", fontSize: 22, color: "#93a09c" }}>
               {book.chainName} · mimiqo.xyz
             </div>

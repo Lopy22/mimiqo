@@ -12,6 +12,7 @@ export function SurvivalScorecard() {
   const dead = card?.deadCount ?? live.book.echoes.filter((echo) => !echo.alive).length;
   const recycled = card?.recycledLabel ?? `0 ${symbol}`;
   const fees = card?.feesLabel ?? `0 ${symbol}`;
+  const feeAmount = fees.replace(new RegExp(`\\s*${symbol}$`), "");
   const status = live.sample ? `Sample · ${live.book.chainName}` : `Live · ${live.book.chainName}`;
 
   return (
@@ -44,7 +45,7 @@ export function SurvivalScorecard() {
         </div>
         <div>
           <span>Fees collected</span>
-          <strong>{fees}</strong>
+          <strong className="stat-split"><b>{feeAmount}</b><i>{symbol}</i></strong>
         </div>
       </div>
       <PrizeBar />

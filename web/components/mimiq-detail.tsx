@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Sigil } from "@/components/sigil";
 import { formatBagAmount, formatTradeAmount } from "@/lib/amounts";
@@ -52,10 +52,14 @@ export function MimiqDetail({
   const successor = !echo.alive
     ? book.echoes.find((item) => item.alive && item.holder.toLowerCase() === echo.holder.toLowerCase())
     : undefined;
-  const trades = book.entries
-    .filter((entry) => entry.holder.toLowerCase() === echo.holder.toLowerCase())
-    .filter((entry) => !successor || entry.at < successor.spawnedAt || entry.kind === "death")
-    .slice(0, 8);
+  const [showQuiet, setShowQuiet] = useState(false);
+  const trades = useMemo(() => {
+    const rows = book.entries
+      .filter((entry) => entry.holder.toLowerCase() === echo.holder.toLowerCase())
+      .filter((entry) => !successor || entry.at < successor.spawnedAt || entry.kind === "death");
+    const visible = showQuiet ? rows : rows.filter((entry) => entry.kind !== "hold" && entry.kind !== "skip");
+    return visible.slice(0, 8);
+  }, [book.entries, echo.holder, showQuiet, successor]);
   const explorer = book.explorerUrl;
 
   useEffect(() => {
@@ -115,17 +119,14 @@ export function MimiqDetail({
             <dt>{symbol}</dt>
             <dd>{echo.alive ? balance : isZeroNative(balance) ? "Swept" : balance}</dd>
           </div>
-          {!echo.alive ? (
-            <div>
-              <dt>Fed to survivors</dt>
-              <dd>{sweptLabel(book, echo)}</dd>
-            </div>
-          ) : null}
           <div>
             <dt>Trades</dt>
             <dd>{echo.tradeCount}</dd>
           </div>
         </dl>
+        {!echo.alive ? (
+          <p className="swept-callout">Fed to survivors · {sweptLabel(book, echo)}</p>
+        ) : null}
 
         <section className="mimiq-drawer-block">
           <h3>Bags</h3>
@@ -145,9 +146,15 @@ export function MimiqDetail({
         </section>
 
         <section className="mimiq-drawer-block">
-          <h3>Recent trades</h3>
+          <div className="mimiq-drawer-block-head">
+            <h3>Recent trades</h3>
+            <label className="tape-toggle">
+              <input type="checkbox" checked={showQuiet} onChange={(event) => setShowQuiet(event.target.checked)} />
+              Show holds & skips
+            </label>
+          </div>
           {trades.length === 0 ? (
-            <p className="mimiq-drawer-empty">No trades yet.</p>
+            <p className="mimiq-drawer-empty">{showQuiet ? "No trades yet." : "No buys, sells, or payouts yet."}</p>
           ) : (
             <ul className="mimiq-trade-list">
               {trades.map((entry) => (
