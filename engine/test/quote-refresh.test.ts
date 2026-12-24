@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CHECKPOINT_REFRESH_MS, checkpointWouldExpire, shouldRefreshCheckpoint } from "../src/price-refresh.js";
-import { applyQuoteGuards, minOutForTrade } from "../src/quote.js";
+import { applyQuoteGuards, clearHookitLaunchCache, lookupHookitLaunch, minOutForTrade } from "../src/quote.js";
 
 describe("price checkpoint refresh", () => {
   it("refreshes immediately and again at 15 minutes, before the 1 hour expiry", () => {
@@ -10,6 +10,35 @@ describe("price checkpoint refresh", () => {
     expect(shouldRefreshCheckpoint(start, start + CHECKPOINT_REFRESH_MS)).toBe(true);
     expect(checkpointWouldExpire(start, start + CHECKPOINT_REFRESH_MS)).toBe(false);
     expect(checkpointWouldExpire(start, start + 60 * 60 * 1000)).toBe(true);
+  });
+});
+
+describe("per-token Hookit launch lookup", () => {
+  afterEach(() => {
+    clearHookitLaunchCache();
+  });
+
+  it("reads each token's factory launchId and venue market, then reuses the cache", async () => {
+    const tokenA = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" as const;
+    const tokenB = "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" as const;
+    const factory = "0x8098ed381d8145682618eb2de779db0d06d4050a" as const;
+    const venue = "0xcccccccccccccccccccccccccccccccccccccccc" as const;
+    const readContract = vi.fn(async ({ functionName, args }: { functionName: string; args: readonly string[] }) => {
+      if (functionName === "tokenLaunchId") return args[0] === tokenA ? 11n : 22n;
+      if (functionName === "markets") {
+        return ["0x0", 0n, args[0] === tokenA ? 11n : 22n, args[0] === tokenA ? 0 : 1, 18, true, "0x0", 0n, 100n, 0n, 0n, true];
+      }
+      throw new Error(functionName);
+    });
+
+    const first = await lookupHookitLaunch({ readContract } as never, { factory, token: tokenA, venue });
+    const second = await lookupHookitLaunch({ readContract } as never, { factory, token: tokenB, venue });
+    const again = await lookupHookitLaunch({ readContract } as never, { factory, token: tokenA, venue });
+
+    expect(first).toEqual({ launchId: 11n, market: 0 });
+    expect(second).toEqual({ launchId: 22n, market: 1 });
+    expect(again).toEqual({ launchId: 11n, market: 0 });
+    expect(readContract).toHaveBeenCalledTimes(4);
   });
 });
 

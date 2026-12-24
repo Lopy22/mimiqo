@@ -106,9 +106,12 @@ contract MimiqWallet {
         return _sweepToken(token, to, false);
     }
 
-    /// @notice Recover an ERC-20 left in this wallet. Bay owner, or anyone after this wallet is dead.
-    function sweepERC20(address token, address to) external returns (uint256 amount) {
-        require(msg.sender == IBay(bay).owner() || IBay(bay).walletOf(holder) != address(this), "auth");
+    /// @notice Recover an ERC-20 left in a dead wallet. Only the Bay owner, and only to tokenTreasury.
+    function sweepERC20(address token) external returns (uint256 amount) {
+        address owner_ = IBay(bay).owner();
+        require(msg.sender == owner_ && IBay(bay).walletOf(holder) != address(this), "auth");
+        address to = IBay(bay).tokenTreasury();
+        if (to == address(0)) to = owner_;
         return _sweepToken(token, to, true);
     }
 

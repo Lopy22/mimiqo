@@ -1,5 +1,83 @@
 import { encodeFunctionData, decodeFunctionResult, type Address, type PublicClient } from "viem";
 
+export type HookitLaunch = { launchId: bigint; market: number };
+
+const hookitLaunchCache = new Map<string, HookitLaunch>();
+
+const factoryLaunchAbi = [
+  {
+    type: "function",
+    name: "tokenLaunchId",
+    stateMutability: "view",
+    inputs: [{ name: "token", type: "address" }],
+    outputs: [{ type: "uint256" }],
+  },
+] as const;
+
+const venueMarketAbi = [
+  {
+    type: "function",
+    name: "markets",
+    stateMutability: "view",
+    inputs: [{ name: "token", type: "address" }],
+    outputs: [
+      { name: "creator", type: "address" },
+      { name: "createdAt", type: "uint256" },
+      { name: "launchId", type: "uint256" },
+      { name: "market", type: "uint8" },
+      { name: "decimals", type: "uint8" },
+      { name: "tokenIsCurrency0", type: "bool" },
+      { name: "poolId", type: "bytes32" },
+      { name: "liquidityNative", type: "uint256" },
+      { name: "feeBps", type: "uint256" },
+      { name: "attestedHypePerToken", type: "uint256" },
+      { name: "attestedAt", type: "uint256" },
+      { name: "allowed", type: "bool" },
+    ],
+  },
+] as const;
+
+export function clearHookitLaunchCache() {
+  hookitLaunchCache.clear();
+}
+
+/** Look up a token's Hookit launchId and market. Cached in memory per token. */
+export async function lookupHookitLaunch(
+  client: Pick<PublicClient, "readContract">,
+  input: { factory: Address; token: Address; venue?: Address },
+): Promise<HookitLaunch | null> {
+  const key = input.token.toLowerCase();
+  const cached = hookitLaunchCache.get(key);
+  if (cached) return cached.launchId > 0n ? cached : null;
+  try {
+    const launchId = await client.readContract({
+      address: input.factory,
+      abi: factoryLaunchAbi,
+      functionName: "tokenLaunchId",
+      args: [input.token],
+    });
+    let market = 0;
+    if (input.venue) {
+      try {
+        const listed = await client.readContract({
+          address: input.venue,
+          abi: venueMarketAbi,
+          functionName: "markets",
+          args: [input.token],
+        });
+        market = Number(listed[3]);
+      } catch {
+        market = 0;
+      }
+    }
+    const resolved = { launchId, market };
+    hookitLaunchCache.set(key, resolved);
+    return launchId > 0n ? resolved : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Hookit $MIMQ swap fee: 1% base + 4% hook tax. */
 export const HOOKIT_SWAP_FEE_BPS = 500n;
 export const DEFAULT_SLIPPAGE_BPS = 100n;

@@ -11,4 +11,5 @@ interface IBay {
     function holderValueUsd(address holder) external view returns (uint256);
     function activate() external returns (address wallet);
     function owner() external view returns (address);
+    function tokenTreasury() external view returns (address);
 }

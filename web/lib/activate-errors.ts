@@ -5,11 +5,16 @@ export type ErrorChain = {
   isTestnet: boolean;
 };
 
+const DEFAULT_PROFILE = process.env.NEXT_PUBLIC_CHAIN_PROFILE || "ink-sepolia";
+const DEFAULT_CHAIN_ID = Number(
+  process.env.NEXT_PUBLIC_CHAIN_ID || (DEFAULT_PROFILE === "ink" ? 57073 : DEFAULT_PROFILE === "elysium" ? 99901 : DEFAULT_PROFILE === "elysium-testnet" ? 99801 : 763373),
+);
+
 const DEFAULT_CHAIN: ErrorChain = {
-  chainName: "Ink Sepolia",
-  chainId: 763373,
-  nativeSymbol: "ETH",
-  isTestnet: true,
+  chainName: process.env.NEXT_PUBLIC_CHAIN_NAME || (DEFAULT_PROFILE === "ink" ? "Ink" : DEFAULT_PROFILE === "elysium" ? "Elysium" : DEFAULT_PROFILE === "elysium-testnet" ? "Elysium Testnet" : "Ink Sepolia"),
+  chainId: DEFAULT_CHAIN_ID,
+  nativeSymbol: process.env.NEXT_PUBLIC_NATIVE_SYMBOL || (DEFAULT_PROFILE === "elysium" || DEFAULT_PROFILE === "elysium-testnet" ? "HYPE" : "ETH"),
+  isTestnet: !(DEFAULT_PROFILE === "ink" || DEFAULT_PROFILE === "elysium" || DEFAULT_CHAIN_ID === 57073 || DEFAULT_CHAIN_ID === 99901),
 };
 
 export function friendlyError(error: unknown, chain: ErrorChain = DEFAULT_CHAIN): string {

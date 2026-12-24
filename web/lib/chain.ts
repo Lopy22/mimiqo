@@ -24,18 +24,67 @@ export type ChainMeta = {
   contracts: ContractBook;
 };
 
-/** Ink Sepolia defaults for the browser bundle. Live values come from /api/contracts. */
+function defaultIsTestnet(profile: string, chainId: number): boolean {
+  if (profile === "ink" || profile === "elysium") return false;
+  if (chainId === 57073 || chainId === 99901) return false;
+  return true;
+}
+
+const PROFILE_DEFAULTS: Record<string, Omit<ChainMeta, "contracts" | "profile" | "isTestnet" | "nativeDecimals">> = {
+  "ink-sepolia": {
+    chainId: 763373,
+    chainIdHex: "0xba5ed",
+    chainName: "Ink Sepolia",
+    nativeName: "Ether",
+    nativeSymbol: "ETH",
+    rpcUrl: "https://rpc-gel-sepolia.inkonchain.com",
+    explorerUrl: "https://explorer-sepolia.inkonchain.com",
+  },
+  ink: {
+    chainId: 57073,
+    chainIdHex: "0xdef1",
+    chainName: "Ink",
+    nativeName: "Ether",
+    nativeSymbol: "ETH",
+    rpcUrl: "https://rpc-gel.inkonchain.com",
+    explorerUrl: "https://explorer.inkonchain.com",
+  },
+  "elysium-testnet": {
+    chainId: 99801,
+    chainIdHex: "0x185d9",
+    chainName: "Elysium Testnet",
+    nativeName: "HYPE",
+    nativeSymbol: "HYPE",
+    rpcUrl: "https://testnet-rpc.elysium.kinetiq.xyz",
+    explorerUrl: "https://testnet.elysium.kinetiq.xyz",
+  },
+  elysium: {
+    chainId: 99901,
+    chainIdHex: "0x1863d",
+    chainName: "Elysium",
+    nativeName: "HYPE",
+    nativeSymbol: "HYPE",
+    rpcUrl: "https://rpc.elysium.kinetiq.xyz",
+    explorerUrl: "https://elysium.kinetiq.xyz/explorer",
+  },
+};
+
+const DEFAULT_PROFILE = process.env.NEXT_PUBLIC_CHAIN_PROFILE || "ink-sepolia";
+const PROFILE_FALLBACK = PROFILE_DEFAULTS[DEFAULT_PROFILE] ?? PROFILE_DEFAULTS["ink-sepolia"];
+const DEFAULT_CHAIN_ID = Number(process.env.NEXT_PUBLIC_CHAIN_ID || PROFILE_FALLBACK.chainId);
+
+/** Browser-bundle defaults. Live values come from /api/contracts. */
 export const DEFAULT_CHAIN: Omit<ChainMeta, "contracts"> = {
-  profile: process.env.NEXT_PUBLIC_CHAIN_PROFILE || "ink-sepolia",
-  chainId: Number(process.env.NEXT_PUBLIC_CHAIN_ID || 763373),
-  chainIdHex: (process.env.NEXT_PUBLIC_CHAIN_ID_HEX || "0xba5ed") as `0x${string}`,
-  chainName: process.env.NEXT_PUBLIC_CHAIN_NAME || "Ink Sepolia",
-  nativeName: process.env.NEXT_PUBLIC_NATIVE_NAME || "Ether",
-  nativeSymbol: process.env.NEXT_PUBLIC_NATIVE_SYMBOL || "ETH",
+  profile: DEFAULT_PROFILE,
+  chainId: DEFAULT_CHAIN_ID,
+  chainIdHex: (process.env.NEXT_PUBLIC_CHAIN_ID_HEX || PROFILE_FALLBACK.chainIdHex) as `0x${string}`,
+  chainName: process.env.NEXT_PUBLIC_CHAIN_NAME || PROFILE_FALLBACK.chainName,
+  nativeName: process.env.NEXT_PUBLIC_NATIVE_NAME || PROFILE_FALLBACK.nativeName,
+  nativeSymbol: process.env.NEXT_PUBLIC_NATIVE_SYMBOL || PROFILE_FALLBACK.nativeSymbol,
   nativeDecimals: 18,
-  rpcUrl: process.env.NEXT_PUBLIC_RPC_URL || "https://rpc-gel-sepolia.inkonchain.com",
-  explorerUrl: process.env.NEXT_PUBLIC_EXPLORER_URL || "https://explorer-sepolia.inkonchain.com",
-  isTestnet: true,
+  rpcUrl: process.env.NEXT_PUBLIC_RPC_URL || PROFILE_FALLBACK.rpcUrl,
+  explorerUrl: process.env.NEXT_PUBLIC_EXPLORER_URL || PROFILE_FALLBACK.explorerUrl,
+  isTestnet: defaultIsTestnet(DEFAULT_PROFILE, DEFAULT_CHAIN_ID),
 };
 
 export const EMPTY_CONTRACTS: ContractBook = {

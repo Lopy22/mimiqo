@@ -515,6 +515,33 @@ async function fetchEngineBook(): Promise<Book | null> {
   }
 }
 
+function isMainnetBook(): boolean {
+  const chain = publicChain(resolveWebProfile());
+  return !chain.isTestnet || chain.chainId === 57073 || chain.profile === "ink";
+}
+
+function unavailableBook(): Book {
+  const chain = publicChain(resolveWebProfile());
+  return {
+    mode: "live",
+    chainId: chain.chainId,
+    chainName: chain.chainName,
+    nativeSymbol: chain.nativeSymbol,
+    rpcUrl: chain.rpcUrl,
+    explorerUrl: chain.explorerUrl,
+    dayLabel: "Book unavailable",
+    winnerShareLabel: "10% of treasury fees",
+    stats: { hypeCopied: 0, living: 0, fees: 0, block: null, latencyMs: null },
+    echoes: [],
+    entries: [],
+    winners: [],
+  };
+}
+
+function fallbackBook(): Book {
+  return isMainnetBook() ? unavailableBook() : sampleBook;
+}
+
 export async function getBook(): Promise<Book> {
   const live = await fetchEngineBook();
   if (live) return live;
@@ -523,13 +550,17 @@ export async function getBook(): Promise<Book> {
     try {
       const parsed = JSON.parse(readFileSync(livePath, "utf8")) as Book;
       if (parsed && Array.isArray(parsed.entries) && Array.isArray(parsed.echoes)) {
+        const chain = publicChain(resolveWebProfile());
+        if (isMainnetBook() && parsed.chainId !== chain.chainId) {
+          return withEthUsd(withChain(unavailableBook()));
+        }
         return withEthUsd(withChain({ ...parsed, mode: "live" }));
       }
     } catch {
-      return withEthUsd(withChain(sampleBook));
+      return withEthUsd(withChain(fallbackBook()));
     }
   }
-  return withEthUsd(withChain(sampleBook));
+  return withEthUsd(withChain(fallbackBook()));
 }
 
 

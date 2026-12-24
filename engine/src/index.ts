@@ -59,9 +59,13 @@ async function main() {
   while (!stopped) {
     const started = Date.now();
     try {
-      if (wallet && shouldRefreshCheckpoint(lastPriceRefresh, Date.now())) {
-        await refreshPrices({ client, wallet, addresses });
-        lastPriceRefresh = Date.now();
+      if (execute && wallet && shouldRefreshCheckpoint(lastPriceRefresh, Date.now())) {
+        try {
+          await refreshPrices({ client, wallet, addresses });
+          lastPriceRefresh = Date.now();
+        } catch (error) {
+          console.error(error instanceof Error ? error.message : error);
+        }
       }
       const span = process.env.ENGINE_BLOCK_SPAN ? BigInt(process.env.ENGINE_BLOCK_SPAN) : undefined;
       const result = await runTick({ client, wallet: execute ? wallet : null, execute, addresses, state, file, span });

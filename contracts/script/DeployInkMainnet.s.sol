@@ -44,8 +44,9 @@ contract DeployInkMainnet is Script {
         uint256 liquidity = vm.envOr("MIMQ_LIQUIDITY_WEI", uint256(0));
         address creator = vm.envOr("MIMQ_CREATOR", owner_);
         address feed = vm.envOr("ETH_USD_FEED", address(0x963d5d3aD2Dfd3fe759d376fF62A0963176DBdF5));
-        address sequencer = vm.envOr("SEQUENCER_FEED", address(0));
-        uint256 heartbeat = vm.envOr("ETH_USD_MAX_STALE", uint256(3600));
+        address sequencer = vm.envOr("SEQUENCER_FEED", address(0xFB6acA74A4069b69C4383e8BE8f7D34e4aFeC3Fb));
+        uint256 heartbeat = vm.envOr("ETH_USD_MAX_STALE", uint256(7200));
+        require(sequencer != address(0) && sequencer.code.length > 0, "SEQUENCER_FEED code");
 
         vm.startBroadcast(pk);
 

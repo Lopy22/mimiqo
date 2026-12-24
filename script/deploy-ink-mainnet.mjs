@@ -91,6 +91,8 @@ const router = (process.env.HOOKIT_ROUTER || profile.launch?.hookitRouter || "")
 const factory = (process.env.HOOKIT_FACTORY || profile.launch?.hookitFactory || "").trim();
 await requireCode(router, "HOOKIT_ROUTER");
 await requireCode(factory, "HOOKIT_FACTORY");
+const sequencer = (process.env.SEQUENCER_FEED || profile.launch?.sequencerFeed || "0xFB6acA74A4069b69C4383e8BE8f7D34e4aFeC3Fb").trim();
+await requireCode(sequencer, "SEQUENCER_FEED");
 
 console.log(`Profile ${profile.id} · ${profile.name} · chain ${profile.chainId}`);
 console.log(`RPC ${RPC}`);
@@ -126,7 +128,8 @@ const forge = spawnSync(
       CHAIN_ID: "57073",
       CHAIN_PROFILE: "ink",
       ETH_USD_FEED: process.env.ETH_USD_FEED || profile.launch?.ethUsdFeed || "",
-      ETH_USD_MAX_STALE: process.env.ETH_USD_MAX_STALE || profile.launch?.ethUsdHeartbeatSec || "3600",
+      ETH_USD_MAX_STALE: process.env.ETH_USD_MAX_STALE || profile.launch?.ethUsdMaxStaleSec || "7200",
+      SEQUENCER_FEED: sequencer,
     },
     encoding: "utf8",
   },

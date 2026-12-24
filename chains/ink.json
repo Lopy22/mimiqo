@@ -31,7 +31,9 @@
     "hookitFactory": "0x8098ed381d8145682618eb2de779db0d06d4050a",
     "hookitMasterHook": "0xcc3481b6dbae518fb710447f8b0c6e67302f3fff",
     "ethUsdFeed": "0x963d5d3aD2Dfd3fe759d376fF62A0963176DBdF5",
+    "sequencerFeed": "0xFB6acA74A4069b69C4383e8BE8f7D34e4aFeC3Fb",
     "ethUsdHeartbeatSec": "3600",
+    "ethUsdMaxStaleSec": "7200",
     "ethUsdFeedDecimals": "8",
     "note": "Mainnet $MIMQ is an existing Hookit Factory v3 token. Deploy with MIMQ_TOKEN. Do not deploy a mock token or mock meme pools on 57073. Read FeeEscrow live from MasterLaunchHook.feeEscrow(); do not hardcode the escrow. Hookit $MIMQ launch plan: 1% base fee + 4% Fixed Hook Tax, 100% Hook to Creator, Buyback Vesting OFF, so 4.6% of swap volume in ETH reaches FeeEscrow from day 1."
   },

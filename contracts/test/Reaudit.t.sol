@@ -120,12 +120,62 @@ contract ReauditTest is Test {
 
         MockERC20 stuck = new MockERC20("Stuck", "STK", address(this));
         stuck.mint(wallet, 3 ether);
-        MimiqWallet(payable(wallet)).sweepERC20(address(stuck), address(this));
+        MimiqWallet(payable(wallet)).sweepERC20(address(stuck));
         assertEq(stuck.balanceOf(address(this)), 3 ether);
 
         stuck.mint(address(distributor), 2 ether);
         distributor.rescueERC20(address(stuck), ada, 2 ether);
         assertEq(stuck.balanceOf(ada), 2 ether);
+    }
+
+    function test_N1_strangerCannotSweepDeadWallet() public {
+        echoToken.mint(ada, 2.5 ether);
+        bay.spawn(ada);
+        address wallet = bay.walletOf(ada);
+        bay.kill(ada, "dead");
+        assertEq(bay.walletOf(ada), address(0));
+
+        MockERC20 stuck = new MockERC20("Stuck", "STK", address(this));
+        stuck.mint(wallet, 3 ether);
+        address stranger = makeAddr("stranger");
+        vm.prank(stranger);
+        vm.expectRevert(bytes("auth"));
+        MimiqWallet(payable(wallet)).sweepERC20(address(stuck));
+        assertEq(stuck.balanceOf(wallet), 3 ether);
+        assertEq(stuck.balanceOf(stranger), 0);
+    }
+
+    function test_N1_ownerCannotSweepLivingWallet() public {
+        echoToken.mint(ada, 2.5 ether);
+        bay.spawn(ada);
+        address wallet = bay.walletOf(ada);
+        assertEq(bay.walletOf(ada), wallet);
+
+        MockERC20 bag = new MockERC20("Bag", "BAG", address(this));
+        bag.mint(wallet, 4 ether);
+        vm.expectRevert(bytes("auth"));
+        MimiqWallet(payable(wallet)).sweepERC20(address(bag));
+        assertEq(bag.balanceOf(wallet), 4 ether);
+        assertEq(bag.balanceOf(bay.tokenTreasury()), 0);
+    }
+
+    function test_N1_ownerSweepsDeadWalletOnlyToTreasury() public {
+        echoToken.mint(ada, 2.5 ether);
+        bay.spawn(ada);
+        address wallet = bay.walletOf(ada);
+        address treasury = makeAddr("erc20Treasury");
+        bay.setTokenTreasury(treasury);
+        bay.kill(ada, "dead");
+        assertEq(bay.walletOf(ada), address(0));
+
+        MockERC20 stuck = new MockERC20("Stuck", "STK", address(this));
+        stuck.mint(wallet, 5 ether);
+        uint256 ownerBefore = stuck.balanceOf(address(this));
+        MimiqWallet(payable(wallet)).sweepERC20(address(stuck));
+        assertEq(stuck.balanceOf(wallet), 0);
+        assertEq(stuck.balanceOf(treasury), 5 ether);
+        assertEq(stuck.balanceOf(address(this)), ownerBefore);
+        assertEq(stuck.balanceOf(ada), 0);
     }
 
     function test_R6_ownerCanRescueVenueEth() public {

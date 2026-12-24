@@ -16,7 +16,7 @@ import type { Addresses } from "./addresses.js";
 import { applyStep, type Address, type EngineState, type PlannedAction } from "./loop.js";
 import { tradesInRange } from "./observations.js";
 import { saveState } from "./store.js";
-import { minOutForTrade, quoteHookitExactIn } from "./quote.js";
+import { lookupHookitLaunch, minOutForTrade, quoteHookitExactIn } from "./quote.js";
 import { shouldRefreshCheckpoint } from "./price-refresh.js";
 
 /** The public testnet RPC rate-limits bursts. Retry with backoff instead of dropping a copy. */
@@ -535,17 +535,20 @@ async function guardedMinOut(
   let hookitQuote: bigint | null = null;
   if (profile.chainId === 57073 && addresses.hookitRouter) {
     const factory = (profile.launch?.hookitFactory || "") as `0x${string}`;
-    const launchId = BigInt(process.env.MIMQ_LAUNCH_ID || "0");
-    if (factory.startsWith("0x") && launchId > 0n) {
-      hookitQuote = await quoteHookitExactIn(client, {
-        router: addresses.hookitRouter,
-        currencyIn: side === "buy" ? "0x0000000000000000000000000000000000000000" : token,
-        currencyOut: side === "buy" ? token : "0x0000000000000000000000000000000000000000",
-        amountIn,
-        factory,
-        launchId,
-        hint: addresses.router,
-      });
+    if (factory.startsWith("0x")) {
+      const launch = await lookupHookitLaunch(client, { factory, token, venue: addresses.venue });
+      if (launch) {
+        hookitQuote = await quoteHookitExactIn(client, {
+          router: addresses.hookitRouter,
+          currencyIn: side === "buy" ? "0x0000000000000000000000000000000000000000" : token,
+          currencyOut: side === "buy" ? token : "0x0000000000000000000000000000000000000000",
+          amountIn,
+          factory,
+          launchId: launch.launchId,
+          market: launch.market,
+          hint: addresses.router,
+        });
+      }
     }
   }
   return minOutForTrade({ side, amountIn, routerQuote, hookitQuote, mainnet: profile.chainId === 57073 });
