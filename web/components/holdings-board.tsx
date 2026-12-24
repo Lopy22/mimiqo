@@ -5,6 +5,7 @@ import Link from "next/link";
 import { MimiqDetail } from "@/components/mimiq-detail";
 import { Sigil } from "@/components/sigil";
 import { useLive } from "@/components/live-provider";
+import { latestKill, lifeKey } from "@/lib/arena";
 import { callSign } from "@/lib/broker";
 import { type EchoProfile } from "@/lib/present";
 
@@ -16,29 +17,20 @@ function parseSigned(label: string | undefined): number {
   return Number.isFinite(value) ? value : 0;
 }
 
-function signedNative(label: string): string {
-  const value = parseSigned(label);
-  const trimmed = label.trim();
-  if (value > 0 && !trimmed.startsWith("+")) return `+${trimmed}`;
-  return trimmed;
-}
-
-function signedPercent(label: string): string {
-  const value = parseSigned(label);
-  if (value > 0 && !label.trim().startsWith("+")) return `+${label.trim()}`;
-  return label.trim() || "0%";
+function gridPercent(echo: EchoProfile): string {
+  if (!echo.alive) return "DEAD";
+  const value = parseSigned(echo.percentLabel);
+  if (value === 0) return "0.0%";
+  const text = `${Math.abs(value).toFixed(1)}%`;
+  return value > 0 ? `+${text}` : `-${text}`;
 }
 
 function pnlClass(echo: EchoProfile): string {
-  const value = parseSigned(echo.dayPnlHype);
-  if (!echo.alive && value !== 0) return "pnl-down";
+  if (!echo.alive) return "pnl-down";
+  const value = parseSigned(echo.percentLabel);
   if (value > 0) return "pnl-up";
   if (value < 0) return "pnl-down";
   return "pnl-flat";
-}
-
-function lifeKey(echo: EchoProfile): string {
-  return `${echo.tokenId ?? echo.holder}-${echo.alive ? "alive" : "dead"}`;
 }
 
 export function HoldingsBoard() {
@@ -55,6 +47,7 @@ export function HoldingsBoard() {
   const selected = rows.find((echo) => lifeKey(echo) === openKey)
     ?? book.echoes.find((echo) => lifeKey(echo) === openKey)
     ?? null;
+  const kill = latestKill(book);
 
   const emptyCopy =
     filter === "dead"
@@ -86,6 +79,11 @@ export function HoldingsBoard() {
           ))}
         </div>
       </header>
+      {kill ? (
+        <button className="latest-kill" type="button" onClick={() => setOpenKey(lifeKey(kill.echo))}>
+          {kill.line}
+        </button>
+      ) : null}
       {rows.length === 0 && filter !== "all" ? (
         <div className="empty-live">
           <p>{emptyCopy}</p>
@@ -101,7 +99,7 @@ export function HoldingsBoard() {
                 type="button"
                 className={echo.alive ? "mimiq-cell is-alive" : "mimiq-cell is-dead"}
                 onClick={() => setOpenKey(lifeKey(echo))}
-                aria-label={`${callSign(echo.holder)} ${echo.alive ? "alive" : "dead"} ${signedNative(echo.dayPnlHype)}`}
+                aria-label={`${callSign(echo.holder)} ${echo.alive ? "alive" : "dead"} ${gridPercent(echo)}`}
               >
                 <span className="mimiq-cell-id">{callSign(echo.holder)}</span>
                 <span className={echo.alive ? "mimiq-face alive lg" : "mimiq-face dead lg"}>
@@ -109,7 +107,7 @@ export function HoldingsBoard() {
                   {echo.alive ? <i className="life-dot live" /> : <em className="dead-badge">Dead</em>}
                 </span>
                 <span className={`mimiq-cell-pnl ${pnlClass(echo)}`}>
-                  {signedNative(echo.dayPnlHype)} / {signedPercent(echo.percentLabel)}
+                  {gridPercent(echo)}
                 </span>
               </button>
             );

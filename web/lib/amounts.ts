@@ -48,3 +48,12 @@ export function formatTradeAmount(entry: Entry, nativeSymbol: string): string {
 export function formatBagAmount(position: Position): string {
   return formatTokenAmount(position.amount, position.symbol);
 }
+
+export function formatEthValue(value: number, symbol: string): string {
+  if (!Number.isFinite(value) || value === 0) return `0 ${symbol}`;
+  const abs = Math.abs(value);
+  const sign = value < 0 ? "-" : "";
+  if (abs < 0.000001) return `<0.0001 ${symbol}`;
+  if (abs < 0.01) return `${sign}${trimFrac(abs, 6)} ${symbol}`;
+  return `${sign}${abs.toFixed(4)} ${symbol}`;
+}

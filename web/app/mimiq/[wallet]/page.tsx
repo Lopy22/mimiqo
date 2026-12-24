@@ -1,14 +1,34 @@
 import type { Metadata } from "next";
 import { EchoSearch } from "@/components/echo-search";
 import { WalletView } from "@/components/wallet-view";
-import { isAddress } from "@/lib/present";
+import { getBook } from "@/lib/book";
+import { callSign } from "@/lib/broker";
+import { findEcho, isAddress } from "@/lib/present";
 
 export async function generateMetadata({ params }: { params: Promise<{ wallet: string }> }): Promise<Metadata> {
   const { wallet } = await params;
   if (!isAddress(wallet)) return { title: "Mimiq" };
+  const book = await getBook();
+  const echo = findEcho(book, wallet);
+  const id = callSign(wallet);
+  const status = echo ? (echo.alive ? "Alive" : "Dead") : "Mimiq";
+  const title = `${id} · ${status}`;
+  const description = echo
+    ? `${id} is ${status.toLowerCase()} on Mimiqo. ${echo.alive ? echo.percentLabel : "Swept to survivors"}.`
+    : "A soulbound copy-trading Mimiq on Mimiqo.";
   return {
-    title: "Mimiq",
-    openGraph: { images: [`/api/mimiq/${wallet}/image.svg`] },
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
   };
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PrizeBar } from "@/components/prize-bar";
 import { useLive } from "@/components/live-provider";
 
 export function SurvivalScorecard() {
@@ -46,6 +47,7 @@ export function SurvivalScorecard() {
           <strong>{fees}</strong>
         </div>
       </div>
+      <PrizeBar />
     </section>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef } from "react";
 import Link from "next/link";
 import { Sigil } from "@/components/sigil";
 import { formatBagAmount, formatTradeAmount } from "@/lib/amounts";
+import { sweptLabel } from "@/lib/arena";
 import { callSign } from "@/lib/broker";
 import { explorerAddress } from "@/lib/chain";
 import { shortAddress, type Book, type EchoProfile, type Entry, type Kind } from "@/lib/present";
@@ -114,6 +115,12 @@ export function MimiqDetail({
             <dt>{symbol}</dt>
             <dd>{echo.alive ? balance : isZeroNative(balance) ? "Swept" : balance}</dd>
           </div>
+          {!echo.alive ? (
+            <div>
+              <dt>Fed to survivors</dt>
+              <dd>{sweptLabel(book, echo)}</dd>
+            </div>
+          ) : null}
           <div>
             <dt>Trades</dt>
             <dd>{echo.tradeCount}</dd>
