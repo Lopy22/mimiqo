@@ -1,4 +1,4 @@
-import { minLiquidityWei, resolveProfile, rpcUrlFor, type ChainProfile } from "./chain.js";
+import { minBuyUsdWad, minLiquidityWei, resolveProfile, rpcUrlFor, type ChainProfile } from "./chain.js";
 
 export const DEFAULTS = {
   /** Copy buys with this share of the Mimiq's native coin. 20%. */
@@ -29,6 +29,7 @@ export function engineDefaults(profile: ChainProfile = resolveProfile()) {
     rpcUrl: rpcUrlFor(profile),
     explorerUrl: process.env.EXPLORER_URL || profile.explorerUrl,
     nativeSymbol: profile.nativeSymbol,
+    minBuyUsdWad: minBuyUsdWad(profile),
     /** Skip pools with less native coin than this. Configurable. */
     minLiquidityHype: minLiquidityWei(profile),
   };

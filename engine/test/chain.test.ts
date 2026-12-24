@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   assertLiveChain,
   assertProfileRunnable,
+  minBuyUsdWad,
   minLiquidityWei,
   profileById,
   resolveProfile,
@@ -27,15 +28,15 @@ function buy(overrides: Partial<BuyContext> = {}): BuyContext {
     creator: "0xDeployer",
     coinAgeSec: 600,
     minCoinAgeSec: 300,
-    liquidityHype: 2n * 10n ** 16n,
-    minLiquidityHype: 5n * 10n ** 15n,
+    liquidityHype: 10n ** 15n,
+    minLiquidityHype: 5n * 10n ** 14n,
     buyFeeBps: 100,
     normalFeeBps: 100,
     alreadyCopied: false,
-    echoHypeBalance: 2n * 10n ** 16n,
+    echoHypeBalance: 10n ** 15n,
     copyBps: 2_000n,
     hypeUsdWad: 3_000n * WAD,
-    minBuyUsdWad: WAD,
+    minBuyUsdWad: 5n * 10n ** 16n,
     maxLiquidityBps: 200n,
     nativeSymbol: "ETH",
     ...overrides,
@@ -85,46 +86,58 @@ describe("chain profiles", () => {
 });
 
 describe("ink sepolia scaled economics", () => {
-  it("keeps the 0.02 ETH practice pool above the 0.005 ETH floor", () => {
+  it("keeps the 0.001 ETH practice pool above the 0.0005 ETH floor", () => {
     const ink = profileById("ink-sepolia");
     const seed = BigInt(ink.seedNativeWei);
     const floor = minLiquidityWei(ink, {});
-    expect(seed).toBe(2n * 10n ** 16n);
-    expect(floor).toBe(5n * 10n ** 15n);
+    expect(seed).toBe(10n ** 15n);
+    expect(floor).toBe(5n * 10n ** 14n);
     expect(seed > floor).toBe(true);
+    expect(BigInt(ink.gasCushionWei)).toBe(3n * 10n ** 15n);
+    expect(seed * 5n + BigInt(ink.gasCushionWei)).toBe(8n * 10n ** 15n);
     expect(engineDefaults(ink).minLiquidityHype).toBe(floor);
     expect(engineDefaults(ink).nativeSymbol).toBe("ETH");
+    expect(minBuyUsdWad(ink, {})).toBe(5n * 10n ** 16n);
   });
 
-  it("prices $50 activation, $10 death, and a $1 copy at the $3,000 practice ETH price", () => {
+  it("prices $50 activation, $10 death, and a practice copy at the $3,000 ETH price", () => {
     const ethUsd = 3_000n * WAD;
     const mintNative = (50n * WAD * WAD) / ethUsd;
     const deathNative = (10n * WAD * WAD) / ethUsd;
-    const minCopyNative = (1n * WAD * WAD) / ethUsd;
+    const minCopyNative = (5n * 10n ** 16n * WAD) / ethUsd;
     expect(mintNative).toBe((50n * WAD) / 3_000n);
     expect(deathNative).toBe((10n * WAD) / 3_000n);
-    expect(minCopyNative).toBe(WAD / 3_000n);
+    expect(minCopyNative).toBe((5n * 10n ** 16n) / 3_000n);
 
     const sized = sizeBuy({
-      echoHypeBalance: 2n * 10n ** 16n,
+      echoHypeBalance: 10n ** 15n,
       copyBps: 2_000n,
       hypeUsdWad: ethUsd,
-      minBuyUsdWad: WAD,
-      liquidityHype: 2n * 10n ** 16n,
+      minBuyUsdWad: 5n * 10n ** 16n,
+      liquidityHype: 10n ** 15n,
       maxLiquidityBps: 200n,
       nativeSymbol: "ETH",
     });
     expect(sized.ok).toBe(true);
     if (sized.ok) {
+      expect(sized.amount).toBe(2n * 10n ** 13n);
+      expect(sized.capped).toBe(true);
       expect(sized.reason).toContain("ETH");
       expect(sized.reason).not.toContain("HYPE");
     }
   });
 
-  it("does not skip a 0.02 ETH pool for the liquidity floor, and still copies a $1 buy", () => {
+  it("does not skip a 0.001 ETH pool for the liquidity floor, and still copies a small practice buy", () => {
     const decision = decideBuy(buy());
     expect(decision.kind).toBe("copy_buy");
     expect(decision.code).not.toBe("liquidity_below_floor");
+    expect(decision.amountHype).toBe(2n * 10n ** 13n);
+  });
+
+  it("still refuses a $1 minimum against a 0.001 ETH pool, which is why Ink Sepolia uses the $0.05 practice minimum", () => {
+    const decision = decideBuy(buy({ minBuyUsdWad: WAD, echoHypeBalance: 2n * 10n ** 15n }));
+    expect(decision.kind).toBe("skip");
+    expect(decision.code).toBe("liquidity_cap_below_min");
   });
 
   it("keeps Elysium testnet on the 1 HYPE floor and $20 practice price", () => {

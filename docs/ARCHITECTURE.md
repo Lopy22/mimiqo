@@ -14,7 +14,7 @@ The same codebase runs on Ink and Elysium. Select a profile with `CHAIN_PROFILE`
 - The engine re-reads `eth_chainId` and refuses to start if it does not match the selected profile.
 - Addresses live in `deployments/<chainId>.json`. Engine state lives in `engine/data/state-<chainId>.json`. Existing `deployments/99801.json` stays valid for Elysium Testnet.
 
-Ink Sepolia uses scaled practice economics: 0.02 ETH per pool, 0.005 ETH liquidity floor, and a $3,000 practice ETH price, so $50 activation, $10 death, and the $1 minimum copy work without tripping the floor. Full deploy plus seeding stays inside about 0.12 ETH.
+Ink Sepolia uses scaled practice economics: 0.001 ETH per pool, 0.0005 ETH liquidity floor, and a $3,000 practice ETH price, so $50 activation and $10 death still work without tripping the floor. Five pools take about 0.005 ETH, plus about 0.003 ETH of L2 gas, so a full deploy stays inside about 0.008 ETH. The practice copy minimum is $0.05, because 2% of a 0.001 ETH pool is about $0.06 at the $3,000 practice price.
 
 Ink mainnet `$MIMQ` is planned to launch on [Hookit](https://www.hookit.fun/), a Uniswap V4 hook venue. Reference addresses, recorded and **not called**:
 

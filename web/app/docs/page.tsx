@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { formatFloor, publicChain, resolveWebProfile } from "@/lib/profile";
+import { formatFloor, formatMinBuyUsd, publicChain, resolveWebProfile } from "@/lib/profile";
 
 export const metadata: Metadata = { title: "Rules" };
 export const dynamic = "force-dynamic";
@@ -10,6 +10,7 @@ export default function DocsPage() {
   const chain = publicChain(profile);
   const symbol = chain.nativeSymbol;
   const floor = formatFloor(profile);
+  const minBuy = formatMinBuyUsd(profile);
   const STEPS: { kicker: string; title: string; body: string; diagram: ReactNode }[] = [
     {
       kicker: "01",
@@ -39,7 +40,7 @@ export default function DocsPage() {
     {
       kicker: "03",
       title: "It copies 20%",
-      body: `A buy uses 20% of the Mimiq’s ${symbol}, only if that is at least $1, and never more than 2% of the pool. A sale is copied in the same share the holder sold.`,
+      body: `A buy uses 20% of the Mimiq’s ${symbol}, only if that is at least ${minBuy}, and never more than 2% of the pool. A sale is copied in the same share the holder sold.`,
       diagram: (
         <svg viewBox="0 0 64 40" aria-hidden>
           <rect x="6" y="14" width="52" height="8" rx="1" fill="none" stroke="#93a09c" />

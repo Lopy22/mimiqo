@@ -18,6 +18,7 @@ export type ChainProfile = {
   minLiquidityWei: string;
   deepenNativeWei: string;
   nativeUsd: number;
+  minBuyUsdWad?: string;
   notes?: string;
   launch?: Record<string, string>;
 };

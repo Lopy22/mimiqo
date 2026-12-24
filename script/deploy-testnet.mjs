@@ -61,14 +61,14 @@ try {
   fail(error instanceof Error ? error.message : String(error));
 }
 
-const key = process.env.DEPLOYER_PRIVATE_KEY;
+const key = process.env.DEPLOYER_PRIVATE_KEY || process.env.MIMIQO_TESTNET_OWNER_KEY;
 if (!key) {
   fail(`Deploy stopped before any transaction.
 
 The RPC is ${profile.name} (${profile.chainId}): ${RPC}
 
 What you need to give me:
-1. DEPLOYER_PRIVATE_KEY — a key that exists only for this testnet. Put it in a local .env copied from .env.example. Do not commit that file.
+1. MIMIQO_TESTNET_OWNER_KEY or DEPLOYER_PRIVATE_KEY — a key that exists only for this testnet. Put it in a local .env copied from .env.example. Do not commit that file.
 2. Testnet ${SYMBOL} on that key's address. This deploy seeds five practice pools and needs about ${formatNative(NEEDED)} ${SYMBOL} (seed plus gas). Chain ${profile.chainId}, explorer ${profile.explorerUrl}.
 
 I will not deploy to mainnet (Ink 57073 or Elysium 99901).`);
@@ -83,7 +83,7 @@ try {
   const normalized = key.startsWith("0x") ? key : `0x${key}`;
   deployer = privateKeyToAccount(normalized).address;
 } catch {
-  fail("DEPLOYER_PRIVATE_KEY is not a usable hex key. It was not printed.");
+  fail("The deploy key is not a usable hex key. It was not printed.");
 }
 const balanceCall = spawnSync("cast", ["balance", deployer, "--rpc-url", RPC], { env, encoding: "utf8" });
 if (balanceCall.status !== 0) {

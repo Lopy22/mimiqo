@@ -25,7 +25,7 @@ contract DeployTestnet is Script {
 
         uint256 pk = vm.envUint("DEPLOYER_PRIVATE_KEY");
         address deployer = vm.addr(pk);
-        uint256 defaultSeed = block.chainid == 763373 ? uint256(0.02 ether) : uint256(0.2 ether);
+        uint256 defaultSeed = block.chainid == 763373 ? uint256(0.001 ether) : uint256(0.2 ether);
         uint256 seed = vm.envOr("SEED_NATIVE_WEI", vm.envOr("SEED_HYPE_WEI", defaultSeed));
         require(seed > 0, "seed");
         uint256 defaultUsd = block.chainid == 763373 ? uint256(3000) : uint256(20);

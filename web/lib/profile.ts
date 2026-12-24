@@ -21,6 +21,7 @@ export type ChainProfile = {
   minLiquidityWei: string;
   deepenNativeWei: string;
   nativeUsd: number;
+  minBuyUsdWad?: string;
 };
 
 export type PublicChain = {
@@ -98,6 +99,13 @@ export function formatFloor(profile = resolveWebProfile()): string {
   const wei = BigInt(profile.minLiquidityWei);
   const whole = wei / 10n ** 18n;
   const frac = (wei % 10n ** 18n) / 10n ** 14n;
-  const amount = frac === 0n ? `${whole}` : `${whole}.${frac.toString().padStart(4, "0")}`;
+  const amount = `${whole}.${frac.toString().padStart(4, "0")}`.replace(/0+$/, "").replace(/\.$/, "");
   return `${amount} ${profile.nativeSymbol}`;
+}
+
+export function formatMinBuyUsd(profile = resolveWebProfile()): string {
+  const wad = BigInt(profile.minBuyUsdWad || "1000000000000000000");
+  const whole = wad / 10n ** 18n;
+  const cents = (wad % 10n ** 18n) / 10n ** 16n;
+  return `$${whole}.${cents.toString().padStart(2, "0")}`;
 }

@@ -6,10 +6,10 @@ import { MembershipCard } from "@/components/membership-card";
 import { useLive } from "@/components/live-provider";
 import type { EchoProfile } from "@/lib/present";
 
-function rules(symbol: string) {
+function rules(symbol: string, minBuy: string) {
   return [
     ["Activate", "Hold $50 of $MIMQ, then click Activate Mimiq. Buying the coin does not mint a broker."],
-    ["On duty", `20% of the broker’s ${symbol}, at least $1, capped at 2% of the pool.`],
+    ["On duty", `20% of the broker’s ${symbol}, at least ${minBuy}, capped at 2% of the pool.`],
     ["Retire", "Only after a sale or transfer leaves under $10. The dead one never comes back."],
   ];
 }
@@ -38,7 +38,7 @@ export function MyMimiq() {
       <ActivatePanel />
       <EchoSearch />
       <section className="rule-row">
-        {rules(book.nativeSymbol ?? "ETH").map(([title, body]) => (
+        {rules(book.nativeSymbol ?? "ETH", book.chainId === 763373 ? "$0.05" : "$1").map(([title, body]) => (
           <article key={title}>
             <h2>{title}</h2>
             <p>{body}</p>

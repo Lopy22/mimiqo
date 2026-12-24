@@ -82,24 +82,25 @@ CHAIN_PROFILE=ink-sepolia node scripts/deepen-pools.mjs
 BROADCAST=1 CHAIN_PROFILE=ink-sepolia node scripts/deepen-pools.mjs
 ```
 
-The first command only prints the plan. The copy floor stays the profile floor (0.005 ETH on Ink Sepolia, 1 HYPE on Elysium Testnet).
+The first command only prints the plan. The copy floor stays the profile floor (0.0005 ETH on Ink Sepolia, 1 HYPE on Elysium Testnet).
 
 ## Deploy to a testnet
 
 The deploy script stops **before sending any transaction** unless both of these are true:
 
-1. `DEPLOYER_PRIVATE_KEY` is set in your environment. Copy `.env.example` to a file named `.env` on your machine and paste a **testnet-only** key there. Do not commit `.env`.
+1. `MIMIQO_TESTNET_OWNER_KEY` or `DEPLOYER_PRIVATE_KEY` is set in your environment. Copy `.env.example` to a file named `.env` on your machine and paste a **testnet-only** key there. Do not commit `.env`.
 2. That key's address holds the profile's testnet native coin. The script tells you the address and how much it needs.
 
 Ink Sepolia (default):
 
 ```bash
 export CHAIN_PROFILE=ink-sepolia
-export DEPLOYER_PRIVATE_KEY=0x...your-testnet-key...
+export CHAIN_ID=763373
+export MIMIQO_TESTNET_OWNER_KEY=0x...your-testnet-key...
 node script/deploy-testnet.mjs
 ```
 
-That deploy seeds five practice pools at 0.02 ETH each, plus about 0.02 ETH of gas, so the full run stays inside about 0.12 ETH. The practice oracle prices ETH at $3,000, so $50 activation, $10 death, and the $1 minimum copy all work, and 0.02 ETH of pool liquidity sits above the 0.005 ETH floor.
+That deploy seeds five practice pools at 0.001 ETH each, about 0.005 ETH in total, plus about 0.003 ETH of L2 gas, so the full run stays inside about 0.008 ETH. The practice oracle prices ETH at $3,000, so $50 activation and $10 death still work. The 0.001 ETH pools sit above the 0.0005 ETH floor. Because 2% of a 0.001 ETH pool is only about $0.06, Ink Sepolia uses a $0.05 practice copy minimum so a small test copy can fill without huge slippage.
 
 Elysium Testnet:
 

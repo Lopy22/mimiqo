@@ -22,6 +22,7 @@ export type ChainProfile = {
   minLiquidityWei: string;
   deepenNativeWei: string;
   nativeUsd: number;
+  minBuyUsdWad?: string;
   notes?: string;
   launch?: Record<string, string>;
 };
@@ -130,6 +131,10 @@ export function statePath(profile: ChainProfile, env: NodeJS.ProcessEnv = proces
 
 export function minLiquidityWei(profile: ChainProfile, env: NodeJS.ProcessEnv = process.env): bigint {
   return BigInt(env.MIN_LIQUIDITY_WEI || env.MIN_LIQUIDITY_HYPE || profile.minLiquidityWei);
+}
+
+export function minBuyUsdWad(profile: ChainProfile, env: NodeJS.ProcessEnv = process.env): bigint {
+  return BigInt(env.MIN_BUY_USD_WAD || profile.minBuyUsdWad || "1000000000000000000");
 }
 
 let cached: ChainProfile | null = null;
