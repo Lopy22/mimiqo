@@ -1,0 +1,209 @@
+"use client";
+
+import { useEffect, useId, useRef } from "react";
+import { Sigil } from "@/components/sigil";
+import { callSign } from "@/lib/broker";
+import { explorerAddress } from "@/lib/chain";
+import { shortAddress, type Book, type EchoProfile, type Entry, type Kind } from "@/lib/present";
+
+const ACTION: Record<Kind, string> = {
+  copy_buy: "Buy",
+  copy_sell: "Sell",
+  skip: "Skip",
+  spawn: "Born",
+  death: "Died",
+  hold: "Hold",
+  claim: "Claim",
+};
+
+function parseSigned(label: string | undefined): number {
+  if (!label) return 0;
+  const value = Number(label.replace(/[^0-9.-]/g, ""));
+  return Number.isFinite(value) ? value : 0;
+}
+
+function isZeroNative(label: string | undefined): boolean {
+  return parseSigned(label) === 0;
+}
+
+function clock(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toISOString().slice(11, 19);
+}
+
+export function MimiqDetail({
+  book,
+  echo,
+  onClose,
+}: {
+  book: Book;
+  echo: EchoProfile;
+  onClose: () => void;
+}) {
+  const titleId = useId();
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const symbol = book.nativeSymbol ?? "ETH";
+  const seed = echo.tokenId ?? echo.holder;
+  const balance = echo.nativeBalance ?? echo.hypeBalance;
+  const successor = !echo.alive
+    ? book.echoes.find((item) => item.alive && item.holder.toLowerCase() === echo.holder.toLowerCase())
+    : undefined;
+  const trades = book.entries
+    .filter((entry) => entry.holder.toLowerCase() === echo.holder.toLowerCase())
+    .filter((entry) => !successor || entry.at < successor.spawnedAt || entry.kind === "death")
+    .slice(0, 8);
+  const explorer = book.explorerUrl;
+
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  return (
+    <div className="mimiq-drawer-root">
+      <button className="mimiq-drawer-backdrop" type="button" aria-label="Close Mimiq details" onClick={onClose} />
+      <aside className="mimiq-drawer" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <header className="mimiq-drawer-head">
+          <div>
+            <p className="mimiq-drawer-kicker">{callSign(echo.holder)}</p>
+            <h2 id={titleId}>{echo.alive ? "Alive" : "Dead"}</h2>
+          </div>
+          <button ref={closeRef} className="mimiq-drawer-close" type="button" onClick={onClose} aria-label="Close">
+            ×
+          </button>
+        </header>
+
+        <div className="mimiq-drawer-hero">
+          <span className={echo.alive ? "mimiq-face alive lg" : "mimiq-face dead lg"}>
+            <Sigil address={echo.holder} seed={seed} salt={`drawer-${seed}`} retired={!echo.alive} size={132} depth />
+            <i className={echo.alive ? "life-dot live" : "life-dot dead"} />
+          </span>
+          <div>
+            <span className={echo.alive ? "status-pill alive" : "status-pill dead"}>
+              <i />
+              {echo.alive ? "Alive" : "Dead"}
+            </span>
+            <p className={`mimiq-drawer-pnl ${pnlClass(echo)}`}>
+              {signedLine(echo.dayPnlHype, echo.percentLabel)}
+            </p>
+          </div>
+        </div>
+
+        <dl className="mimiq-drawer-stats">
+          <div>
+            <dt>PnL</dt>
+            <dd className={pnlClass(echo)}>{signedNative(echo.dayPnlHype)}</dd>
+          </div>
+          <div>
+            <dt>Gain</dt>
+            <dd className={pnlClass(echo)}>{signedPercent(echo.percentLabel)}</dd>
+          </div>
+          <div>
+            <dt>{symbol}</dt>
+            <dd>{echo.alive ? balance : isZeroNative(balance) ? "Swept" : balance}</dd>
+          </div>
+          <div>
+            <dt>Trades</dt>
+            <dd>{echo.tradeCount}</dd>
+          </div>
+        </dl>
+
+        <section className="mimiq-drawer-block">
+          <h3>Bags</h3>
+          {echo.positions.length === 0 ? (
+            <p className="mimiq-drawer-empty">{echo.alive ? `No open bags. This Mimiq is holding ${symbol}.` : "Bags were sold before this Mimiq died."}</p>
+          ) : (
+            <ul className="mimiq-bag-list">
+              {echo.positions.map((position) => (
+                <li key={position.symbol}>
+                  <strong>{position.symbol}</strong>
+                  <span>{position.amount}</span>
+                  <em>{position.valueHype}</em>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="mimiq-drawer-block">
+          <h3>Recent trades</h3>
+          {trades.length === 0 ? (
+            <p className="mimiq-drawer-empty">No trades yet.</p>
+          ) : (
+            <ul className="mimiq-trade-list">
+              {trades.map((entry) => (
+                <TradeRow key={entry.id} entry={entry} />
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="mimiq-drawer-block">
+          <h3>Wallets</h3>
+          <p>
+            Holder{" "}
+            <a href={explorerAddress(echo.holder, explorer)} target="_blank" rel="noreferrer">
+              {shortAddress(echo.holder)}
+            </a>
+          </p>
+          <p>
+            Mimiq wallet{" "}
+            {echo.echoWallet.startsWith("0x") ? (
+              <a href={explorerAddress(echo.echoWallet, explorer)} target="_blank" rel="noreferrer">
+                {shortAddress(echo.echoWallet)}
+              </a>
+            ) : (
+              echo.echoWallet
+            )}
+          </p>
+        </section>
+      </aside>
+    </div>
+  );
+}
+
+function TradeRow({ entry }: { entry: Entry }) {
+  return (
+    <li>
+      <span className="mono">{clock(entry.at)}</span>
+      <span className={`pill pill-${entry.kind}`}>{ACTION[entry.kind]}</span>
+      <span className="mono">{entry.tokenSymbol}</span>
+      <span className="num mono">{entry.amount ?? "—"}</span>
+    </li>
+  );
+}
+
+function signedNative(label: string): string {
+  const value = parseSigned(label);
+  const trimmed = label.trim();
+  if (value > 0 && !trimmed.startsWith("+")) return `+${trimmed}`;
+  return trimmed;
+}
+
+function signedPercent(label: string): string {
+  const value = parseSigned(label);
+  if (value > 0 && !label.trim().startsWith("+")) return `+${label.trim()}`;
+  return label.trim() || "0%";
+}
+
+function signedLine(pnl: string, percent: string): string {
+  return `${signedNative(pnl)} / ${signedPercent(percent)}`;
+}
+
+function pnlClass(echo: EchoProfile): string {
+  const value = parseSigned(echo.dayPnlHype);
+  if (!echo.alive && value !== 0) return "pnl-down";
+  if (value > 0) return "pnl-up";
+  if (value < 0) return "pnl-down";
+  return "pnl-flat";
+}
