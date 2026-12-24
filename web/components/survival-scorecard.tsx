@@ -22,8 +22,14 @@ export function SurvivalScorecard() {
             {status}
           </p>
           <h1>Paper hands feed diamond hands</h1>
+          <p className="hero-hook">
+            Hold $MIMQ to activate a soulbound Mimiq that auto-copies trades into its own wallet. Sell or transfer, and it dies—feeding the survivors.
+          </p>
         </div>
-        <Link className="btn btn-primary" href="/me#activate">Activate Mimiq</Link>
+        <div className="hero-actions">
+          <Link className="btn btn-primary" href="/me#activate">Activate Mimiq</Link>
+          <Link className="btn btn-ghost" href="/docs">How it works</Link>
+        </div>
       </div>
       <div className="hero-metrics">
         <div>
@@ -32,7 +38,8 @@ export function SurvivalScorecard() {
         </div>
         <div>
           <span>Dead</span>
-          <strong>{dead}<em> · {recycled}</em></strong>
+          <strong>{dead}</strong>
+          <em>{recycled} fed to survivors</em>
         </div>
         <div>
           <span>Fees collected</span>

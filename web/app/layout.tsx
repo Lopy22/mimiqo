@@ -3,6 +3,7 @@ import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
 import { LiveProvider } from "@/components/live-provider";
 import { SiteHeader } from "@/components/site-header";
 import { getBook } from "@/lib/book";
+import Link from "next/link";
 import "./globals.css";
 
 const grotesk = Space_Grotesk({
@@ -49,7 +50,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <main>{children}</main>
           <footer className="site-foot">
             <p>Mimiqo · mimiqo.xyz · {book.chainName}, chain {book.chainId}. Nothing on this site sends a mainnet transaction unless a mainnet profile is explicitly enabled.</p>
-            <p>The owner and the operator can emergency-withdraw fees. That power is real, and every use is logged.</p>
+            <p><Link href="/docs">Risk & Rules</Link></p>
           </footer>
         </LiveProvider>
       </body>

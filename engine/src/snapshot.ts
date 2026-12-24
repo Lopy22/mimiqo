@@ -1,5 +1,5 @@
 import { resolveProfile, rpcUrlFor } from "./chain.js";
-import { formatHype, formatUsd } from "./format.js";
+import { formatEventAmount, formatHype, formatTokenAmount, formatUsd } from "./format.js";
 import type { EngineState, PublicEvent } from "./loop.js";
 import { dayTradingPnl, rankWinners, utcDayStart } from "./winners.js";
 
@@ -36,7 +36,7 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
       .filter(([, amount]) => BigInt(amount) > 0n)
       .map(([token, amount]) => ({
         symbol: echo.symbolByToken[token] ?? "TOKEN",
-        amount: formatHype(BigInt(amount)),
+        amount: formatTokenAmount(BigInt(amount)),
         valueHype: `${formatHype(BigInt(echo.positionHype?.[token] ?? "0"))} ${symbol}`,
       }));
     return {
@@ -127,7 +127,10 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
     explorerUrl: process.env.EXPLORER_URL || profile.explorerUrl,
     dayLabel,
     winnerShareLabel: "10% of treasury fees (a setting, default 10%)",
-    entries: state.events,
+    entries: state.events.map((event) => ({
+      ...event,
+      amount: formatEventAmount(event.amount, event.kind, event.tokenSymbol, symbol),
+    })),
     echoes,
     winners,
     scorecard,

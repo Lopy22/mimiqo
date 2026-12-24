@@ -117,6 +117,10 @@ export default function DocsPage() {
           </li>
         ))}
       </ol>
+      <section className="stack" id="risk">
+        <h2>Risk</h2>
+        <p className="hero-copy">The owner and the operator can emergency-withdraw fees. That power is real, and every use is logged.</p>
+      </section>
       <section className="stack">
         <h2>Questions</h2>
         <div className="faq">

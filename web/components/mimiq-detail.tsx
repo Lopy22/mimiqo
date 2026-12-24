@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import Link from "next/link";
 import { Sigil } from "@/components/sigil";
+import { formatBagAmount, formatTradeAmount } from "@/lib/amounts";
 import { callSign } from "@/lib/broker";
 import { explorerAddress } from "@/lib/chain";
 import { shortAddress, type Book, type EchoProfile, type Entry, type Kind } from "@/lib/present";
@@ -10,10 +12,10 @@ const ACTION: Record<Kind, string> = {
   copy_buy: "Buy",
   copy_sell: "Sell",
   skip: "Skip",
-  spawn: "Born",
+  spawn: "Activated",
   death: "Died",
   hold: "Hold",
-  claim: "Claim",
+  claim: "Payout",
 };
 
 function parseSigned(label: string | undefined): number {
@@ -74,9 +76,12 @@ export function MimiqDetail({
       <button className="mimiq-drawer-backdrop" type="button" aria-label="Close Mimiq details" onClick={onClose} />
       <aside className="mimiq-drawer" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className="mimiq-drawer-head">
-          <div>
-            <p className="mimiq-drawer-kicker">{callSign(echo.holder)}</p>
-            <h2 id={titleId}>{echo.alive ? "Alive" : "Dead"}</h2>
+          <div className="mimiq-drawer-title">
+            <h2 id={titleId}>{callSign(echo.holder)}</h2>
+            <span className={echo.alive ? "status-pill alive" : "status-pill dead"}>
+              <i />
+              {echo.alive ? "Alive" : "Dead"}
+            </span>
           </div>
           <button ref={closeRef} className="mimiq-drawer-close" type="button" onClick={onClose} aria-label="Close">
             ×
@@ -86,17 +91,14 @@ export function MimiqDetail({
         <div className="mimiq-drawer-hero">
           <span className={echo.alive ? "mimiq-face alive lg" : "mimiq-face dead lg"}>
             <Sigil address={echo.holder} seed={seed} salt={`drawer-${seed}`} retired={!echo.alive} size={132} depth />
-            <i className={echo.alive ? "life-dot live" : "life-dot dead"} />
+            {echo.alive ? <i className="life-dot live" /> : <em className="dead-badge">Dead</em>}
           </span>
-          <div>
-            <span className={echo.alive ? "status-pill alive" : "status-pill dead"}>
-              <i />
-              {echo.alive ? "Alive" : "Dead"}
-            </span>
-            <p className={`mimiq-drawer-pnl ${pnlClass(echo)}`}>
-              {signedLine(echo.dayPnlHype, echo.percentLabel)}
-            </p>
-          </div>
+          <Link
+            className="text-link"
+            href={`/mimiq/${echo.holder}?life=${encodeURIComponent(echo.tokenId ?? (echo.alive ? "alive" : "dead"))}`}
+          >
+            Share / Full page
+          </Link>
         </div>
 
         <dl className="mimiq-drawer-stats">
@@ -127,8 +129,8 @@ export function MimiqDetail({
               {echo.positions.map((position) => (
                 <li key={position.symbol}>
                   <strong>{position.symbol}</strong>
-                  <span>{position.amount}</span>
-                  <em>{position.valueHype}</em>
+                  <span>{formatBagAmount(position).replace(` ${position.symbol}`, "")}</span>
+                  <em>{position.valueHype.replaceAll("HYPE", symbol)}</em>
                 </li>
               ))}
             </ul>
@@ -142,7 +144,7 @@ export function MimiqDetail({
           ) : (
             <ul className="mimiq-trade-list">
               {trades.map((entry) => (
-                <TradeRow key={entry.id} entry={entry} />
+                <TradeRow key={entry.id} entry={entry} symbol={symbol} />
               ))}
             </ul>
           )}
@@ -172,13 +174,13 @@ export function MimiqDetail({
   );
 }
 
-function TradeRow({ entry }: { entry: Entry }) {
+function TradeRow({ entry, symbol }: { entry: Entry; symbol: string }) {
   return (
     <li>
       <span className="mono">{clock(entry.at)}</span>
       <span className={`pill pill-${entry.kind}`}>{ACTION[entry.kind]}</span>
       <span className="mono">{entry.tokenSymbol}</span>
-      <span className="num mono">{entry.amount ?? "—"}</span>
+      <span className="num mono">{formatTradeAmount(entry, symbol)}</span>
     </li>
   );
 }
@@ -194,10 +196,6 @@ function signedPercent(label: string): string {
   const value = parseSigned(label);
   if (value > 0 && !label.trim().startsWith("+")) return `+${label.trim()}`;
   return label.trim() || "0%";
-}
-
-function signedLine(pnl: string, percent: string): string {
-  return `${signedNative(pnl)} / ${signedPercent(percent)}`;
 }
 
 function pnlClass(echo: EchoProfile): string {

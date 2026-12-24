@@ -4,6 +4,35 @@ export function hypeToUsd(hypeWei: bigint, hypeUsdWad: bigint): bigint {
   return (hypeWei * hypeUsdWad) / WAD;
 }
 
+export function formatTokenAmount(wei: bigint): string {
+  const sign = wei < 0n ? "-" : "";
+  const value = wei < 0n ? -wei : wei;
+  const whole = value / WAD;
+  if (whole >= 1000n) return `${sign}${whole.toLocaleString("en-US")}`;
+  if (whole >= 1n) {
+    const frac = (value % WAD) / 10n ** 16n;
+    if (frac === 0n) return `${sign}${whole.toLocaleString("en-US")}`;
+    return `${sign}${whole.toLocaleString("en-US")}.${frac.toString().padStart(2, "0").replace(/0+$/, "")}`;
+  }
+  return `${sign}${formatHype(value)}`;
+}
+
+export function formatEventAmount(
+  amount: string | undefined,
+  kind: string,
+  tokenSymbol: string,
+  nativeSymbol: string,
+): string | undefined {
+  if (!amount) return amount;
+  const trimmed = amount.trim();
+  if (!/^\d{8,}$/.test(trimmed)) return amount;
+  const wei = BigInt(trimmed);
+  if (kind === "copy_sell") return `${formatTokenAmount(wei)} ${tokenSymbol}`;
+  const native = formatHype(wei);
+  if (wei > 0n && wei < 10n ** 12n) return `<0.0001 ${nativeSymbol}`;
+  return `${native} ${nativeSymbol}`;
+}
+
 export function formatHype(wei: bigint): string {
   const sign = wei < 0n ? "-" : "";
   const value = wei < 0n ? -wei : wei;

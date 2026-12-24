@@ -2,7 +2,7 @@ import { decideBuy, decideSell } from "./decisions.js";
 import { decideDeath } from "./death.js";
 import { trySpendGas, type Ledger } from "./gas.js";
 import { engineDefaults } from "./config.js";
-import { formatHype } from "./format.js";
+import { formatEventAmount, formatHype } from "./format.js";
 import type { Fill } from "./winners.js";
 import { dayTradingPnl, rankWinners, utcDayStart } from "./winners.js";
 
@@ -546,7 +546,12 @@ function record(
     kind: kind === "copy_buy" || kind === "copy_sell" || kind === "skip" || kind === "death" || kind === "hold" || kind === "spawn" || kind === "claim" ? kind : "skip",
     tokenSymbol,
     reason,
-    amount: hype !== undefined ? `${hype}` : tokens !== undefined ? `${tokens}` : undefined,
+    amount: formatEventAmount(
+      hype !== undefined ? `${hype}` : tokens !== undefined ? `${tokens}` : undefined,
+      kind,
+      tokenSymbol,
+      engineDefaults().nativeSymbol,
+    ),
   });
 }
 

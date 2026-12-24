@@ -611,6 +611,14 @@ tr.is-new td { animation: row-in 520ms ease; }
   line-height: 1.02;
   font-weight: 500;
 }
+.hero-hook {
+  margin: 10px 0 0;
+  max-width: 62ch;
+  color: #c5d0cc;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.home-hero .hero-actions { justify-content: flex-end; }
 .live-pill {
   margin: 0;
   display: inline-flex;
@@ -665,7 +673,7 @@ tr.is-new td { animation: row-in 520ms ease; }
 .hero-metrics em {
   font-style: normal;
   color: var(--muted-foreground);
-  font-size: 14px;
+  font-size: 12px;
   letter-spacing: 0;
 }
 
@@ -715,25 +723,62 @@ tr.is-new td { animation: row-in 520ms ease; }
 }
 .mimiq-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 1px;
-  background: rgba(255, 255, 255, 0.08);
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  padding: 16px;
+  background: transparent;
+}
+@media (min-width: 1100px) {
+  .mimiq-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .mimiq-cell {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 10px;
-  padding: 18px 10px 16px;
-  border: 0;
-  background: #0b1014;
+  padding: 18px 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: #0d1318;
   color: inherit;
   cursor: pointer;
   font: inherit;
-  transition: transform 160ms ease, background 160ms ease;
+  text-decoration: none;
+  transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
 }
 .mimiq-cell:hover {
-  background: #10181c;
-  transform: translateY(-2px);
+  background: #121a20;
+  border-color: rgba(46, 230, 199, 0.35);
+  transform: translateY(-3px);
+}
+.mimiq-cell-id {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  color: var(--muted-foreground);
+  font-family: var(--font-plex), ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+.mimiq-cta {
+  min-height: 188px;
+  align-content: center;
+  border-style: dashed;
+  color: var(--primary);
+  font-weight: 600;
+}
+.dead-badge {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(18, 12, 14, 0.92);
+  color: #ff8b9a;
+  font-size: 10px;
+  font-style: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .mimiq-cell:focus-visible {
   outline: 2px solid var(--primary);
@@ -757,7 +802,7 @@ tr.is-new td { animation: row-in 520ms ease; }
   border-radius: 16px;
 }
 .mimiq-face { width: 48px; height: 55px; }
-.mimiq-face.lg { width: 96px; height: 110px; }
+.mimiq-face.lg { width: 120px; height: 138px; }
 .mimiq-face.alive {
   background: radial-gradient(circle at 50% 40%, rgba(46, 230, 199, 0.28), transparent 70%);
   box-shadow: 0 0 18px rgba(46, 230, 199, 0.22);
@@ -807,8 +852,13 @@ tr.is-new td { animation: row-in 520ms ease; }
   font-size: 12px;
   letter-spacing: 0.12em;
 }
+.mimiq-drawer-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .mimiq-drawer-head h2 {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: 28px;
   font-weight: 500;
   letter-spacing: -0.04em;
@@ -945,6 +995,21 @@ tr.is-new td { animation: row-in 520ms ease; }
   display: inline-block;
 }
 .bag-pill.muted { color: var(--muted-foreground); font-weight: 500; }
+.tape-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tape-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  cursor: pointer;
+}
+.brand-mark { display: block; }
+.site-foot a { color: var(--primary); text-decoration: none; }
 .tape-more {
   width: 100%;
   min-height: 44px;
@@ -978,9 +1043,9 @@ tr.is-new td { animation: row-in 520ms ease; }
   .score-cell:last-child { grid-column: 1 / -1; }
   .score-head h1 { font-size: 32px; }
   .home-hero-top { display: grid; align-items: start; }
-  .hero-metrics { grid-template-columns: 1fr; }
+  .hero-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mimiq-board-head { display: grid; }
-  .mimiq-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mimiq-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .stats { grid-template-columns: 1fr 1fr; min-height: 0; }
   .stat + .stat { border-left: 0; }
   .stat:nth-child(odd) { border-right: 1px solid var(--line); }
@@ -994,16 +1059,58 @@ tr.is-new td { animation: row-in 520ms ease; }
   .rule-row, .card-grid, .kv, .activate-grid { grid-template-columns: 1fr; }
   .lookup-row { flex-direction: column; }
   .steps li { grid-template-columns: 1fr; }
+  .hero-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .hero-metrics > div { padding: 10px 8px; }
+  .hero-metrics strong { font-size: 16px; white-space: nowrap; }
+  .hero-metrics em { font-size: 10px; }
   .tape thead { display: none; }
   .tape, .tape tbody, .tape tr, .tape td { display: block; width: auto; }
-  .tape tr {
+  .tape-panel .tape tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 10px;
+    margin: 0 10px 6px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #0c1117;
+    border: 1px solid var(--line);
+  }
+  .tape-panel .tape td {
+    display: block;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .tape-panel .tape td::before { display: none; }
+  .tape-panel .tape td[data-label="UTC"] { display: none; }
+  .tape-panel .tape td[data-label="Action"] { grid-column: 2; grid-row: 1; text-align: right; }
+  .tape-panel .tape td[data-label="Broker"] { grid-column: 1; grid-row: 1; }
+  .tape-panel .tape td[data-label="Market"] {
+    grid-column: 1;
+    grid-row: 2;
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+  .tape-panel .tape td[data-label="Size"] {
+    grid-column: 2;
+    grid-row: 2;
+    text-align: right;
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+  .tape-panel .tape td.col-note {
+    grid-column: 1 / -1;
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+  .panel-block .tape tr {
     margin: 0 12px 8px;
     padding: 8px 12px;
     border-radius: 12px;
     background: #0c1117;
     border: 1px solid var(--line);
   }
-  .tape td {
+  .panel-block .tape td {
     display: flex;
     justify-content: space-between;
     gap: 12px;
@@ -1011,7 +1118,7 @@ tr.is-new td { animation: row-in 520ms ease; }
     border: 0;
     text-align: right;
   }
-  .tape td::before {
+  .panel-block .tape td::before {
     content: attr(data-label);
     color: var(--muted-foreground);
     font-size: 11px;

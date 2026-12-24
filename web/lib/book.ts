@@ -1,5 +1,6 @@
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
+import { formatBagAmount, formatTradeAmount } from "./amounts";
 import type { Book, Scorecard } from "./present";
 import { publicChain, resolveWebProfile } from "./profile";
 
@@ -456,6 +457,17 @@ function withChain(book: Book): Book {
     : scorecardFromBook(next, symbol);
   return {
     ...next,
+    echoes: next.echoes.map((echo) => ({
+      ...echo,
+      positions: echo.positions.map((position) => ({
+        ...position,
+        amount: formatBagAmount(position).replace(` ${position.symbol}`, ""),
+      })),
+    })),
+    entries: next.entries.map((entry) => ({
+      ...entry,
+      amount: entry.amount ? formatTradeAmount(entry, symbol) : entry.amount,
+    })),
     scorecard,
     stats: {
       hypeCopied: next.stats?.hypeCopied ?? 0,

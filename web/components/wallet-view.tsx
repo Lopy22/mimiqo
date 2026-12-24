@@ -6,6 +6,7 @@ import { BrokerPortrait } from "@/components/broker-portrait";
 import { brokerOf, callSign } from "@/lib/broker";
 import { TradeTable } from "@/components/trade-table";
 import { useLive } from "@/components/live-provider";
+import { formatBagAmount } from "@/lib/amounts";
 import { echoesFor, entriesFor, findEcho, shortAddress } from "@/lib/present";
 
 function dollars(label: string): number | null {
@@ -138,7 +139,7 @@ export function WalletView({ wallet, life }: { wallet: string; life?: string }) 
                 {echo.positions.map((position) => (
                   <tr key={position.symbol}>
                     <td className="mono">{position.symbol}</td>
-                    <td className="num mono">{position.amount}</td>
+                    <td className="num mono">{formatBagAmount(position)}</td>
                     <td className="num mono">{position.valueHype}</td>
                   </tr>
                 ))}

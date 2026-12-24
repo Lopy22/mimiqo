@@ -86,7 +86,7 @@ export function HoldingsBoard() {
           ))}
         </div>
       </header>
-      {rows.length === 0 ? (
+      {rows.length === 0 && filter !== "all" ? (
         <div className="empty-live">
           <p>{emptyCopy}</p>
           <Link className="btn btn-primary" href="/me#activate">Activate Mimiq</Link>
@@ -103,9 +103,10 @@ export function HoldingsBoard() {
                 onClick={() => setOpenKey(lifeKey(echo))}
                 aria-label={`${callSign(echo.holder)} ${echo.alive ? "alive" : "dead"} ${signedNative(echo.dayPnlHype)}`}
               >
+                <span className="mimiq-cell-id">{callSign(echo.holder)}</span>
                 <span className={echo.alive ? "mimiq-face alive lg" : "mimiq-face dead lg"}>
-                  <Sigil address={echo.holder} seed={seed} salt={seed} retired={!echo.alive} size={88} />
-                  <i className={echo.alive ? "life-dot live" : "life-dot dead"} />
+                  <Sigil address={echo.holder} seed={seed} salt={seed} retired={!echo.alive} size={112} />
+                  {echo.alive ? <i className="life-dot live" /> : <em className="dead-badge">Dead</em>}
                 </span>
                 <span className={`mimiq-cell-pnl ${pnlClass(echo)}`}>
                   {signedNative(echo.dayPnlHype)} / {signedPercent(echo.percentLabel)}
@@ -113,6 +114,11 @@ export function HoldingsBoard() {
               </button>
             );
           })}
+          {filter !== "dead" ? (
+            <Link className="mimiq-cell mimiq-cta" href="/me#activate">
+              Activate your Mimiq →
+            </Link>
+          ) : null}
         </div>
       )}
       {selected ? <MimiqDetail book={book} echo={selected} onClose={() => setOpenKey(null)} /> : null}
