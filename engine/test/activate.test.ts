@@ -5,6 +5,8 @@ import {
   ALREADY_LIVE_MESSAGE,
   BELOW_FIFTY_MESSAGE,
   COOLDOWN_MESSAGE,
+  GLOBAL_IN_FLIGHT_MESSAGE,
+  GLOBAL_RATE_LIMIT_MESSAGE,
   IN_FLIGHT_MESSAGE,
   INVALID_ADDRESS_MESSAGE,
   RATE_LIMIT_MESSAGE,
@@ -13,6 +15,7 @@ import {
   createActivateService,
   parseHolderAddress,
   plainActivateError,
+  trustedClientIp,
   type ActivateChain,
 } from "../src/activate.js";
 import { emptyState } from "../src/loop.js";
@@ -129,6 +132,88 @@ describe("activate service", () => {
     const again = await service.handle({ address: HOLDER, ip: "1.1.1.1", execute: true, hasSigner: true });
     expect(again).toEqual({ status: 429, body: { error: COOLDOWN_MESSAGE } });
   });
+
+  it("applies a global rate limit and global in-flight cap across distinct IPs", async () => {
+    const limited = createActivateService(chain(), Date.now, { globalMax: 3, perIpMax: 5 });
+    for (let i = 0; i < 3; i += 1) {
+      const ok = await limited.handle({
+        address: `0x${(i + 10).toString(16).padStart(40, "0")}`,
+        ip: `5.5.5.${i + 1}`,
+        execute: true,
+        hasSigner: true,
+      });
+      expect(ok.status).toBe(200);
+    }
+    const fourth = await limited.handle({ address: HOLDER, ip: "5.5.5.9", execute: true, hasSigner: true });
+    expect(fourth).toEqual({ status: 429, body: { error: GLOBAL_RATE_LIMIT_MESSAGE } });
+
+    let release: () => void = () => undefined;
+    const blocked = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const inflight = createActivateService(
+      chain({
+        sendActivateFor: async () => {
+          await blocked;
+          return { txHash: TX, mimiqWallet: MIMIQ };
+        },
+      }),
+      Date.now,
+      { globalInFlightMax: 2, globalMax: 20 },
+    );
+    const first = inflight.handle({ address: "0x2222222222222222222222222222222222222222", ip: "6.6.6.1", execute: true, hasSigner: true });
+    const second = inflight.handle({ address: "0x3333333333333333333333333333333333333333", ip: "6.6.6.2", execute: true, hasSigner: true });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const third = await inflight.handle({ address: "0x4444444444444444444444444444444444444444", ip: "6.6.6.3", execute: true, hasSigner: true });
+    expect(third).toEqual({ status: 429, body: { error: GLOBAL_IN_FLIGHT_MESSAGE } });
+    release();
+    expect((await first).status).toBe(200);
+    expect((await second).status).toBe(200);
+  });
+
+  it("bounds hits and cooldown maps", async () => {
+    const service = createActivateService(chain(), Date.now, { maxMapSize: 3, perIpMax: 5, globalMax: 50 });
+    for (let i = 0; i < 6; i += 1) {
+      await service.handle({
+        address: `0x${(i + 20).toString(16).padStart(40, "0")}`,
+        ip: `7.7.7.${i + 1}`,
+        execute: true,
+        hasSigner: true,
+      });
+    }
+    const sizes = service.mapSizes?.();
+    expect(sizes?.hits).toBeLessThanOrEqual(3);
+    expect(sizes?.cooldownUntil).toBeLessThanOrEqual(3);
+  });
+});
+
+describe("trusted client ip", () => {
+  it("ignores spoofed forwarded headers without a matching secret", () => {
+    expect(
+      trustedClientIp(
+        { "x-forwarded-for": "9.9.9.9", "x-real-ip": "8.8.8.8", "x-mimiqo-client-ip": "7.7.7.7" },
+        "127.0.0.1",
+        "expected-secret",
+      ),
+    ).toBe("127.0.0.1");
+    expect(
+      trustedClientIp(
+        { "x-mimiqo-client-ip": "7.7.7.7", "x-mimiqo-proxy-secret": "wrong-secret" },
+        "127.0.0.1",
+        "expected-secret",
+      ),
+    ).toBe("127.0.0.1");
+  });
+
+  it("uses x-mimiqo-client-ip when the shared secret matches", () => {
+    expect(
+      trustedClientIp(
+        { "x-mimiqo-client-ip": "7.7.7.7", "x-mimiqo-proxy-secret": "expected-secret", "x-forwarded-for": "9.9.9.9" },
+        "127.0.0.1",
+        "expected-secret",
+      ),
+    ).toBe("7.7.7.7");
+  });
 });
 
 describe("activate http route", () => {
@@ -160,5 +245,49 @@ describe("activate http route", () => {
     });
     expect(ok.status).toBe(200);
     expect(await ok.json()).toEqual({ ok: true, holder: getAddress(HOLDER), mimiqWallet: MIMIQ, txHash: TX });
+  });
+
+  it("ignores spoofed X-Forwarded-For unless the proxy secret matches", async () => {
+    const seen: string[] = [];
+    const inner = createActivateService(chain());
+    const previous = process.env.ENGINE_ACTIVATE_SECRET;
+    delete process.env.ENGINE_ACTIVATE_SECRET;
+    const api = await startApi(0, () => snapshotOf(emptyState(), 1, 1, 1), {
+      activate: {
+        handle: async (input) => {
+          seen.push(input.ip);
+          return inner.handle(input);
+        },
+      },
+      execute: () => true,
+      hasSigner: () => true,
+    });
+    apis.push(api);
+    await fetch(`http://127.0.0.1:${api.port}/api/activate`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": "9.9.9.9",
+        "x-mimiqo-client-ip": "8.8.8.8",
+        "x-mimiqo-proxy-secret": "nope",
+      },
+      body: JSON.stringify({ address: HOLDER }),
+    });
+    expect(seen[0]).toMatch(/127\.0\.0\.1|::1|::ffff:127\.0\.0\.1/);
+
+    process.env.ENGINE_ACTIVATE_SECRET = "proxy-secret";
+    await fetch(`http://127.0.0.1:${api.port}/api/activate`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": "9.9.9.9",
+        "x-mimiqo-client-ip": "8.8.8.8",
+        "x-mimiqo-proxy-secret": "proxy-secret",
+      },
+      body: JSON.stringify({ address: "0x2222222222222222222222222222222222222222" }),
+    });
+    expect(seen[1]).toBe("8.8.8.8");
+    if (previous === undefined) delete process.env.ENGINE_ACTIVATE_SECRET;
+    else process.env.ENGINE_ACTIVATE_SECRET = previous;
   });
 });

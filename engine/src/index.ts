@@ -10,6 +10,7 @@ import { loadState } from "./store.js";
 import { publicClient, refreshPrices, runTick, walletFromEnv } from "./service.js";
 import { shouldRefreshCheckpoint } from "./price-refresh.js";
 import { snapshotOf } from "./snapshot.js";
+import { createMutex } from "./mutex.js";
 
 function loadDotEnv() {
   // Keys stay in the environment. This process never prints them.
@@ -49,11 +50,13 @@ async function main() {
   let block: number | null = null;
   let latencyMs: number | null = null;
   let notifyApi = () => {};
+  const mutex = createMutex();
   const activate = createActivateService(
     createActivateChain({
       client,
       wallet,
       addresses,
+      mutex,
       refresh: async () => {
         const span = process.env.ENGINE_BLOCK_SPAN ? BigInt(process.env.ENGINE_BLOCK_SPAN) : undefined;
         const result = await runTick({ client, wallet: execute ? wallet : null, execute, addresses, state, file, span });
@@ -81,23 +84,25 @@ async function main() {
   while (!stopped) {
     const started = Date.now();
     try {
-      if (execute && wallet && shouldRefreshCheckpoint(lastPriceRefresh, Date.now())) {
-        try {
-          await refreshPrices({ client, wallet, addresses });
-          lastPriceRefresh = Date.now();
-        } catch (error) {
-          console.error(error instanceof Error ? error.message : error);
+      await mutex.runExclusive(async () => {
+        if (execute && wallet && shouldRefreshCheckpoint(lastPriceRefresh, Date.now())) {
+          try {
+            await refreshPrices({ client, wallet, addresses });
+            lastPriceRefresh = Date.now();
+          } catch (error) {
+            console.error(error instanceof Error ? error.message : error);
+          }
         }
-      }
-      const span = process.env.ENGINE_BLOCK_SPAN ? BigInt(process.env.ENGINE_BLOCK_SPAN) : undefined;
-      const result = await runTick({ client, wallet: execute ? wallet : null, execute, addresses, state, file, span });
-      state = result.state;
-      block = Number(await client.getBlockNumber());
-      latencyMs = Date.now() - started;
-      api.notify();
-      if (result.actions.length > 0) {
-        console.log(`Tick ${state.cursor}: ${result.actions.length} planned, ${result.sent} sent.`);
-      }
+        const span = process.env.ENGINE_BLOCK_SPAN ? BigInt(process.env.ENGINE_BLOCK_SPAN) : undefined;
+        const result = await runTick({ client, wallet: execute ? wallet : null, execute, addresses, state, file, span });
+        state = result.state;
+        block = Number(await client.getBlockNumber());
+        latencyMs = Date.now() - started;
+        api.notify();
+        if (result.actions.length > 0) {
+          console.log(`Tick ${state.cursor}: ${result.actions.length} planned, ${result.sent} sent.`);
+        }
+      });
     } catch (error) {
       console.error(error instanceof Error ? error.message : error);
     }

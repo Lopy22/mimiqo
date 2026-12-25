@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ActivatePanel } from "@/components/activate-panel";
 import { EchoSearch } from "@/components/echo-search";
 import { MembershipCard } from "@/components/membership-card";
@@ -36,6 +37,9 @@ export function MyMimiq() {
         </p>
       </header>
       <ActivatePanel />
+      <p className="form-hint">
+        Daily prizes and pending prize claims are on <Link className="text-link" href="/winners">Winners</Link>.
+      </p>
       <EchoSearch />
       <section className="rule-row">
         {rules(book.nativeSymbol ?? "ETH", book.chainId === 763373 ? "$0.05" : "$1").map(([title, body]) => (

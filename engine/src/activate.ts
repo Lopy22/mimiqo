@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { getAddress, isAddress, zeroAddress, type Address } from "viem";
 
 export const READ_ONLY_MESSAGE = "Activation is paused while the engine is in read-only mode.";
@@ -6,13 +7,18 @@ export const ZERO_ADDRESS_MESSAGE = "That address cannot activate a Mimiq. Paste
 export const ALREADY_LIVE_MESSAGE = "This wallet already has a living Mimiq.";
 export const BELOW_FIFTY_MESSAGE = "This wallet needs at least $50 of $MIMQ to activate a Mimiq.";
 export const RATE_LIMIT_MESSAGE = "Too many activation requests from this network. Wait a minute and try again.";
+export const GLOBAL_RATE_LIMIT_MESSAGE = "Too many activation requests right now. Wait a minute and try again.";
 export const IN_FLIGHT_MESSAGE = "This wallet is already being activated. Wait for that request to finish.";
+export const GLOBAL_IN_FLIGHT_MESSAGE = "Too many activations are already in progress. Wait a moment and try again.";
 export const COOLDOWN_MESSAGE = "This wallet was just activated. Wait a few seconds before trying again.";
 export const GENERIC_ACTIVATE_MESSAGE = "The activation did not go through. Check that this wallet holds at least $50 of $MIMQ, then try again.";
 
 const RATE_LIMIT_MAX = 5;
+const GLOBAL_RATE_LIMIT_MAX = 20;
+const GLOBAL_IN_FLIGHT_MAX = 3;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const COOLDOWN_MS = 15_000;
+const MAX_MAP_SIZE = 2_000;
 
 export type ActivateOk = { ok: true; holder: Address; mimiqWallet: Address; txHash: string };
 export type ActivateErr = { error: string; mimiqWallet?: Address };
@@ -25,24 +31,53 @@ export type ActivateChain = {
   refresh: () => Promise<void>;
 };
 
-export type ActivateService = {
-  handle: (input: { address: unknown; ip: string; execute: boolean; hasSigner: boolean }) => Promise<ActivateResponse>;
+export type ActivateLimits = {
+  perIpMax?: number;
+  globalMax?: number;
+  globalInFlightMax?: number;
+  windowMs?: number;
+  cooldownMs?: number;
+  maxMapSize?: number;
 };
 
-export function clientIp(headers: { [key: string]: string | string[] | undefined }, fallback = "unknown"): string {
-  const forwarded = headers["x-forwarded-for"];
-  const forwardedText = Array.isArray(forwarded) ? forwarded[0] : forwarded;
-  if (forwardedText?.trim()) return forwardedText.split(",")[0]!.trim();
-  const real = headers["x-real-ip"];
-  const realText = Array.isArray(real) ? real[0] : real;
-  if (realText?.trim()) return realText.trim();
-  return fallback;
+export type ActivateService = {
+  handle: (input: { address: unknown; ip: string; execute: boolean; hasSigner: boolean }) => Promise<ActivateResponse>;
+  mapSizes?: () => { hits: number; cooldownUntil: number };
+};
+
+function headerValue(headers: { [key: string]: string | string[] | undefined }, name: string): string {
+  const value = headers[name];
+  const text = Array.isArray(value) ? value[0] : value;
+  return text?.trim() ?? "";
+}
+
+export function secretsMatch(expected: string, provided: string): boolean {
+  const left = Buffer.from(expected);
+  const right = Buffer.from(provided);
+  if (left.length === 0 || left.length !== right.length) return false;
+  return timingSafeEqual(left, right);
+}
+
+/** Trust a forwarded client IP only when the shared proxy secret matches. */
+export function trustedClientIp(
+  headers: { [key: string]: string | string[] | undefined },
+  socketIp: string,
+  secret = process.env.ENGINE_ACTIVATE_SECRET,
+): string {
+  const fallback = socketIp || "unknown";
+  if (!secret) return fallback;
+  const provided = headerValue(headers, "x-mimiqo-proxy-secret");
+  if (!provided || !secretsMatch(secret, provided)) return fallback;
+  const forwarded = headerValue(headers, "x-mimiqo-client-ip");
+  return forwarded || fallback;
 }
 
 export function parseHolderAddress(value: unknown): { ok: true; address: Address } | { ok: false; error: string } {
   if (typeof value !== "string") return { ok: false, error: INVALID_ADDRESS_MESSAGE };
   const trimmed = value.trim();
-  if (!isAddress(trimmed, { strict: false })) return { ok: false, error: INVALID_ADDRESS_MESSAGE };
+  if (!/^0x[a-fA-F0-9]{40}$/.test(trimmed) || !isAddress(trimmed, { strict: false })) {
+    return { ok: false, error: INVALID_ADDRESS_MESSAGE };
+  }
   const address = getAddress(trimmed);
   if (address === zeroAddress) return { ok: false, error: ZERO_ADDRESS_MESSAGE };
   return { ok: true, address };
@@ -71,28 +106,74 @@ function collect(error: unknown): string {
   return String(error);
 }
 
-export function createActivateService(chain: ActivateChain, now: () => number = Date.now): ActivateService {
+function pruneHits(hits: Map<string, number[]>, now: number, windowMs: number, maxSize: number) {
+  for (const [key, stamps] of hits) {
+    const recent = stamps.filter((at) => now - at < windowMs);
+    if (recent.length === 0) hits.delete(key);
+    else hits.set(key, recent);
+  }
+  evictOldest(hits, maxSize, (stamps) => stamps[0] ?? 0);
+}
+
+function pruneCooldowns(cooldowns: Map<string, number>, now: number, maxSize: number) {
+  for (const [key, until] of cooldowns) {
+    if (until <= now) cooldowns.delete(key);
+  }
+  evictOldest(cooldowns, maxSize, (until) => until);
+}
+
+function evictOldest<T>(map: Map<string, T>, maxSize: number, rank: (value: T) => number) {
+  if (map.size <= maxSize) return;
+  const ordered = [...map.entries()].sort((a, b) => rank(a[1]) - rank(b[1]));
+  for (const [key] of ordered) {
+    if (map.size <= maxSize) break;
+    map.delete(key);
+  }
+}
+
+export function createActivateService(
+  chain: ActivateChain,
+  now: () => number = Date.now,
+  limits: ActivateLimits = {},
+): ActivateService {
+  const perIpMax = limits.perIpMax ?? RATE_LIMIT_MAX;
+  const globalMax = limits.globalMax ?? GLOBAL_RATE_LIMIT_MAX;
+  const globalInFlightMax = limits.globalInFlightMax ?? GLOBAL_IN_FLIGHT_MAX;
+  const windowMs = limits.windowMs ?? RATE_LIMIT_WINDOW_MS;
+  const cooldownMs = limits.cooldownMs ?? COOLDOWN_MS;
+  const maxMapSize = limits.maxMapSize ?? MAX_MAP_SIZE;
+
   const hits = new Map<string, number[]>();
   const inFlight = new Set<string>();
   const cooldownUntil = new Map<string, number>();
+  let globalHits: number[] = [];
+  let globalInFlight = 0;
 
-  function limited(ip: string): boolean {
+  function limited(ip: string): "ip" | "global" | null {
     const stamp = now();
-    const recent = (hits.get(ip) ?? []).filter((at) => stamp - at < RATE_LIMIT_WINDOW_MS);
-    if (recent.length >= RATE_LIMIT_MAX) {
+    pruneHits(hits, stamp, windowMs, maxMapSize);
+    pruneCooldowns(cooldownUntil, stamp, maxMapSize);
+    globalHits = globalHits.filter((at) => stamp - at < windowMs);
+    if (globalHits.length >= globalMax) return "global";
+    const recent = hits.get(ip) ?? [];
+    if (recent.length >= perIpMax) {
       hits.set(ip, recent);
-      return true;
+      return "ip";
     }
     recent.push(stamp);
     hits.set(ip, recent);
-    return false;
+    pruneHits(hits, stamp, windowMs, maxMapSize);
+    globalHits.push(stamp);
+    return null;
   }
 
   return {
+    mapSizes: () => ({ hits: hits.size, cooldownUntil: cooldownUntil.size }),
     async handle(input) {
-      if (limited(input.ip || "unknown")) {
-        return { status: 429, body: { error: RATE_LIMIT_MESSAGE } };
-      }
+      const limit = limited(input.ip || "unknown");
+      if (limit === "global") return { status: 429, body: { error: GLOBAL_RATE_LIMIT_MESSAGE } };
+      if (limit === "ip") return { status: 429, body: { error: RATE_LIMIT_MESSAGE } };
+
       const parsed = parseHolderAddress(input.address);
       if (!parsed.ok) return { status: 400, body: { error: parsed.error } };
       const holder = parsed.address;
@@ -104,12 +185,17 @@ export function createActivateService(chain: ActivateChain, now: () => number = 
       if (inFlight.has(key)) {
         return { status: 409, body: { error: IN_FLIGHT_MESSAGE } };
       }
+      if (globalInFlight >= globalInFlightMax) {
+        return { status: 429, body: { error: GLOBAL_IN_FLIGHT_MESSAGE } };
+      }
+      pruneCooldowns(cooldownUntil, now(), maxMapSize);
       const until = cooldownUntil.get(key) ?? 0;
       if (until > now()) {
         return { status: 429, body: { error: COOLDOWN_MESSAGE } };
       }
 
       inFlight.add(key);
+      globalInFlight += 1;
       try {
         const living = await chain.walletOf(holder);
         if (living && living !== zeroAddress) {
@@ -129,16 +215,19 @@ export function createActivateService(chain: ActivateChain, now: () => number = 
 
         const sent = await chain.sendActivateFor(holder);
         await chain.refresh().catch(() => undefined);
-        cooldownUntil.set(key, now() + COOLDOWN_MS);
+        cooldownUntil.set(key, now() + cooldownMs);
+        pruneCooldowns(cooldownUntil, now(), maxMapSize);
         return {
           status: 200,
           body: { ok: true, holder, mimiqWallet: sent.mimiqWallet, txHash: sent.txHash },
         };
       } catch (error) {
-        cooldownUntil.set(key, now() + COOLDOWN_MS);
+        cooldownUntil.set(key, now() + cooldownMs);
+        pruneCooldowns(cooldownUntil, now(), maxMapSize);
         return { status: 502, body: { error: plainActivateError(error) } };
       } finally {
         inFlight.delete(key);
+        globalInFlight = Math.max(0, globalInFlight - 1);
       }
     },
   };

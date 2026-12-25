@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { EngineState, PublicEvent } from "./loop.js";
-import { clientIp, type ActivateService } from "./activate.js";
+import { trustedClientIp, type ActivateService } from "./activate.js";
 
 export type Snapshot = {
   mode: "live";
@@ -78,7 +78,7 @@ async function handle(
 ) {
   const url = new URL(req.url ?? "/", "http://127.0.0.1");
   res.setHeader("access-control-allow-origin", "*");
-  res.setHeader("access-control-allow-headers", "content-type, x-forwarded-for, x-real-ip");
+  res.setHeader("access-control-allow-headers", "content-type, x-mimiqo-client-ip, x-mimiqo-proxy-secret");
   res.setHeader("access-control-allow-methods", "GET,POST,OPTIONS");
   if (req.method === "OPTIONS") {
     res.writeHead(204);
@@ -112,7 +112,7 @@ async function handle(
       const address = body && typeof body === "object" && "address" in body ? (body as { address: unknown }).address : undefined;
       const result = await options.activate.handle({
         address,
-        ip: clientIp(req.headers, req.socket.remoteAddress ?? "unknown"),
+        ip: trustedClientIp(req.headers, req.socket.remoteAddress ?? "unknown"),
         execute: options.execute?.() ?? false,
         hasSigner: options.hasSigner?.() ?? false,
       });
