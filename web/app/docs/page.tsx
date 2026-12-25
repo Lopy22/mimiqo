@@ -28,7 +28,7 @@ export default function DocsPage() {
     {
       kicker: "02",
       title: "Activate your Mimiq",
-      body: "Come to mimiqo.xyz, connect the wallet, and click Activate Mimiq. You get one soulbound Mimiq and a separate wallet. You pay the network fee. You do not trade from that wallet. The Mimiq does, while it is alive.",
+      body: "Paste your wallet address on /me and click Activate. No wallet connection is needed. You get one soulbound Mimiq and a separate wallet. You do not trade from that wallet. The Mimiq does, while it is alive.",
       diagram: (
         <svg viewBox="0 0 64 40" aria-hidden>
           <rect x="6" y="8" width="20" height="24" rx="2" fill="none" stroke="#2ee6c7" />

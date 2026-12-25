@@ -1,7 +1,6 @@
 "use client";
 
 import { ActivatePanel } from "@/components/activate-panel";
-import { ClaimPrize } from "@/components/claim-prize";
 import { EchoSearch } from "@/components/echo-search";
 import { MembershipCard } from "@/components/membership-card";
 import { useLive } from "@/components/live-provider";
@@ -9,7 +8,7 @@ import type { EchoProfile } from "@/lib/present";
 
 function rules(symbol: string, minBuy: string) {
   return [
-    ["Activate", "Hold $50 of $MIMQ, then click Activate Mimiq. Buying the coin does not mint a Mimiq."],
+    ["Activate", "Hold $50 of $MIMQ, paste that wallet address, then click Activate Mimiq. No wallet connection is needed. Buying the coin does not mint a Mimiq."],
     ["Alive", `20% of the Mimiq’s ${symbol}, at least ${minBuy}, capped at 2% of the pool.`],
     ["Dead", "Only after a sale or transfer leaves under $10. The dead one never comes back."],
   ];
@@ -37,7 +36,6 @@ export function MyMimiq() {
         </p>
       </header>
       <ActivatePanel />
-      <ClaimPrize />
       <EchoSearch />
       <section className="rule-row">
         {rules(book.nativeSymbol ?? "ETH", book.chainId === 763373 ? "$0.05" : "$1").map(([title, body]) => (

@@ -2,7 +2,7 @@
 
 Mimiqo is a copy-trading protocol. The coin is **$MIMQ**. The same codebase runs on Ink and Elysium by selecting a chain profile.
 
-A wallet that holds at least **$50 of $MIMQ** can activate one **Mimiq** on [mimiqo.xyz](https://mimiqo.xyz). Buying or receiving $MIMQ does **not** mint a Mimiq by itself. The holder connects that wallet and clicks **Activate Mimiq**. A Mimiq is a badge that cannot be transferred, plus its own wallet. That wallet copies the holder's trades. If the holder sells or sends $MIMQ and has less than **$10** left, the Mimiq dies. A price drop, on its own, does not kill it. After death, the same wallet can activate a new life once it holds $50 again.
+A wallet that holds at least **$50 of $MIMQ** can activate one **Mimiq** on [mimiqo.xyz](https://mimiqo.xyz). Buying or receiving $MIMQ does **not** mint a Mimiq by itself. The holder pastes that wallet address on `/me` and clicks **Activate Mimiq**. No wallet connection is needed. A Mimiq is a badge that cannot be transferred, plus its own wallet. That wallet copies the holder's trades. If the holder sells or sends $MIMQ and has less than **$10** left, the Mimiq dies. A price drop, on its own, does not kill it. After death, the same wallet can activate a new life once it holds $50 again.
 
 ## Chain profiles
 

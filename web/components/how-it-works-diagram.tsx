@@ -24,7 +24,7 @@ const STEPS: Step[] = [
     num: "1",
     kicker: "Your Wallet",
     title: "Hold $50+ $MIMQ",
-    body: "Hold at least $50 of $MIMQ on Ink and click Activate on mimiqo.xyz. Your personal wallet stays untouched.",
+    body: "Hold at least $50 of $MIMQ, paste your wallet address on /me, and click Activate. No wallet connection is needed. Your personal wallet stays untouched.",
   },
   {
     id: "awaken",

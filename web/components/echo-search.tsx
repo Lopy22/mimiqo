@@ -40,7 +40,7 @@ export function EchoSearch({ initial = "" }: { initial?: string }) {
       {error ? (
         <p id="wallet-error" className="form-error" role="alert">{error}</p>
       ) : (
-        <p id="wallet-hint" className="form-hint">Paste an address to open its Mimiq profile. To mint a new Mimiq, use Activate Mimiq with the connected wallet.</p>
+        <p id="wallet-hint" className="form-hint">Paste an address to open its Mimiq profile. To mint a new Mimiq, paste the wallet on Activate Mimiq. No wallet connection is needed.</p>
       )}
     </form>
   );

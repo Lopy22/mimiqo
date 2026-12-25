@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { loadAddresses } from "./addresses.js";
 import { startApi } from "./api.js";
+import { createActivateService } from "./activate.js";
+import { createActivateChain } from "./activate-chain.js";
 import { assertLiveChain, assertProfileRunnable, resolveProfile, rpcUrlFor, statePath } from "./chain.js";
 import { engineDefaults } from "./config.js";
 import { loadState } from "./store.js";
@@ -46,7 +48,27 @@ async function main() {
   let lastPriceRefresh = 0;
   let block: number | null = null;
   let latencyMs: number | null = null;
-  const api = await startApi(port, () => snapshotOf(state, Math.floor(Date.now() / 1000), block, latencyMs));
+  let notifyApi = () => {};
+  const activate = createActivateService(
+    createActivateChain({
+      client,
+      wallet,
+      addresses,
+      refresh: async () => {
+        const span = process.env.ENGINE_BLOCK_SPAN ? BigInt(process.env.ENGINE_BLOCK_SPAN) : undefined;
+        const result = await runTick({ client, wallet: execute ? wallet : null, execute, addresses, state, file, span });
+        state = result.state;
+        block = Number(await client.getBlockNumber());
+        notifyApi();
+      },
+    }),
+  );
+  const api = await startApi(port, () => snapshotOf(state, Math.floor(Date.now() / 1000), block, latencyMs), {
+    activate,
+    execute: () => execute,
+    hasSigner: () => Boolean(wallet),
+  });
+  notifyApi = api.notify;
   console.log(`Mimiqo engine listening on :${port}. ${profile.name} chain ${liveChain} (${profile.nativeSymbol}). ${execute ? "Sending with the operator key." : "Watch-only. No transactions will be sent."}`);
   const interval = Number(process.env.POLL_INTERVAL_MS ?? engineDefaults(profile).pollIntervalMs);
   let stopped = false;
