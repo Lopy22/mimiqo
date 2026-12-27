@@ -14,7 +14,7 @@ export default async function OpenGraphImage() {
   const alive = book.scorecard?.livingCount ?? book.echoes.filter((echo) => echo.alive).length;
   const dead = book.scorecard?.deadCount ?? book.echoes.filter((echo) => !echo.alive).length;
   const prize = prizePoolLabel(book);
-  const prizeUsd = formatUsdApprox((book.scorecard?.treasuryBalance ?? book.stats?.treasuryBalance ?? 0) * 0.1, book.ethUsd ?? book.nativeUsd);
+  const prizeUsd = formatUsdApprox((book.scorecard?.treasuryBalance ?? book.stats?.treasuryBalance ?? 0) * 0.2, book.ethUsd ?? book.nativeUsd);
   const kill = latestKill(book);
   const killUsd = kill ? withUsdLabel(kill.swept, book.ethUsd ?? book.nativeUsd) : null;
 

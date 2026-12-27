@@ -25,7 +25,7 @@ export const sampleBook: Book = {
   rpcUrl: "https://rpc-gel-sepolia.inkonchain.com",
   explorerUrl: "https://explorer-sepolia.inkonchain.com",
   dayLabel: "30 November 2026, UTC",
-  winnerShareLabel: "10% of treasury fees",
+  winnerShareLabel: "20% of treasury fees",
   stats: { hypeCopied: 18.4, living: 8, fees: 6.2, block: null, latencyMs: null },
   echoes: [
     {
@@ -530,7 +530,7 @@ function unavailableBook(): Book {
     rpcUrl: chain.rpcUrl,
     explorerUrl: chain.explorerUrl,
     dayLabel: "Book unavailable",
-    winnerShareLabel: "10% of treasury fees",
+    winnerShareLabel: "20% of treasury fees",
     stats: { hypeCopied: 0, living: 0, fees: 0, block: null, latencyMs: null },
     echoes: [],
     entries: [],

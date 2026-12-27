@@ -18,7 +18,7 @@ Set `CHAIN_PROFILE` (or `CHAIN_ID`) before deploy, engine, or website commands.
 Ink Sepolia RPC: `https://rpc-gel-sepolia.inkonchain.com`  
 Ink Sepolia explorer: `https://explorer-sepolia.inkonchain.com`
 
-Ink mainnet `$MIMQ` is planned to launch on [Hookit](https://www.hookit.fun/) (Uniswap V4 hooks). PoolManager `0x360e68faccca8ca495c1b759fd9eee466db9fb32` and Universal Router `0x112908dac86e20e7241b0927479ea3bf935d1fa0` are recorded as reference. Hookit contract addresses are not hardcoded here.
+Ink mainnet `$MIMQ` is planned to launch on [Hookit](https://www.hookit.fun/) (Uniswap V4 hooks). PoolManager `0x360e68faccca8ca495c1b759fd9eee466db9fb32` and Universal Router `0x112908dac86e20e7241b0927479ea3bf935d1fa0` are recorded as reference. Hookit contract addresses are not hardcoded here. The Hookit fee plan is **1% base + 2% Fixed Hook Tax = 3% total**, with 100% Hook to Creator and Buyback Vesting off, so **2.6% of swap volume in ETH** reaches FeeEscrow from day 1.
 
 You do not need to create any folders. They are already in the project:
 
@@ -122,7 +122,7 @@ The deploy creates a practice exchange, a practice $MIMQ, three practice meme co
 - Skip coins under **5 minutes** old, pools under the liquidity floor, coins the holder created, and buy fees above the pool's normal fee.
 - Buy each coin **once** per Mimiq.
 - Spend at most **5% of collected fees** on its own gas.
-- Pay the daily top 3 a **configurable** share of treasury fees. The default is **10%**. That number is a setting (`WINNER_TREASURY_SHARE_BPS`), not a fixed law.
+- Pay the daily top 3 a **configurable** share of treasury fees. The engine and site default is **20%**. That number is a setting (`WINNER_TREASURY_SHARE_BPS`), not a fixed law. `Distributor.sol` itself still defaults to **1000** (10%); Ink Mainnet sets `winnerShareBps = 2000` (20%) in `DeployInkMainnet` before ownership is transferred.
 
 The owner and the operator can **emergency-withdraw** the native coin from the fee contract. That power is intentional. Every withdrawal is emitted as `EmergencyWithdraw`.
 

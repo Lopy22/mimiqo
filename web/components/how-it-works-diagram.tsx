@@ -52,7 +52,7 @@ const STEPS: Step[] = [
     num: "5A",
     kicker: "Top 3 Daily Prizes",
     title: "Diamond Hands: Survive & Win",
-    body: "Keep holding and your Mimiq stays alive, compounds gains, and competes on the leaderboard. Every day at 00:00 UTC, the top 3 living Mimiqs by PnL split 10% of the Daily Prize Pool. That ETH prize pays straight to each winning holder's personal wallet. The Mimiq wallet stays locked as arena ammo.",
+    body: "Keep holding and your Mimiq stays alive, compounds gains, and competes on the leaderboard. Every day at 00:00 UTC, the top 3 living Mimiqs by PnL split 20% of the Daily Prize Pool. That ETH prize pays straight to each winning holder's personal wallet. The Mimiq wallet stays locked as arena ammo.",
   },
   {
     id: "swept",
@@ -141,7 +141,7 @@ export function HowItWorksDiagram() {
   const alive = card?.livingCount ?? live.living;
   const dead = card?.deadCount ?? live.book.echoes.filter((echo) => !echo.alive).length;
   const prize = prizePoolLabel(live.book);
-  const prizeUsd = formatUsdApprox((card?.treasuryBalance ?? live.book.stats?.treasuryBalance ?? 0) * 0.1, ethUsd);
+  const prizeUsd = formatUsdApprox((card?.treasuryBalance ?? live.book.stats?.treasuryBalance ?? 0) * 0.2, ethUsd);
   const swept = card?.recycledLabel ?? formatEthValue(card?.totalRecycledNative ?? 0, symbol);
   const sweptUsd = formatUsdApprox(card?.totalRecycledNative ?? 0, ethUsd);
   const fees = card?.feesLabel ?? formatEthValue(card?.totalFeesCollected ?? live.book.stats?.totalFeesCollected ?? 0, symbol);

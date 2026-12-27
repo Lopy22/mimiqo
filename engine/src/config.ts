@@ -13,9 +13,9 @@ export const DEFAULTS = {
   gasFeeBps: 500n,
   /**
    * PARAMETER. Share of treasury fees paid to the daily top 3.
-   * Default 10%. Not a fixed law — change WINNER_TREASURY_SHARE_BPS.
+   * Default 20%. Not a fixed law — change WINNER_TREASURY_SHARE_BPS.
    */
-  winnerShareBps: 1_000,
+  winnerShareBps: 2_000,
   mintUsdWad: 50n * 10n ** 18n,
   deathUsdWad: 10n * 10n ** 18n,
   /** Blocks are ~100ms. HTTP polling, because the public websocket returns 401. */

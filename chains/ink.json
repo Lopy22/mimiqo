@@ -35,7 +35,7 @@
     "ethUsdHeartbeatSec": "3600",
     "ethUsdMaxStaleSec": "7200",
     "ethUsdFeedDecimals": "8",
-    "note": "Mainnet $MIMQ is an existing Hookit Factory v3 token. Deploy with MIMQ_TOKEN. Do not deploy a mock token or mock meme pools on 57073. Read FeeEscrow live from MasterLaunchHook.feeEscrow(); do not hardcode the escrow. Hookit $MIMQ launch plan: 1% base fee + 4% Fixed Hook Tax, 100% Hook to Creator, Buyback Vesting OFF, so 4.6% of swap volume in ETH reaches FeeEscrow from day 1."
+    "note": "Mainnet $MIMQ is an existing Hookit Factory v3 token. Deploy with MIMQ_TOKEN. Do not deploy a mock token or mock meme pools on 57073. Read FeeEscrow live from MasterLaunchHook.feeEscrow(); do not hardcode the escrow. Hookit $MIMQ launch plan: 1% base fee + 2% Fixed Hook Tax (3% total swap fee), 100% Hook to Creator, Buyback Vesting OFF, so 2.6% of swap volume in ETH reaches FeeEscrow from day 1."
   },
   "notes": "Ink mainnet is blocked unless ALLOW_MAINNET=1 and this profile is selected."
 }

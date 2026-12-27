@@ -78,8 +78,8 @@ export async function lookupHookitLaunch(
   }
 }
 
-/** Hookit $MIMQ swap fee: 1% base + 4% hook tax. */
-export const HOOKIT_SWAP_FEE_BPS = 500n;
+/** Hookit $MIMQ swap fee: 1% base + 2% hook tax = 3% total. */
+export const HOOKIT_SWAP_FEE_BPS = 300n;
 export const DEFAULT_SLIPPAGE_BPS = 100n;
 export const DEFAULT_IMPACT_BPS = 200n;
 

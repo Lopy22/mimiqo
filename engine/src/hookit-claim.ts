@@ -16,8 +16,8 @@ import { assertLiveChain, findRepoRoot, resolveProfile, rpcUrlFor } from "./chai
 
 /**
  * Hookit $MIMQ launch note:
- * 1% base fee + 4% Fixed Hook Tax, 100% Hook -> Creator, Buyback Vesting OFF
- * = 4.6% of swap volume in ETH to FeeEscrow from day 1.
+ * 1% base fee + 2% Fixed Hook Tax (3% total swap fee), 100% Hook -> Creator, Buyback Vesting OFF
+ * = 2.6% of swap volume in ETH to FeeEscrow from day 1.
  * Always read feeEscrow() from MasterLaunchHook. Do not hardcode the escrow address.
  */
 

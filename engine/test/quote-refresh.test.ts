@@ -43,11 +43,11 @@ describe("per-token Hookit launch lookup", () => {
 });
 
 describe("Hookit quote guards", () => {
-  it("cuts a linear quote by the 5% Hookit fee, price impact, and slippage", () => {
+  it("cuts a linear quote by the 3% Hookit fee, price impact, and slippage", () => {
     const quoted = 1_000_000n;
     const minOut = applyQuoteGuards(quoted, { feeAlreadyInQuote: false });
-    // 1% slippage + 5% fee + 2% impact = 8%
-    expect(minOut).toBe(920_000n);
+    // 1% slippage + 3% fee + 2% impact = 6%
+    expect(minOut).toBe(940_000n);
   });
 
   it("does not double-count the fee when the Hookit router quote already includes it", async () => {

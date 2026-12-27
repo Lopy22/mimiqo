@@ -1,4 +1,5 @@
 import { resolveProfile, rpcUrlFor } from "./chain.js";
+import { DEFAULTS } from "./config.js";
 import { formatEventAmount, formatHype, formatTokenAmount, formatUsd } from "./format.js";
 import type { EngineState, PublicEvent } from "./loop.js";
 import { dayTradingPnl, rankWinners, utcDayStart } from "./winners.js";
@@ -9,6 +10,14 @@ function weiNumber(value: string | undefined): number {
 
 function nativeLabel(wei: bigint, symbol: string): string {
   return `${formatHype(wei)} ${symbol}`;
+}
+
+function winnerShareLabel(): string {
+  const raw = Number(process.env.WINNER_TREASURY_SHARE_BPS || DEFAULTS.winnerShareBps);
+  const bps = Number.isFinite(raw) && raw >= 0 ? raw : DEFAULTS.winnerShareBps;
+  const pct = bps / 100;
+  const label = Number.isInteger(pct) ? String(pct) : pct.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+  return `${label}% of treasury fees (a setting, default ${DEFAULTS.winnerShareBps / 100}%)`;
 }
 
 export function snapshotOf(state: EngineState, now: number, block: number | null, latencyMs: number | null) {
@@ -126,7 +135,7 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
     rpcUrl: rpcUrlFor(profile),
     explorerUrl: process.env.EXPLORER_URL || profile.explorerUrl,
     dayLabel,
-    winnerShareLabel: "10% of treasury fees (a setting, default 10%)",
+    winnerShareLabel: winnerShareLabel(),
     entries: state.events.map((event) => ({
       ...event,
       amount: formatEventAmount(event.amount, event.kind, event.tokenSymbol, symbol),

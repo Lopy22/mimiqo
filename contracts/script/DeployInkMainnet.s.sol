@@ -77,6 +77,8 @@ contract DeployInkMainnet is Script {
         );
         echoNft.setBay(address(bay));
         distributor.setBay(address(bay));
+        distributor.setWinnerShareBps(2000);
+        require(distributor.winnerShareBps() == 2000, "winnerShareBps");
         Router router = new Router(address(venue));
         bay.setAllowedTarget(address(router), true);
         bay.setTokenTreasury(owner_);
@@ -109,5 +111,7 @@ contract DeployInkMainnet is Script {
         console2.log("HOOKIT_FACTORY", factory);
         console2.log("MIMQ_LAUNCH_ID", launchId);
         console2.log("NATIVE_USD", nativeUsd);
+        console2.log("WINNER_SHARE_BPS", distributor.winnerShareBps());
+        require(distributor.winnerShareBps() == 2000, "winnerShareBps");
     }
 }

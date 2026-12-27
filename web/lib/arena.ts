@@ -5,7 +5,7 @@ import type { Book, EchoProfile } from "@/lib/present";
 export function prizePoolLabel(book: Book): string {
   const symbol = book.nativeSymbol ?? "ETH";
   const treasury = book.scorecard?.treasuryBalance ?? book.stats?.treasuryBalance ?? 0;
-  return formatEthValue(treasury * 0.1, symbol);
+  return formatEthValue(treasury * 0.2, symbol);
 }
 
 export function msUntilUtcMidnight(now = Date.now()): number {
