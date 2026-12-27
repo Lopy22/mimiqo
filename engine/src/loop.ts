@@ -24,7 +24,7 @@ export type EchoState = {
   spawnedAt: number;
   echoBalance: bigint;
   hypeBalance: bigint;
-  /** Holder $MIMQ USD value, 18-decimal wad, stored as a decimal string. */
+  /** Holder $MIMIQ USD value, 18-decimal wad, stored as a decimal string. */
   echoValueUsd: string;
   positions: Record<string, string>;
   /** HYPE value of each position, in wei, stored as a decimal string. */
@@ -236,8 +236,8 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
           name: shortName(holder),
           echoWallet: wallet,
           kind: "spawn",
-          tokenSymbol: "MIMQ",
-          reason: "Activated a new Mimiq on mimiqo.xyz. The last one is dead, and this wallet holds at least $50 of $MIMQ again.",
+          tokenSymbol: "MIMIQ",
+          reason: "Activated a new Mimiq on mimiqo.xyz. The last one is dead, and this wallet holds at least $50 of $MIMIQ again.",
         });
         continue;
       }
@@ -268,8 +268,8 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
       name: shortName(holder),
       echoWallet: addr(born.wallet),
       kind: "spawn",
-      tokenSymbol: "MIMQ",
-      reason: "Activated a Mimiq on mimiqo.xyz. This wallet holds at least $50 of $MIMQ and chose to put a Mimiq to work.",
+      tokenSymbol: "MIMIQ",
+      reason: "Activated a Mimiq on mimiqo.xyz. This wallet holds at least $50 of $MIMIQ and chose to put a Mimiq to work.",
     });
   }
 
@@ -398,11 +398,11 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
     if (echo) echo.echoBalance = move.balanceAfter;
     if (!echo || !echo.alive) {
       if (decision.kind === "death") {
-        record(state, { holder: addr(move.holder), wallet: ZERO }, "skip", "MIMQ", "Skipped. This Mimiq is dead.", move.id);
+        record(state, { holder: addr(move.holder), wallet: ZERO }, "skip", "MIMIQ", "Skipped. This Mimiq is dead.", move.id);
       }
       continue;
     }
-    record(state, echo, decision.kind === "death" ? "death" : "hold", "MIMQ", decision.reason, move.id);
+    record(state, echo, decision.kind === "death" ? "death" : "hold", "MIMIQ", decision.reason, move.id);
     if (decision.kind !== "death") continue;
     if (!unwind(state, echo, actions, input, cfg.slippageBps, spend, cfg.nativeSymbol)) continue;
     echo.alive = false;
@@ -424,7 +424,7 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
     // otherwise identical "left it alive" rows push real copies out of the 200-event feed.
     const last = state.events.find((event) => event.holder === echo.holder);
     if (last && last.kind === "hold" && last.reason === decision.reason) continue;
-    record(state, echo, "hold", "MIMQ", decision.reason, `price-${check.holder}-${input.block}`);
+    record(state, echo, "hold", "MIMIQ", decision.reason, `price-${check.holder}-${input.block}`);
   }
 
   for (const echo of state.echoes) {
@@ -517,11 +517,11 @@ function unwind(
   }
   if (!spend(echo.holder, "claim", nativeSymbol)) return false;
   actions.push({ type: "claim", holder: echo.holder });
-  if (!spend(echo.holder, "kill", "MIMQ")) return false;
+  if (!spend(echo.holder, "kill", "MIMIQ")) return false;
   actions.push({
     type: "kill",
     holder: echo.holder,
-    reason: "Holder sold or transferred $MIMQ and now holds less than $10.",
+    reason: "Holder sold or transferred $MIMIQ and now holds less than $10.",
   });
   void state;
   return true;

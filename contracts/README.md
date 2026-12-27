@@ -10,6 +10,6 @@ Testnet deploy stays `node script/deploy-testnet.mjs`. That script follows `CHAI
 
 Ink mainnet uses `node script/deploy-ink-mainnet.mjs`. It requires `CHAIN_PROFILE=ink`, `ALLOW_MAINNET=1`, and an existing `MIMQ_TOKEN`. The default is a dry run. It does not deploy a mock token or mock meme pools.
 
-A holder with at least $50 of $MIMQ calls `Bay.activate()` to mint their soulbound Mimiq. `spawn(holder)` remains an operator recovery path. The engine does not auto-spawn on `$MIMQ` transfers.
+A holder with at least $50 of $MIMIQ calls `Bay.activate()` to mint their soulbound Mimiq. `spawn(holder)` remains an operator recovery path. The engine does not auto-spawn on `$MIMIQ` transfers.
 
 The human guide is the root `README.md`. The map of the system is `docs/ARCHITECTURE.md`.

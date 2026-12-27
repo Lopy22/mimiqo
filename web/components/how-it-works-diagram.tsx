@@ -23,15 +23,15 @@ const STEPS: Step[] = [
     id: "hold",
     num: "1",
     kicker: "Your Wallet",
-    title: "Hold $50+ $MIMQ",
-    body: "Hold at least $50 of $MIMQ, paste your wallet address on /me, and click Activate. No wallet connection is needed. Your personal wallet stays untouched.",
+    title: "Hold $50+ $MIMIQ",
+    body: "Hold at least $50 of $MIMIQ, paste your wallet address on /me, and click Activate. No wallet connection is needed. Your personal wallet stays untouched.",
   },
   {
     id: "awaken",
     num: "2",
     kicker: "On-Chain Mimiq",
     title: "Mimiq Awakens",
-    body: "A dedicated on-chain Mimiq wallet spawns for you and is funded with ETH from $MIMQ trading fees.",
+    body: "A dedicated on-chain Mimiq wallet spawns for you and is funded with ETH from $MIMIQ trading fees.",
   },
   {
     id: "mirror",
@@ -45,7 +45,7 @@ const STEPS: Step[] = [
     num: "4",
     kicker: "Survival Fork",
     title: "Stay Above $10?",
-    body: "Activate at $50. After that, the core rule is checked continuously: keep holding $MIMQ and your Mimiq stays alive. Sell or transfer until less than $10 of $MIMQ remains, and you lose it. A price drop alone never kills a Mimiq.",
+    body: "Activate at $50. After that, the core rule is checked continuously: keep holding $MIMIQ and your Mimiq stays alive. Sell or transfer until less than $10 of $MIMIQ remains, and you lose it. A price drop alone never kills a Mimiq.",
   },
   {
     id: "survive",
@@ -59,7 +59,7 @@ const STEPS: Step[] = [
     num: "5B",
     kicker: "Feeds Survivors",
     title: "Paper Hands: Dead / Swept",
-    body: "Sell or transfer $MIMQ below $10 and your Mimiq dies on-chain. Its positions liquidate, and its ETH is swept to fund the surviving Diamond Hands. Swept ETH feeds the Daily Prize Pool.",
+    body: "Sell or transfer $MIMIQ below $10 and your Mimiq dies on-chain. Its positions liquidate, and its ETH is swept to fund the surviving Diamond Hands. Swept ETH feeds the Daily Prize Pool.",
   },
 ];
 
@@ -257,7 +257,7 @@ export function HowItWorksDiagram() {
       <header className="hiw-head">
         <div>
           <p className="eyebrow">How it works</p>
-          <h2 id={`${uid}-title`}>From $50 of $MIMQ to a living Mimiq.</h2>
+          <h2 id={`${uid}-title`}>From $50 of $MIMIQ to a living Mimiq.</h2>
           <p className="hero-copy">Hold, activate, copy trades, then either stay alive for the daily prize or get swept so survivors can win.</p>
         </div>
         <div className="hiw-live" aria-label="Live Ink stats">

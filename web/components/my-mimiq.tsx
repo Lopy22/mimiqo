@@ -9,7 +9,7 @@ import type { EchoProfile } from "@/lib/present";
 
 function rules(symbol: string, minBuy: string) {
   return [
-    ["Activate", "Hold $50 of $MIMQ, paste that wallet address, then click Activate Mimiq. No wallet connection is needed. Buying the coin does not mint a Mimiq."],
+    ["Activate", "Hold $50 of $MIMIQ, paste that wallet address, then click Activate Mimiq. No wallet connection is needed. Buying the coin does not mint a Mimiq."],
     ["Alive", `20% of the Mimiq’s ${symbol}, at least ${minBuy}, capped at 2% of the pool.`],
     ["Dead", "Only after a sale or transfer leaves under $10. The dead one never comes back."],
   ];
@@ -33,7 +33,7 @@ export function MyMimiq() {
         <p className="eyebrow">Your wallet</p>
         <h1>Activate your Mimiq.</h1>
         <p className="hero-copy">
-          One living Mimiq per wallet. After it dies, hold $50 of $MIMQ again and activate a new life. The dead one stays dead.
+          One living Mimiq per wallet. After it dies, hold $50 of $MIMIQ again and activate a new life. The dead one stays dead.
         </p>
       </header>
       <ActivatePanel />

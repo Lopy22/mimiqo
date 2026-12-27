@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     return Response.json(
       {
         error: zero
-          ? "That address cannot activate a Mimiq. Paste the wallet that holds the $MIMQ."
+          ? "That address cannot activate a Mimiq. Paste the wallet that holds the $MIMIQ."
           : "Paste a valid wallet address, starting with 0x and 40 letters or numbers after it.",
       },
       { status: 400 },

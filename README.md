@@ -1,8 +1,8 @@
 # Mimiqo
 
-Mimiqo is a copy-trading protocol. The coin is **$MIMQ**. The same codebase runs on Ink and Elysium by selecting a chain profile.
+Mimiqo is a copy-trading protocol. The coin is **$MIMIQ**. The same codebase runs on Ink and Elysium by selecting a chain profile.
 
-A wallet that holds at least **$50 of $MIMQ** can activate one **Mimiq** on [mimiqo.xyz](https://mimiqo.xyz). Buying or receiving $MIMQ does **not** mint a Mimiq by itself. The holder pastes that wallet address on `/me` and clicks **Activate Mimiq**. No wallet connection is needed. A Mimiq is a badge that cannot be transferred, plus its own wallet. That wallet copies the holder's trades. If the holder sells or sends $MIMQ and has less than **$10** left, the Mimiq dies. A price drop, on its own, does not kill it. After death, the same wallet can activate a new life once it holds $50 again.
+A wallet that holds at least **$50 of $MIMIQ** can activate one **Mimiq** on [mimiqo.xyz](https://mimiqo.xyz). Buying or receiving $MIMIQ does **not** mint a Mimiq by itself. The holder pastes that wallet address on `/me` and clicks **Activate Mimiq**. No wallet connection is needed. A Mimiq is a badge that cannot be transferred, plus its own wallet. That wallet copies the holder's trades. If the holder sells or sends $MIMIQ and has less than **$10** left, the Mimiq dies. A price drop, on its own, does not kill it. After death, the same wallet can activate a new life once it holds $50 again.
 
 ## Chain profiles
 
@@ -18,7 +18,7 @@ Set `CHAIN_PROFILE` (or `CHAIN_ID`) before deploy, engine, or website commands.
 Ink Sepolia RPC: `https://rpc-gel-sepolia.inkonchain.com`  
 Ink Sepolia explorer: `https://explorer-sepolia.inkonchain.com`
 
-Ink mainnet `$MIMQ` is planned to launch on [Hookit](https://www.hookit.fun/) (Uniswap V4 hooks). PoolManager `0x360e68faccca8ca495c1b759fd9eee466db9fb32` and Universal Router `0x112908dac86e20e7241b0927479ea3bf935d1fa0` are recorded as reference. Hookit contract addresses are not hardcoded here. The Hookit fee plan is **1% base + 2% Fixed Hook Tax = 3% total**, with 100% Hook to Creator and Buyback Vesting off, so **2.6% of swap volume in ETH** reaches FeeEscrow from day 1.
+Ink mainnet `$MIMIQ` is planned to launch on [Hookit](https://www.hookit.fun/) (Uniswap V4 hooks). PoolManager `0x360e68faccca8ca495c1b759fd9eee466db9fb32` and Universal Router `0x112908dac86e20e7241b0927479ea3bf935d1fa0` are recorded as reference. Hookit contract addresses are not hardcoded here. The Hookit fee plan is **1% base + 2% Fixed Hook Tax = 3% total**, with 100% Hook to Creator and Buyback Vesting off, so **2.6% of swap volume in ETH** reaches FeeEscrow from day 1.
 
 You do not need to create any folders. They are already in the project:
 
@@ -112,13 +112,13 @@ node script/deploy-testnet.mjs
 
 That keeps the previous 0.2 HYPE seed defaults and writes `deployments/99801.json`.
 
-The deploy creates a practice exchange, a practice $MIMQ, three practice meme coins, and a practice native/USD price. Those stand in until mainnet.
+The deploy creates a practice exchange, a practice $MIMIQ, three practice meme coins, and a practice native/USD price. Those stand in until mainnet.
 
 ## What a Mimiq will and will not do
 
 - Copy a buy with **20%** of the Mimiq's native coin (ETH on Ink, HYPE on Elysium), minimum **$1**, and never more than **2%** of that coin's liquidity.
 - Copy a sale in the **same proportion** the holder sold.
-- Copy trades of **$MIMQ itself**.
+- Copy trades of **$MIMIQ itself**.
 - Skip coins under **5 minutes** old, pools under the liquidity floor, coins the holder created, and buy fees above the pool's normal fee.
 - Buy each coin **once** per Mimiq.
 - Spend at most **5% of collected fees** on its own gas.

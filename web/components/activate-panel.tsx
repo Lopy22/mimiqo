@@ -220,8 +220,8 @@ export function ActivatePanel() {
       </header>
       <div className="activate-body">
         <p className="hero-copy">
-          Paste the wallet that holds $MIMQ. If it holds at least $50, click Activate Mimiq.
-          No wallet connection is needed. Buying $MIMQ does not mint a Mimiq by itself.
+          Paste the wallet that holds $MIMIQ. If it holds at least $50, click Activate Mimiq.
+          No wallet connection is needed. Buying $MIMIQ does not mint a Mimiq by itself.
         </p>
 
         <form
@@ -263,7 +263,7 @@ export function ActivatePanel() {
               <dl className="kv">
                 <div><dt>Wallet</dt><dd className="mono">{shortAddress(preview.account)}</dd></div>
                 <div><dt>Network</dt><dd>{chain.chainName}</dd></div>
-                <div><dt>$MIMQ balance</dt><dd>{`${tokens(preview.mimqBalance, preview.decimals)} ${preview.symbol}`}</dd></div>
+                <div><dt>$MIMIQ balance</dt><dd>{`${tokens(preview.mimqBalance, preview.decimals)} ${preview.symbol}`}</dd></div>
                 <div><dt>Dollar value</dt><dd>{money(preview.valueUsd)}</dd></div>
                 <div><dt>Activate at</dt><dd>$50.00</dd></div>
                 <div><dt>Bay</dt><dd>{preview.paused ? "Paused" : "Open"}</dd></div>

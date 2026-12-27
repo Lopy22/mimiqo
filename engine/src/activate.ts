@@ -3,15 +3,15 @@ import { getAddress, isAddress, zeroAddress, type Address } from "viem";
 
 export const READ_ONLY_MESSAGE = "Activation is paused while the engine is in read-only mode.";
 export const INVALID_ADDRESS_MESSAGE = "Paste a valid wallet address, starting with 0x and 40 letters or numbers after it.";
-export const ZERO_ADDRESS_MESSAGE = "That address cannot activate a Mimiq. Paste the wallet that holds the $MIMQ.";
+export const ZERO_ADDRESS_MESSAGE = "That address cannot activate a Mimiq. Paste the wallet that holds the $MIMIQ.";
 export const ALREADY_LIVE_MESSAGE = "This wallet already has a living Mimiq.";
-export const BELOW_FIFTY_MESSAGE = "This wallet needs at least $50 of $MIMQ to activate a Mimiq.";
+export const BELOW_FIFTY_MESSAGE = "This wallet needs at least $50 of $MIMIQ to activate a Mimiq.";
 export const RATE_LIMIT_MESSAGE = "Too many activation requests from this network. Wait a minute and try again.";
 export const GLOBAL_RATE_LIMIT_MESSAGE = "Too many activation requests right now. Wait a minute and try again.";
 export const IN_FLIGHT_MESSAGE = "This wallet is already being activated. Wait for that request to finish.";
 export const GLOBAL_IN_FLIGHT_MESSAGE = "Too many activations are already in progress. Wait a moment and try again.";
 export const COOLDOWN_MESSAGE = "This wallet was just activated. Wait a few seconds before trying again.";
-export const GENERIC_ACTIVATE_MESSAGE = "The activation did not go through. Check that this wallet holds at least $50 of $MIMQ, then try again.";
+export const GENERIC_ACTIVATE_MESSAGE = "The activation did not go through. Check that this wallet holds at least $50 of $MIMIQ, then try again.";
 
 const RATE_LIMIT_MAX = 5;
 const GLOBAL_RATE_LIMIT_MAX = 20;
@@ -88,8 +88,8 @@ export function plainActivateError(error: unknown): string {
   if (/below \$50/i.test(raw)) return BELOW_FIFTY_MESSAGE;
   if (/\blive\b/i.test(raw)) return ALREADY_LIVE_MESSAGE;
   if (/paused/i.test(raw)) return "Mimiqo is paused. New Mimiqs cannot be activated until the owner unpauses it.";
-  if (/\bprice\b/i.test(raw)) return "The $MIMQ price is being refreshed. Try Activate Mimiq again in a minute.";
-  if (/\bholder\b/i.test(raw)) return "This address cannot activate a Mimiq. Use the wallet that holds the $MIMQ.";
+  if (/\bprice\b/i.test(raw)) return "The $MIMIQ price is being refreshed. Try Activate Mimiq again in a minute.";
+  if (/\bholder\b/i.test(raw)) return "This address cannot activate a Mimiq. Use the wallet that holds the $MIMIQ.";
   if (/operator/i.test(raw)) return "The engine operator cannot activate a Mimiq right now. Try again later.";
   if (/insufficient funds|gas required exceeds/i.test(raw)) return "The engine operator does not have enough ETH to pay the activation gas.";
   if (/timeout|timed out|network|rpc|fetch failed/i.test(raw)) return "The chain RPC did not answer. Wait a moment and try again.";

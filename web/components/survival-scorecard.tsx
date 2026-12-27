@@ -32,7 +32,7 @@ export function SurvivalScorecard() {
             <span>Your Mimiq fights to survive.</span>
           </h1>
           <p className="hero-hook">
-            Hold $MIMQ to activate a soulbound Mimiq that auto-copies trades into its own wallet. Sell or transfer, and it dies—feeding the survivors.
+            Hold $MIMIQ to activate a soulbound Mimiq that auto-copies trades into its own wallet. Sell or transfer, and it dies—feeding the survivors.
           </p>
         </div>
         <div className="hero-actions">

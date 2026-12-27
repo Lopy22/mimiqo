@@ -30,10 +30,10 @@ export const metadata: Metadata = {
     default: "Mimiqo",
     template: "%s · Mimiqo",
   },
-  description: "A soulbound copy-trading Mimiq for wallets that hold $MIMQ.",
+  description: "A soulbound copy-trading Mimiq for wallets that hold $MIMIQ.",
   openGraph: {
     title: "Mimiqo",
-    description: "A soulbound copy-trading Mimiq for wallets that hold $MIMQ.",
+    description: "A soulbound copy-trading Mimiq for wallets that hold $MIMIQ.",
     url: "https://mimiqo.xyz",
     siteName: "Mimiqo",
     type: "website",
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     site: "@Mimiqo_xyz",
     creator: "@Mimiqo_xyz",
     title: "Mimiqo",
-    description: "A soulbound copy-trading Mimiq for wallets that hold $MIMQ.",
+    description: "A soulbound copy-trading Mimiq for wallets that hold $MIMIQ.",
   },
 };
 

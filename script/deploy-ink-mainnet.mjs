@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Prepare or broadcast an Ink mainnet (57073) deploy against an existing Hookit $MIMQ token.
+ * Prepare or broadcast an Ink mainnet (57073) deploy against an existing Hookit $MIMIQ token.
  * Default is a dry run. A broadcast happens only when ALLOW_MAINNET=1 and INK_MAINNET_BROADCAST=1.
  * Never prints the private key. Does not deploy a mock token or mock meme pools.
  */
@@ -43,7 +43,7 @@ if (process.env.ALLOW_MAINNET !== "1") {
 
 const token = (process.env.MIMQ_TOKEN || "").trim();
 if (!/^0x[a-fA-F0-9]{40}$/.test(token)) {
-  fail("Set MIMQ_TOKEN to the live Hookit $MIMQ address. This deploy does not create a mock token. No transaction was sent.");
+  fail("Set MIMQ_TOKEN to the live Hookit $MIMIQ address. This deploy does not create a mock token. No transaction was sent.");
 }
 
 const owner = (process.env.OWNER_ADDRESS || "").trim();
@@ -98,7 +98,7 @@ console.log(`Profile ${profile.id} · ${profile.name} · chain ${profile.chainId
 console.log(`RPC ${RPC}`);
 console.log(`Explorer ${profile.explorerUrl}`);
 console.log(`WETH ${profile.weth}`);
-console.log(`Existing $MIMQ ${token}`);
+console.log(`Existing $MIMIQ ${token}`);
 console.log(`Owner ${owner}`);
 console.log(`Operator ${operator}`);
 console.log("This deploy uses the live Hookit token. It does not deploy mock pools.");

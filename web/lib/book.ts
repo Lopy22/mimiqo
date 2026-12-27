@@ -53,7 +53,7 @@ export const sampleBook: Book = {
       echoValueUsd: "$128.00",
       positions: [
         { symbol: "KELP", amount: "1,240,000", valueHype: "3.10 HYPE" },
-        { symbol: "MIMQ", amount: "1.5", valueHype: "1.50 HYPE" },
+        { symbol: "MIMIQ", amount: "1.5", valueHype: "1.50 HYPE" },
       ],
       dayPnlHype: "4.20 HYPE",
       tradeCount: 3,
@@ -102,7 +102,7 @@ export const sampleBook: Book = {
       tradeCount: 4,
       percentLabel: "120%",
       pendingFees: "0 HYPE",
-      summary: "Dead. Dee sold $MIMQ down under $10. The bag was sold, the HYPE was shared with the Mimiqs still alive, and a dead Mimiq cannot win the day.",
+      summary: "Dead. Dee sold $MIMIQ down under $10. The bag was sold, the HYPE was shared with the Mimiqs still alive, and a dead Mimiq cannot win the day.",
     },
     {
       holder: "0xa1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
@@ -304,8 +304,8 @@ export const sampleBook: Book = {
       name: "Ada",
       echoWallet: WADA,
       kind: "copy_buy",
-      tokenSymbol: "MIMQ",
-      reason: "Copied the buy with 20% of this Mimiq's HYPE (0.9000 HYPE). Mimiqs copy $MIMQ itself, the same as any other coin.",
+      tokenSymbol: "MIMIQ",
+      reason: "Copied the buy with 20% of this Mimiq's HYPE (0.9000 HYPE). Mimiqs copy $MIMIQ itself, the same as any other coin.",
       amount: "0.90 HYPE",
     },
     {
@@ -337,7 +337,7 @@ export const sampleBook: Book = {
       name: "Dee",
       echoWallet: WDEE,
       kind: "hold",
-      tokenSymbol: "MIMQ",
+      tokenSymbol: "MIMIQ",
       reason: "Left it alive. The price fell, but the holder did not sell or transfer. Price drops alone never kill a Mimiq.",
     },
     {
@@ -347,8 +347,8 @@ export const sampleBook: Book = {
       name: "Dee",
       echoWallet: WDEE,
       kind: "death",
-      tokenSymbol: "MIMQ",
-      reason: "This Mimiq dies. The holder sold or transferred $MIMQ and now holds less than $10. Positions were sold, then the HYPE was recycled to the Mimiqs still alive.",
+      tokenSymbol: "MIMIQ",
+      reason: "This Mimiq dies. The holder sold or transferred $MIMIQ and now holds less than $10. Positions were sold, then the HYPE was recycled to the Mimiqs still alive.",
       amount: "1.05 HYPE",
     },
     {
@@ -368,8 +368,8 @@ export const sampleBook: Book = {
       name: "New wallet",
       echoWallet: "—",
       kind: "spawn",
-      tokenSymbol: "MIMQ",
-      reason: "Activated a Mimiq on mimiqo.xyz. This wallet holds at least $50 of $MIMQ and chose to put a Mimiq to work.",
+      tokenSymbol: "MIMIQ",
+      reason: "Activated a Mimiq on mimiqo.xyz. This wallet holds at least $50 of $MIMIQ and chose to put a Mimiq to work.",
     },
   ],
 };

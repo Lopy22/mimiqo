@@ -22,10 +22,10 @@ export function friendlyError(error: unknown, chain: ErrorChain = DEFAULT_CHAIN)
   const rules: { test: RegExp; message: string }[] = [
     { test: /user rejected|denied|rejected the request|4001/i, message: "You cancelled the wallet request. Nothing was sent." },
     { test: /insufficient funds|insufficient balance|gas required exceeds/i, message: `This wallet does not have enough ${chain.nativeSymbol} to pay the ${chain.isTestnet ? "testnet " : ""}gas.` },
-    { test: /below \$50/i, message: "This wallet holds less than $50 of $MIMQ, so it cannot activate yet." },
+    { test: /below \$50/i, message: "This wallet holds less than $50 of $MIMIQ, so it cannot activate yet." },
     { test: /\blive\b/i, message: "This wallet already has a living Mimiq. Open its profile instead of activating again." },
     { test: /paused/i, message: "Mimiqo is paused. New Mimiqs cannot be activated until the owner unpauses it." },
-    { test: /\bholder\b/i, message: "This address cannot activate a Mimiq. Use the wallet that holds the $MIMQ." },
+    { test: /\bholder\b/i, message: "This address cannot activate a Mimiq. Use the wallet that holds the $MIMIQ." },
     { test: /chain|network|unrecognized chain|4902/i, message: `Switch the wallet to ${chain.chainName}, chain ${chain.chainId}, then try again.` },
     { test: /rpc|timeout|network error|failed to fetch|503|429/i, message: "The RPC did not answer. Wait a moment and try again." },
   ];

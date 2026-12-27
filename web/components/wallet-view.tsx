@@ -41,7 +41,7 @@ export function WalletView({ wallet, life }: { wallet: string; life?: string }) 
           <p className="eyebrow">Not in the book</p>
           <h1>No Mimiq for this wallet yet.</h1>
           <p className="hero-copy">
-            {shortAddress(wallet)} has no Mimiq here. Hold at least $50 of $MIMQ, then open Activate and click Activate Mimiq. If that one dies, $50 and another activation mint a new Mimiq. The dead one stays dead.
+            {shortAddress(wallet)} has no Mimiq here. Hold at least $50 of $MIMIQ, then open Activate and click Activate Mimiq. If that one dies, $50 and another activation mint a new Mimiq. The dead one stays dead.
           </p>
         </header>
         <EchoSearch initial={wallet} />
@@ -97,7 +97,7 @@ export function WalletView({ wallet, life }: { wallet: string; life?: string }) 
           </div>
           <dl className="kv">
             <div><dt>{symbol} balance</dt><dd><EthUsd label={echo.nativeBalance ?? echo.hypeBalance} ethUsd={ethUsd} /></dd></div>
-            <div><dt>$MIMQ held</dt><dd>{echo.echoValueUsd}</dd></div>
+            <div><dt>$MIMIQ held</dt><dd>{echo.echoValueUsd}</dd></div>
             <div><dt>Day PnL</dt><dd><EthUsd label={echo.dayPnlHype} ethUsd={ethUsd} /></dd></div>
             <div><dt>Trades</dt><dd>{echo.tradeCount}</dd></div>
             <div><dt>Gain</dt><dd>{echo.percentLabel}</dd></div>
@@ -114,7 +114,7 @@ export function WalletView({ wallet, life }: { wallet: string; life?: string }) 
               {held !== null ? <u className="here-tick" style={{ left: `${span}%` }} /> : null}
             </div>
             {held !== null ? <p className="you-are-here">You are here · {echo.echoValueUsd}</p> : null}
-            <p>Death is under $10 of $MIMQ. Activate at $50. A dead Mimiq stays dead. Price alone never kills a living Mimiq.</p>
+            <p>Death is under $10 of $MIMIQ. Activate at $50. A dead Mimiq stays dead. Price alone never kills a living Mimiq.</p>
           </div>
         </div>
       </header>

@@ -16,14 +16,14 @@ The same codebase runs on Ink and Elysium. Select a profile with `CHAIN_PROFILE`
 
 Ink Sepolia uses scaled practice economics: 0.001 ETH per pool, 0.0005 ETH liquidity floor, and a $3,000 practice ETH price, so $50 activation and $10 death still work without tripping the floor. Five pools take about 0.005 ETH, plus about 0.003 ETH of L2 gas, so a full deploy stays inside about 0.008 ETH. The practice copy minimum is $0.05, because 2% of a 0.001 ETH pool is about $0.06 at the $3,000 practice price.
 
-Ink mainnet `$MIMQ` is planned to launch on [Hookit](https://www.hookit.fun/), a Uniswap V4 hook venue. Reference addresses, recorded and **not called**:
+Ink mainnet `$MIMIQ` is planned to launch on [Hookit](https://www.hookit.fun/), a Uniswap V4 hook venue. Reference addresses, recorded and **not called**:
 
 | Piece | Address |
 | --- | --- |
 | Uniswap V4 PoolManager | `0x360e68faccca8ca495c1b759fd9eee466db9fb32` |
 | Universal Router | `0x112908dac86e20e7241b0927479ea3bf935d1fa0` |
 
-Ink mainnet deploy uses `DeployInkMainnet` and an existing Hookit `$MIMQ` address. It does not deploy a mock token or mock meme pools. `InkVenue` routes allowlisted tokens through HookitRouterV3 with a live quote and a 3% slippage cap. The engine watches those allowlisted tokens and the Hookit router. The Hookit fee claimer is off unless `HOOKIT_CLAIM=1`, reads `feeEscrow()` from `MasterLaunchHook` on every run, and defaults to `DRY_RUN`. Hookit `$MIMQ` is planned with a 1% base fee plus a 2% Fixed Hook Tax (3% total swap fee), 100% Hook to Creator, Buyback Vesting off, so 2.6% of swap volume in ETH reaches FeeEscrow from day 1.
+Ink mainnet deploy uses `DeployInkMainnet` and an existing Hookit `$MIMIQ` address. It does not deploy a mock token or mock meme pools. `InkVenue` routes allowlisted tokens through HookitRouterV3 with a live quote and a 3% slippage cap. The engine watches those allowlisted tokens and the Hookit router. The Hookit fee claimer is off unless `HOOKIT_CLAIM=1`, reads `feeEscrow()` from `MasterLaunchHook` on every run, and defaults to `DRY_RUN`. Hookit `$MIMIQ` is planned with a 1% base fee plus a 2% Fixed Hook Tax (3% total swap fee), 100% Hook to Creator, Buyback Vesting off, so 2.6% of swap volume in ETH reaches FeeEscrow from day 1.
 
 Elysium mainnet still has the earlier Montra reference addresses, recorded and **not called**:
 
@@ -83,12 +83,12 @@ The hot operator key cannot add whitelist targets. Only the owner can. Pause blo
 Factory and registry.
 
 - `activate()` — the holder (`msg.sender`) opts in. Not paused, no living Mimiq, `holderValueUsd(msg.sender) >= $50`. Protocol contracts and Mimiq wallets cannot call it. Reentrancy-guarded.
-- `spawn(holder)` — operator recovery path with the same mint rules. The engine does **not** call it. A `$MIMQ` transfer never auto-spawns.
+- `spawn(holder)` — operator recovery path with the same mint rules. The engine does **not** call it. A `$MIMIQ` transfer never auto-spawns.
 - `kill(holder, reason)` — operator. Does **not** read price. Sweeps the native coin, asks the distributor to recycle, burns the NFT.
 - `walletOf`, `cloneOf` (same address), `echoOf` (token id, or 0).
 - `setOperator`, `pause` / `unpause`.
 
-`holderValueUsd` is balance × $MIMQ spot in the native coin × native/USD.
+`holderValueUsd` is balance × $MIMIQ spot in the native coin × native/USD.
 
 ### Router
 
@@ -118,7 +118,7 @@ Pure modules, all unit-tested:
 
 | Module | Rule |
 | --- | --- |
-| `decisions.ts` / `sizing.ts` | 20% of the native coin, $1 minimum, 2% liquidity cap, 5 minute age, liquidity floor, creator ban, buy-fee above normal, one buy per coin, proportional sell, $MIMQ included |
+| `decisions.ts` / `sizing.ts` | 20% of the native coin, $1 minimum, 2% liquidity cap, 5 minute age, liquidity floor, creator ban, buy-fee above normal, one buy per coin, proportional sell, $MIMIQ included |
 | `death.ts` | Kill only after a balance decrease that leaves value under $10. Exact $10 stays. Price-only moves stay. |
 | `gas.ts` | Spend up to 5% of observed `FeesDeposited` totals. The next wei is refused. Skips do not spend gas. |
 | `winners.ts` | Alive, profit, at least one trade. Sort by day trading PnL, then percent gain, then older Mimiq. CSV export. |
@@ -127,13 +127,13 @@ Pure modules, all unit-tested:
 
 Day trading PnL is realized profit on sells that day (average cost, so older bags are costed correctly) plus the mark-to-market of coins bought that day and still held. Fee claims are not profit.
 
-The engine indexes `Spawned` events from Bay. A wallet that activates on mimiqo.xyz is tracked as a living Mimiq, its trades are watched and copied, and the $10 death rule still applies. `$MIMQ` `Transfer` events do not spawn. Passive buyers, snipers, and bots never auto-mint, dilute the fee pool, or spend operator gas.
+The engine indexes `Spawned` events from Bay. A wallet that activates on mimiqo.xyz is tracked as a living Mimiq, its trades are watched and copied, and the $10 death rule still applies. `$MIMIQ` `Transfer` events do not spawn. Passive buyers, snipers, and bots never auto-mint, dilute the fee pool, or spend operator gas.
 
 The process defaults to watch-only. `ENGINE_EXECUTE=1` plus `OPERATOR_PRIVATE_KEY` is required before it will send, and it re-reads `eth_chainId` and refuses a mismatch with the selected profile.
 
 ## Website
 
-Next.js. The feed, Activate / My Mimiq, `/mimiq/<wallet>`, winners with a CSV download, and a plain-language guide. `/me` connects an injected EVM wallet, switches to the active profile, reads `$MIMQ` balance and `Bay.holderValueUsd`, and lets a qualified holder call `Bay.activate()`. `/api/contracts` returns `chainId`, `chainName`, `nativeSymbol`, `rpcUrl`, `explorerUrl`, and the deployed addresses. With no live engine, the pages show a labeled sample day in the same sentence shape the engine writes.
+Next.js. The feed, Activate / My Mimiq, `/mimiq/<wallet>`, winners with a CSV download, and a plain-language guide. `/me` connects an injected EVM wallet, switches to the active profile, reads `$MIMIQ` balance and `Bay.holderValueUsd`, and lets a qualified holder call `Bay.activate()`. `/api/contracts` returns `chainId`, `chainName`, `nativeSymbol`, `rpcUrl`, `explorerUrl`, and the deployed addresses. With no live engine, the pages show a labeled sample day in the same sentence shape the engine writes.
 
 ## Trust
 

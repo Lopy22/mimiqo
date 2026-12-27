@@ -77,20 +77,20 @@ function extraEvents(symbol: string): Array<Pick<Entry, "kind" | "tokenSymbol" |
   {
     kind: "spawn",
     name: "New wallet",
-    tokenSymbol: "MIMQ",
-    reason: "Activated a Mimiq on mimiqo.xyz. This wallet holds at least $50 of $MIMQ and chose to put a Mimiq to work.",
+    tokenSymbol: "MIMIQ",
+    reason: "Activated a Mimiq on mimiqo.xyz. This wallet holds at least $50 of $MIMIQ and chose to put a Mimiq to work.",
   },
   {
     kind: "hold",
     name: "Dee",
-    tokenSymbol: "MIMQ",
+    tokenSymbol: "MIMIQ",
     reason: "Left it alive. The price fell, but the holder did not sell or transfer. Price drops alone never kill a Mimiq.",
   },
   {
     kind: "death",
     name: "Dee",
-    tokenSymbol: "MIMQ",
-    reason: "This Mimiq dies. The holder sold or transferred $MIMQ and now holds less than $10.",
+    tokenSymbol: "MIMIQ",
+    reason: "This Mimiq dies. The holder sold or transferred $MIMIQ and now holds less than $10.",
     amount: "under $10",
   },
   {

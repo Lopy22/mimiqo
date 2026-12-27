@@ -151,7 +151,7 @@ export function TradeTable({ rows, title = "Copy tape", compact = false, showUsd
                 <td data-label="Action"><span className={`pill pill-${row.kind}${row.kind === "death" ? " pill-recycle" : ""}`}>{(row.groupCount ?? 1) > 1 ? `${ACTION[row.kind]} × ${row.groupCount}` : ACTION[row.kind]}</span></td>
                 <td className="mono" data-label="Market">{row.tokenSymbol}</td>
                 <td className="num mono" data-label="Size">{(row.groupCount ?? 1) > 1 ? "—" : showUsd && row.kind !== "copy_sell" ? <EthUsd label={formatTradeAmount(row, symbol)} ethUsd={ethUsd} /> : formatTradeAmount(row, symbol)}</td>
-                {!showQuiet ? null : <td className="col-note" data-label="Log" title={row.reason}>{(row.groupCount ?? 1) > 1 ? `Hold × ${row.groupCount} · ${row.tokenSymbol} — All living holders kept $MIMQ` : note}</td>}
+                {!showQuiet ? null : <td className="col-note" data-label="Log" title={row.reason}>{(row.groupCount ?? 1) > 1 ? `Hold × ${row.groupCount} · ${row.tokenSymbol} — All living holders kept $MIMIQ` : note}</td>}
               </tr>
               );
             })}

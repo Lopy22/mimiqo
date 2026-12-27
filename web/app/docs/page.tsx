@@ -15,8 +15,8 @@ export default function DocsPage() {
   const STEPS: { kicker: string; title: string; body: string; diagram: ReactNode }[] = [
     {
       kicker: "01",
-      title: "Hold $50 of $MIMQ",
-      body: `The dollar value uses the ${symbol} price and the $MIMQ pool. Holding $50 is the ticket. It does not mint a Mimiq by itself. A wallet can have one living Mimiq. After it dies, holding $50 again is enough to activate a new one. The dead one never comes back.`,
+      title: "Hold $50 of $MIMIQ",
+      body: `The dollar value uses the ${symbol} price and the $MIMIQ pool. Holding $50 is the ticket. It does not mint a Mimiq by itself. A wallet can have one living Mimiq. After it dies, holding $50 again is enough to activate a new one. The dead one never comes back.`,
       diagram: (
         <svg viewBox="0 0 64 40" aria-hidden>
           <rect x="4" y="8" width="36" height="24" rx="2" fill="none" stroke="#2ee6c7" />
@@ -66,7 +66,7 @@ export default function DocsPage() {
     {
       kicker: "05",
       title: "Under $10, it dies",
-      body: "Only a sale or transfer that leaves less than $10 of $MIMQ kills the Mimiq. A price drop, with the tokens unmoved, does not.",
+      body: "Only a sale or transfer that leaves less than $10 of $MIMIQ kills the Mimiq. A price drop, with the tokens unmoved, does not.",
       diagram: (
         <svg viewBox="0 0 64 40" aria-hidden>
           <path d="M6 28h52" stroke="#93a09c" />
@@ -104,7 +104,7 @@ export default function DocsPage() {
       <header className="page-head">
         <p className="eyebrow">Rules</p>
         <h1>How a wallet activates a Mimiq.</h1>
-        <p className="hero-copy">$MIMQ is the coin. A Mimiq is yours. {symbol} is what that Mimiq spends while it is alive. Activation is opt-in on mimiqo.xyz. A transfer of $MIMQ never creates a Mimiq on its own.</p>
+        <p className="hero-copy">$MIMIQ is the coin. A Mimiq is yours. {symbol} is what that Mimiq spends while it is alive. Activation is opt-in on mimiqo.xyz. A transfer of $MIMIQ never creates a Mimiq on its own.</p>
         <p className="hero-copy">
           Official updates:{" "}
           <a className="text-link" href="https://x.com/Mimiqo_xyz" target="_blank" rel="noopener noreferrer">@Mimiqo_xyz</a>

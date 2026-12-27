@@ -29,11 +29,11 @@ export function Hero({
         <p className="eyebrow">{shownChain} · chain {shownId}</p>
         <h1>Activate a Mimiq. It trades this wallet’s tape.</h1>
         <p className="hero-copy">
-          Hold at least $50 of $MIMQ, paste your wallet address on /me, and click Activate. No wallet connection is needed.
+          Hold at least $50 of $MIMIQ, paste your wallet address on /me, and click Activate. No wallet connection is needed.
           Buying the coin does not mint a Mimiq by itself.
           Each buy the wallet makes is copied with 20% of the Mimiq’s {shownSymbol}.
           Each sale is copied in the same share.
-          The Mimiq dies only if that wallet sells or transfers $MIMQ and has less than $10 left.
+          The Mimiq dies only if that wallet sells or transfers $MIMIQ and has less than $10 left.
         </p>
         <div className="hero-actions">
           <Link className="btn btn-primary" href="/me#activate">Activate Mimiq</Link>
@@ -47,7 +47,7 @@ export function Hero({
           <p className="eyebrow">Live book</p>
           <strong>No Mimiqs activated yet</strong>
           <p className="hero-copy">
-            No Mimiqs activated yet — hold $50 of $MIMQ and activate the first Mimiq on <Link className="text-link" href="/me">/me</Link>.
+            No Mimiqs activated yet — hold $50 of $MIMIQ and activate the first Mimiq on <Link className="text-link" href="/me">/me</Link>.
           </p>
           <Link className="btn btn-primary" href="/me#activate">Activate the first Mimiq</Link>
         </div>
