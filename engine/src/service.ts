@@ -154,6 +154,7 @@ export async function runTick(input: {
   span?: bigint;
 }): Promise<{ state: EngineState; actions: PlannedAction[]; sent: number }> {
   const profile = resolveProfile();
+  const echoTokenLower = input.addresses.echoToken.toLowerCase();
   const chainId = await input.client.getChainId();
   assertLiveChain(chainId, profile);
   const head = await input.client.getBlockNumber();
@@ -209,11 +210,11 @@ export async function runTick(input: {
   const swapLogs = [...swaps];
   const watchTokens = new Set(swapTokens);
   if (resolveProfile().chainId === 57073) {
-    for (const token of input.addresses.supportedTokens) watchTokens.add(token);
+    for (const token of input.addresses.supportedTokens) watchTokens.add(token.toLowerCase());
   }
   for (const token of watchTokens) {
-    if (token === input.addresses.echoToken && swapTokens.includes(token)) continue;
-    if (token === input.addresses.echoToken) continue;
+    if (token.toLowerCase() === echoTokenLower && swapTokens.includes(token)) continue;
+    if (token.toLowerCase() === echoTokenLower) continue;
     const tokenLogs = await input.client.getLogs({ address: token as ViemAddress, event: transferEvent, fromBlock: from, toBlock: to });
     for (const log of tokenLogs) {
       transfers.push({
@@ -252,7 +253,7 @@ export async function runTick(input: {
   const holderBalances = new Map<string, bigint>();
   for (const holder of holders) {
     for (const token of uniqueSwapTokens) {
-      if (token === input.addresses.echoToken) continue;
+      if (token.toLowerCase() === echoTokenLower) continue;
       const touched = transfers.some((t) => t.token === token && (t.from === holder || t.to === holder));
       if (!touched) continue;
       const bal = await input.client.readContract({ address: token as ViemAddress, abi: erc20Abi, functionName: "balanceOf", args: [holder as ViemAddress] });
@@ -264,7 +265,7 @@ export async function runTick(input: {
   for (const echo of input.state.echoes) {
     if (!echo.alive) continue;
     echo.positionHype = echo.positionHype ?? {};
-    const tokens = new Set<string>([...Object.keys(echo.positions), ...echo.copied, ...uniqueSwapTokens.filter((t) => t !== input.addresses.echoToken)]);
+    const tokens = new Set<string>([...Object.keys(echo.positions), ...echo.copied, ...uniqueSwapTokens.filter((t) => t.toLowerCase() !== echoTokenLower)]);
     for (const token of tokens) {
       const bal = await input.client.readContract({ address: token as ViemAddress, abi: erc20Abi, functionName: "balanceOf", args: [echo.wallet as ViemAddress] });
       echo.positions[token] = bal.toString();
@@ -294,8 +295,9 @@ export async function runTick(input: {
     venue: input.addresses.venue,
     venues: [input.addresses.router, input.addresses.hookitRouter, input.addresses.poolManager].filter(Boolean) as string[],
     balanceOf: (holder, token) => {
-      const echo = input.state.echoes.find((item) => item.holder === holder.toLowerCase());
-      if (token.toLowerCase() === input.addresses.echoToken) return echo?.echoBalance ?? 0n;
+      const echo = input.state.echoes.find((item) => item.holder === holder.toLowerCase() && item.alive)
+        ?? input.state.echoes.find((item) => item.holder === holder.toLowerCase());
+      if (token.toLowerCase() === echoTokenLower) return echo?.echoBalance ?? 0n;
       return holderBalances.get(`${holder.toLowerCase()}:${token.toLowerCase()}`) ?? 0n;
     },
   }).map((trade) => ({ ...trade, at: Math.floor(Date.now() / 1000) }));
@@ -334,16 +336,24 @@ export async function runTick(input: {
       functionName: "balanceOf",
       args: [holder as ViemAddress],
     });
-    const previous = input.state.echoes.find((echo) => echo.holder === holder)?.echoBalance;
-    const moved = transfers.some((transfer) => transfer.token === input.addresses.echoToken && (transfer.from === holder || transfer.to === holder));
-    if (!moved || previous === undefined || previous === balance) continue;
+    const echo = input.state.echoes.find((item) => item.holder === holder && item.alive)
+      ?? input.state.echoes.find((item) => item.holder === holder);
+    const balanceChanged = echo !== undefined && echo.echoBalance !== balance;
+    const stuckZero = Boolean(echo?.alive && balance === 0n);
+    if (!balanceChanged && !stuckZero) continue;
     const value = await input.client.readContract({
       address: input.addresses.bay,
       abi: bayAbi,
       functionName: "holderValueUsd",
       args: [holder as ViemAddress],
     });
-    echoMoves.push({ id: `move-${holder}-${to}`, holder: holder as Address, balanceBefore: previous, balanceAfter: balance, valueUsdAfter: value });
+    echoMoves.push({
+      id: `move-${holder}-${to}`,
+      holder: holder as Address,
+      balanceBefore: echo && echo.echoBalance > 0n ? echo.echoBalance : 1n,
+      balanceAfter: balance,
+      valueUsdAfter: value,
+    });
   }
 
   const priceChecks = [];
@@ -355,11 +365,12 @@ export async function runTick(input: {
     ]);
     const echo = input.state.echoes.find((item) => item.holder === holder && item.alive)
       ?? input.state.echoes.find((item) => item.holder === holder);
-    if (echo?.alive && !echoMoves.some((move) => move.holder === holder)) {
+    const moved = echoMoves.some((move) => move.holder === holder);
+    if (echo?.alive && !moved) {
       priceChecks.push({ holder: holder as Address, balance, valueUsd: value });
     }
     if (echo) {
-      echo.echoBalance = balance;
+      if (!moved) echo.echoBalance = balance;
       echo.echoValueUsd = value.toString();
     }
   }
