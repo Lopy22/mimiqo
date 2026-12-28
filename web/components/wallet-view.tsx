@@ -10,6 +10,7 @@ import { TradeTable } from "@/components/trade-table";
 import { useLive } from "@/components/live-provider";
 import { formatBagAmount } from "@/lib/amounts";
 import { EthUsd } from "@/components/eth-usd";
+import { MimiqBalance } from "@/components/mimiq-balance";
 import { echoesFor, entriesFor, findEcho, markUrl, shortAddress } from "@/lib/present";
 
 function dollars(label: string): number | null {
@@ -96,7 +97,7 @@ export function WalletView({ wallet, life }: { wallet: string; life?: string }) 
             <CopyLink url={pageUrl} />
           </div>
           <dl className="kv">
-            <div><dt>{symbol} balance</dt><dd><EthUsd label={echo.nativeBalance ?? echo.hypeBalance} ethUsd={ethUsd} /></dd></div>
+            <div><dt>{symbol} balance</dt><dd><MimiqBalance echo={echo} symbol={symbol} ethUsd={ethUsd} /></dd></div>
             <div><dt>$MIMIQ held</dt><dd>{echo.echoValueUsd}</dd></div>
             <div><dt>Day PnL</dt><dd><EthUsd label={echo.dayPnlHype} ethUsd={ethUsd} /></dd></div>
             <div><dt>Trades</dt><dd>{echo.tradeCount}</dd></div>

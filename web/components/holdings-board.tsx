@@ -6,6 +6,7 @@ import { MimiqDetail } from "@/components/mimiq-detail";
 import { Sigil } from "@/components/sigil";
 import { useLive } from "@/components/live-provider";
 import { withUsdLabel } from "@/lib/amounts";
+import { MimiqBalance, mimiqHeldLabel } from "@/components/mimiq-balance";
 import { latestKill, lifeKey } from "@/lib/arena";
 import { callSign } from "@/lib/broker";
 import { type EchoProfile } from "@/lib/present";
@@ -107,13 +108,14 @@ export function HoldingsBoard() {
                 type="button"
                 className={echo.alive ? "mimiq-cell is-alive" : "mimiq-cell is-dead"}
                 onClick={() => setOpenKey(lifeKey(echo))}
-                aria-label={`${callSign(echo.holder)} ${echo.alive ? "alive" : "dead"} ${gridPercent(echo)}`}
+                aria-label={`${callSign(echo.holder)} ${echo.alive ? "alive" : "dead"} ${mimiqHeldLabel(echo, book.nativeSymbol ?? "ETH")} ${gridPercent(echo)}`}
               >
                 <span className="mimiq-cell-id">{callSign(echo.holder)}</span>
                 <span className={echo.alive ? "mimiq-face alive lg" : "mimiq-face dead lg"}>
                   <Sigil address={echo.holder} seed={seed} salt={seed} retired={!echo.alive} size={112} />
                   {echo.alive ? <i className="life-dot live" /> : null}
                 </span>
+                <MimiqBalance echo={echo} symbol={book.nativeSymbol ?? "ETH"} ethUsd={book.ethUsd ?? book.nativeUsd} compact />
                 <span className={`mimiq-cell-pnl ${pnlClass(echo)}`}>
                   {gridPercent(echo)}
                 </span>

@@ -1026,6 +1026,31 @@ tr.is-new td { animation: row-in 520ms ease; }
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
+.mimiq-card-balance, .mimiq-balance {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.mimiq-card-balance strong, .mimiq-balance strong {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.mimiq-card-balance small, .mimiq-balance small,
+.mimiq-card-balance em, .mimiq-balance em {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-style: normal;
+  line-height: 1.3;
+}
+.mimiq-card-balance.is-swept, .mimiq-balance.is-swept {
+  color: #ff8b9a;
+  font-size: 13px;
+}
+.member-stats .mimiq-balance { justify-items: start; text-align: left; }
+.mimiq-drawer-stats .mimiq-balance { justify-items: start; text-align: left; }
 .mimiq-face, .tape-face {
   position: relative;
   display: grid;

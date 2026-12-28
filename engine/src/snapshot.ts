@@ -1,6 +1,6 @@
 import { resolveProfile, rpcUrlFor } from "./chain.js";
 import { DEFAULTS } from "./config.js";
-import { formatEventAmount, formatHype, formatTokenAmount, formatUsd } from "./format.js";
+import { formatCardHype, formatEventAmount, formatHype, formatTokenAmount, formatUsd } from "./format.js";
 import type { EngineState, PublicEvent } from "./loop.js";
 import { dayTradingPnl, rankWinners, utcDayStart } from "./winners.js";
 
@@ -10,6 +10,10 @@ function weiNumber(value: string | undefined): number {
 
 function nativeLabel(wei: bigint, symbol: string): string {
   return `${formatHype(wei)} ${symbol}`;
+}
+
+function cardLabel(wei: bigint, symbol: string): string {
+  return `${formatCardHype(wei)} ${symbol}`;
 }
 
 function winnerShareLabel(): string {
@@ -51,6 +55,7 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
     });
     const bagValue = Object.values(echo.positionHype ?? {}).reduce((sum, value) => sum + BigInt(value || "0"), 0n);
     const pending = BigInt(echo.pendingFees ?? "0");
+    const held = echo.hypeBalance + pending;
     const portfolio = echo.hypeBalance + bagValue;
     const positions = Object.entries(echo.positions)
       .filter(([, amount]) => BigInt(amount) > 0n)
@@ -66,12 +71,13 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
       tokenId: echo.tokenId ? `0x${echo.tokenId.replace(/^0x/i, "").padStart(echo.tokenId.replace(/^0x/i, "").length > 40 ? 64 : 40, "0")}` : echo.tokenId,
       alive: echo.alive,
       spawnedAt: new Date(echo.spawnedAt * 1000).toISOString(),
-      hypeBalance: `${formatHype(echo.hypeBalance)} ${symbol}`,
-      nativeBalance: `${formatHype(echo.hypeBalance)} ${symbol}`,
+      hypeBalance: cardLabel(echo.hypeBalance, symbol),
+      nativeBalance: cardLabel(echo.hypeBalance, symbol),
+      heldBalance: cardLabel(held, symbol),
       echoValueUsd: formatUsd(BigInt(echo.echoValueUsd ?? "0")),
       positions,
       portfolioValue: nativeLabel(portfolio, symbol),
-      pendingFees: nativeLabel(pending, symbol),
+      pendingFees: cardLabel(pending, symbol),
       dayPnlHype: `${formatHype(pnl.pnl)} ${symbol}`,
       tradeCount: pnl.tradeCount,
       percentLabel: `${(Number(pnl.percentBps) / 100).toFixed(0)}%`,

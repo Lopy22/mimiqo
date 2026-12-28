@@ -50,6 +50,57 @@ describe("engine api", () => {
     expect(snap.scorecard.livingCount).toBe(1);
     expect(snap.scorecard.deadCount).toBe(0);
     expect(snap.scorecard.avgLivingBalance).toBe(1);
+    expect(snap.echoes[0]?.hypeBalance).toBe("1.0000 ETH");
+    expect(snap.echoes[0]?.heldBalance).toBe("1.0000 ETH");
+    expect(snap.echoes[0]?.pendingFees).toBe("0.0000 ETH");
+  });
+
+  it("shows each Mimiq wallet ETH plus claimable distributor rewards on the card balance", () => {
+    const state = emptyState();
+    state.echoes = [
+      {
+        holder: HOLDER,
+        wallet: WALLET,
+        alive: true,
+        everSpawned: true,
+        spawnedAt: 1_700_000_000,
+        echoBalance: 10n * WAD,
+        hypeBalance: 4_980_000_000_000_000n, // 0.00498 ETH
+        echoValueUsd: "0",
+        positions: {},
+        positionHype: {},
+        pendingFees: 1_200_000_000_000_000n.toString(), // 0.0012 ETH
+        copied: [],
+        symbolByToken: {},
+      },
+    ];
+    const snap = snapshotOf(state, 1_763_000_000, 10, 12);
+    expect(snap.echoes[0]?.nativeBalance).toBe("0.0050 ETH");
+    expect(snap.echoes[0]?.pendingFees).toBe("0.0012 ETH");
+    expect(snap.echoes[0]?.heldBalance).toBe("0.0062 ETH");
+  });
+
+  it("formats a zero Mimiq wallet balance as 0.0000 ETH", () => {
+    const state = emptyState();
+    state.echoes = [
+      {
+        holder: HOLDER,
+        wallet: WALLET,
+        alive: true,
+        everSpawned: true,
+        spawnedAt: 1_700_000_000,
+        echoBalance: 0n,
+        hypeBalance: 0n,
+        echoValueUsd: "0",
+        positions: {},
+        positionHype: {},
+        copied: [],
+        symbolByToken: {},
+      },
+    ];
+    const snap = snapshotOf(state, 1_763_000_000, 10, 12);
+    expect(snap.echoes[0]?.hypeBalance).toBe("0.0000 ETH");
+    expect(snap.echoes[0]?.heldBalance).toBe("0.0000 ETH");
   });
 
   it("exports zero survival counters when no Mimiq has activated", () => {

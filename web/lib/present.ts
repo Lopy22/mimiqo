@@ -27,6 +27,7 @@ export type EchoProfile = {
   spawnedAt: string;
   hypeBalance: string;
   nativeBalance?: string;
+  heldBalance?: string;
   echoValueUsd: string;
   positions: Position[];
   portfolioValue?: string;

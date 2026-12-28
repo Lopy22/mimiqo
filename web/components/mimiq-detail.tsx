@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Sigil } from "@/components/sigil";
 import { formatBagAmount, formatTradeAmount } from "@/lib/amounts";
 import { EthUsd } from "@/components/eth-usd";
+import { MimiqBalance } from "@/components/mimiq-balance";
 import { sweptLabel } from "@/lib/arena";
 import { callSign } from "@/lib/broker";
 import { explorerAddress } from "@/lib/chain";
@@ -129,7 +130,7 @@ export function MimiqDetail({
           </div>
           <div>
             <dt>{symbol}</dt>
-            <dd>{echo.alive ? <EthUsd label={balance} ethUsd={ethUsd} /> : isZeroNative(balance) ? "Swept" : <EthUsd label={balance} ethUsd={ethUsd} />}</dd>
+            <dd>{echo.alive ? <MimiqBalance echo={echo} symbol={symbol} ethUsd={ethUsd} /> : isZeroNative(balance) ? "Swept" : <EthUsd label={balance} ethUsd={ethUsd} />}</dd>
           </div>
           <div>
             <dt>Trades</dt>

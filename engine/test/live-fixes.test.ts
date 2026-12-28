@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { claimDustWei, gasWeiPerAction, profileById } from "../src/chain.js";
-import { formatHype } from "../src/format.js";
+import { formatCardHype, formatHype } from "../src/format.js";
 import { emptyLedger, noteFees, trySpendGas } from "../src/gas.js";
 import { applyStep, emptyState, type Address, type EchoState } from "../src/loop.js";
 import { sizeBuy } from "../src/sizing.js";
@@ -98,6 +98,9 @@ describe("small ETH formatting and min-buy messages", () => {
     expect(formatHype(89_000_000_000_000n)).toBe("0.000089");
     expect(formatHype(0n)).toBe("0.0000");
     expect(formatHype(WAD)).toBe("1.0000");
+    expect(formatCardHype(0n)).toBe("0.0000");
+    expect(formatCardHype(4_980_000_000_000_000n)).toBe("0.0050");
+    expect(formatCardHype(5n * 10n ** 15n)).toBe("0.0050");
   });
 
   it("uses the profile minimum in skip reasons", () => {

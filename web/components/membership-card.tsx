@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { BrokerPortrait } from "@/components/broker-portrait";
+import { MimiqBalance } from "@/components/mimiq-balance";
+import { useLive } from "@/components/live-provider";
 import { brokerOf, callSign, type Broker } from "@/lib/broker";
 import { markUrl, shortAddress, type EchoProfile } from "@/lib/present";
 
@@ -16,6 +20,9 @@ function Emblem({ kind }: { kind: Broker["emblem"] }) {
 }
 
 export function MembershipCard({ echo, featured = false }: { echo: EchoProfile; featured?: boolean }) {
+  const live = useLive();
+  const symbol = live.book.nativeSymbol ?? "ETH";
+  const ethUsd = live.book.ethUsd ?? live.book.nativeUsd;
   const broker = brokerOf(echo.tokenId ?? echo.holder);
   const tone = echo.alive ? broker.materialColor : "#ff5d73";
   return (
@@ -61,7 +68,7 @@ export function MembershipCard({ echo, featured = false }: { echo: EchoProfile; 
         </div>
         <div>
           <dt>Balance</dt>
-          <dd>{echo.alive ? echo.hypeBalance : "Swept"}</dd>
+          <dd><MimiqBalance echo={echo} symbol={symbol} ethUsd={ethUsd} /></dd>
         </div>
         <div>
           <dt>Trades</dt>

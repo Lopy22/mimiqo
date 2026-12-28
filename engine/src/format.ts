@@ -33,6 +33,16 @@ export function formatEventAmount(
   return `${native} ${nativeSymbol}`;
 }
 
+/** Four decimal places for Mimiq card balances. Zero is always `0.0000`. */
+export function formatCardHype(wei: bigint): string {
+  const sign = wei < 0n ? "-" : "";
+  const value = wei < 0n ? -wei : wei;
+  const scaled = (value * 10_000n + WAD / 2n) / WAD;
+  const whole = scaled / 10_000n;
+  const frac = scaled % 10_000n;
+  return `${sign}${whole}.${frac.toString().padStart(4, "0")}`;
+}
+
 export function formatHype(wei: bigint): string {
   const sign = wei < 0n ? "-" : "";
   const value = wei < 0n ? -wei : wei;

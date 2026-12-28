@@ -102,3 +102,15 @@ export function formatEthValue(value: number, symbol: string): string {
   if (abs < 0.01) return `${sign}${trimFrac(abs, 6)} ${symbol}`;
   return `${sign}${abs.toFixed(4)} ${symbol}`;
 }
+
+/** Card balances always show four decimals, including `0.0000 ETH`. */
+export function formatCardBalance(label: string | undefined, symbol: string): string {
+  const amount = parseNativeAmount(label);
+  if (amount === null || !Number.isFinite(amount)) return `0.0000 ${symbol}`;
+  return `${amount.toFixed(4)} ${symbol}`;
+}
+
+export function cardBalancePositive(label: string | undefined): boolean {
+  const amount = parseNativeAmount(label);
+  return amount !== null && Number.isFinite(amount) && amount > 0;
+}
