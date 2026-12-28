@@ -7,7 +7,7 @@ import {IVenue} from "../interfaces/IVenue.sol";
 import {MockERC20} from "./MockERC20.sol";
 
 /// @title MockVenue
-/// @notice Constant-product launchpad used on Elysium testnet, where Montra is not deployed.
+/// @notice Constant-product launchpad used on testnet, where the mainnet hook venue is not deployed.
 ///         Tracks creator and creation time, charges a buy fee and a normal fee, and sends fees
 ///         to the Distributor. Swap emits a Swap event; the token emits Transfer.
 contract MockVenue is IVenue {
@@ -169,7 +169,16 @@ contract MockVenue is IVenue {
         return hypeGross - fee;
     }
 
+    function swapHypeForTokens(address token, uint256 minOut, address to, uint256 deadline) external payable returns (uint256 amountOut) {
+        require(deadline >= block.timestamp, "deadline");
+        return _buy(token, minOut, to);
+    }
+
     function swapHypeForTokens(address token, uint256 minOut, address to) external payable returns (uint256 amountOut) {
+        return _buy(token, minOut, to);
+    }
+
+    function _buy(address token, uint256 minOut, address to) internal returns (uint256 amountOut) {
         Pool storage pool = pools[token];
         require(pool.exists, "market");
         require(to != address(0), "to");
@@ -187,8 +196,16 @@ contract MockVenue is IVenue {
         emit Swap(msg.sender, token, true, msg.value, amountOut, pool.buyFeeBps);
     }
 
-    function swapTokensForHype(address token, uint256 amountIn, uint256 minOut, address to)
+    function swapTokensForHype(address token, uint256 amountIn, uint256 minOut, address to, uint256 deadline)
         external
+        returns (uint256 amountOut)
+    {
+        require(deadline >= block.timestamp, "deadline");
+        return swapTokensForHype(token, amountIn, minOut, to);
+    }
+
+    function swapTokensForHype(address token, uint256 amountIn, uint256 minOut, address to)
+        public
         returns (uint256 amountOut)
     {
         Pool storage pool = pools[token];

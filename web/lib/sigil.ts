@@ -269,7 +269,7 @@ export function sigilMarkup(options: SigilOptions): string {
   </g>
   ${legend ? wreath() : ""}`;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="460" viewBox="0 0 400 460" role="img" aria-label="${retired ? "Retired sigil" : "Mimiq sigil"}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="460" viewBox="0 0 400 460" role="img" aria-label="${retired ? "Dead Mimiq sigil" : "Mimiq sigil"}">
   <defs>
     ${filter}
     <clipPath id="${id}c"><path d="${cut}"/></clipPath>

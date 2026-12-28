@@ -1,7 +1,7 @@
 import { getBook, winnersToCsv } from "@/lib/book";
 
-export function GET() {
-  const csv = winnersToCsv(getBook());
+export async function GET() {
+  const csv = winnersToCsv(await getBook());
   return new Response(csv, {
     headers: {
       "content-type": "text/csv; charset=utf-8",

@@ -1,7 +1,9 @@
+import { normalizeMimiqId } from "@/lib/present";
 import { rasterSigil } from "@/lib/raster";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
+  const raw = (await context.params).id;
+  const id = normalizeMimiqId(raw);
   if (!/^0x[a-fA-F0-9]{40,64}$/.test(id)) {
     return new Response("That is not a Mimiq id.", { status: 400 });
   }

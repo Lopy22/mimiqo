@@ -5,7 +5,7 @@ import type { BuyContext, Decision, SellContext, SpawnContext } from "./types.js
 /**
  * Decide whether to copy one holder buy.
  * Order: dead, holder created the coin, too young, thin pool, anti-snipe fee,
- * already copied once, then size. $MIMQ is not excluded.
+ * already copied once, then size. $MIMIQ is not excluded.
  */
 export function decideBuy(ctx: BuyContext): Decision {
   if (!ctx.echoAlive) {
@@ -29,7 +29,7 @@ export function decideBuy(ctx: BuyContext): Decision {
     return {
       kind: "skip",
       code: "liquidity_below_floor",
-      reason: "Skipped. The pool's HYPE liquidity is under the configured floor.",
+      reason: `Skipped. The pool's ${ctx.nativeSymbol ?? "HYPE"} liquidity is under the configured floor.`,
     };
   }
   if (ctx.buyFeeBps > ctx.normalFeeBps) {
@@ -54,6 +54,7 @@ export function decideBuy(ctx: BuyContext): Decision {
     minBuyUsdWad: ctx.minBuyUsdWad,
     liquidityHype: ctx.liquidityHype,
     maxLiquidityBps: ctx.maxLiquidityBps,
+    nativeSymbol: ctx.nativeSymbol,
   });
   if (!sized.ok) {
     return { kind: "skip", code: sized.code, reason: sized.reason };
@@ -101,19 +102,19 @@ export function decideSpawn(ctx: SpawnContext): Decision {
     return {
       kind: "skip",
       code: "below_mint",
-      reason: "No Mimiq yet. This wallet holds less than $50 of $MIMQ.",
+      reason: "No Mimiq yet. This wallet holds less than $50 of $MIMIQ.",
     };
   }
   if (ctx.everSpawned) {
     return {
       kind: "spawn",
       code: "spawn_next",
-      reason: "Minted a new Mimiq. The last one is dead, and this wallet holds at least $50 of $MIMQ again.",
+      reason: "Minted a new Mimiq. The last one is dead, and this wallet holds at least $50 of $MIMIQ again.",
     };
   }
   return {
     kind: "spawn",
     code: "spawn",
-    reason: "Minted a Mimiq. This wallet holds at least $50 of $MIMQ, and it has never had a Mimiq before.",
+    reason: "Minted a Mimiq. This wallet holds at least $50 of $MIMIQ, and it has never had a Mimiq before.",
   };
 }

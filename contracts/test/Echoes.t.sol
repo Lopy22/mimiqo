@@ -46,6 +46,7 @@ contract EchoesTest is Test {
     receive() external payable {}
 
     function setUp() public {
+        vm.warp(1_700_000_000);
         vm.deal(address(this), 1_000 ether);
 
         oracle = new MockPriceOracle(HYPE_USD);
@@ -76,6 +77,7 @@ contract EchoesTest is Test {
 
         hook = new MockLaunchHook();
         adapter = new MontraFeeAdapter(address(distributor), address(hook), address(this));
+        bay.checkpointPrice();
     }
 
     function _bagForUsd(uint256 usdWad) internal pure returns (uint256) {
@@ -217,6 +219,117 @@ contract EchoesTest is Test {
         bay.kill(ada, "operator decision, not a price trigger");
         assertEq(bay.walletOf(ada), address(0));
         assertTrue(wallet != address(0));
+    }
+
+    /*//////////////////////////////////////////////////////////////
+                              ACTIVATE
+    //////////////////////////////////////////////////////////////*/
+
+    function test_activateMintsWhenHolderHasFiftyDollars() public {
+        echoToken.mint(ada, _bagForUsd(50e18));
+        address predicted = bay.predictWallet(ada);
+
+        vm.prank(ada, ada);
+        address wallet = bay.activate();
+
+        assertEq(wallet, predicted);
+        assertEq(bay.walletOf(ada), wallet);
+        assertEq(bay.echoOf(ada), uint256(uint160(ada)));
+        assertEq(echoNft.ownerOf(uint256(uint160(ada))), ada);
+        assertTrue(echoNft.locked(uint256(uint160(ada))));
+        assertEq(MimiqWallet(payable(wallet)).holder(), ada);
+        assertTrue(bay.isMimiqWallet(wallet));
+        assertTrue(distributor.living(ada));
+    }
+
+    function test_activateRevertsBelowFiftyDollars() public {
+        echoToken.mint(ada, _bagForUsd(50e18) - 1);
+        vm.prank(ada, ada);
+        vm.expectRevert(bytes("below $50"));
+        bay.activate();
+        assertEq(bay.walletOf(ada), address(0));
+    }
+
+    function test_activateRevertsWhenAlreadyLiving() public {
+        echoToken.mint(ada, _bagForUsd(50e18));
+        vm.prank(ada, ada);
+        bay.activate();
+        echoToken.mint(ada, _bagForUsd(50e18));
+        vm.prank(ada, ada);
+        vm.expectRevert(bytes("live"));
+        bay.activate();
+        assertEq(echoNft.balanceOf(ada), 1);
+    }
+
+    function test_activateRevertsWhilePaused() public {
+        echoToken.mint(ada, _bagForUsd(50e18));
+        bay.pause();
+        vm.prank(ada, ada);
+        vm.expectRevert(bytes("paused"));
+        bay.activate();
+        bay.unpause();
+        vm.prank(ada, ada);
+        assertTrue(bay.activate() != address(0));
+    }
+
+    function test_activateAfterDeathGetsNewTokenAndWallet() public {
+        uint256 firstId = uint256(uint160(ada));
+        echoToken.mint(ada, _bagForUsd(50e18));
+        vm.prank(ada, ada);
+        address firstWallet = bay.activate();
+        bay.kill(ada, "holder fell under $10");
+
+        echoToken.mint(ada, _bagForUsd(50e18));
+        address predicted = bay.predictWallet(ada);
+        vm.prank(ada, ada);
+        address secondWallet = bay.activate();
+        uint256 secondId = bay.echoOf(ada);
+
+        assertTrue(secondId != firstId);
+        assertTrue(secondId != 0);
+        assertTrue(echoNft.dead(firstId));
+        assertEq(echoNft.ownerOf(secondId), ada);
+        assertEq(secondWallet, predicted);
+        assertTrue(secondWallet != firstWallet);
+        assertEq(bay.walletOf(ada), secondWallet);
+        assertEq(MimiqWallet(payable(secondWallet)).holder(), ada);
+        assertTrue(bay.isMimiqWallet(firstWallet));
+        assertTrue(distributor.living(ada));
+    }
+
+    function test_protocolContractsAndMimiqWalletsCannotActivate() public {
+        echoToken.mint(address(bay), _bagForUsd(80e18));
+        vm.prank(address(bay), address(bay));
+        vm.expectRevert(bytes("holder"));
+        bay.activate();
+
+        echoToken.mint(address(distributor), _bagForUsd(80e18));
+        vm.prank(address(distributor), address(distributor));
+        vm.expectRevert(bytes("holder"));
+        bay.activate();
+
+        echoToken.mint(ada, _bagForUsd(50e18));
+        vm.prank(ada, ada);
+        address wallet = bay.activate();
+        echoToken.mint(wallet, _bagForUsd(80e18));
+        vm.prank(wallet, wallet);
+        vm.expectRevert(bytes("holder"));
+        bay.activate();
+
+        bay.kill(ada, "wind down");
+        echoToken.mint(wallet, _bagForUsd(80e18));
+        vm.prank(wallet, wallet);
+        vm.expectRevert(bytes("holder"));
+        bay.activate();
+    }
+
+    function test_activateDoesNotLetAStrangerMintForSomeoneElse() public {
+        echoToken.mint(ada, _bagForUsd(50e18));
+        vm.prank(stranger, stranger);
+        vm.expectRevert(bytes("below $50"));
+        bay.activate();
+        assertEq(bay.walletOf(ada), address(0));
+        assertEq(bay.walletOf(stranger), address(0));
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -510,9 +623,12 @@ contract EchoesTest is Test {
         winners[2] = cid;
         distributor.payWinners(winners);
 
-        assertEq(bay.walletOf(ada).balance, potEach);
-        assertEq(bay.walletOf(bo).balance, potEach);
-        assertEq(bay.walletOf(cid).balance, potEach);
+        assertEq(ada.balance, potEach);
+        assertEq(bo.balance, potEach);
+        assertEq(cid.balance, potEach);
+        assertEq(bay.walletOf(ada).balance, 0);
+        assertEq(bay.walletOf(bo).balance, 0);
+        assertEq(bay.walletOf(cid).balance, 0);
 
         // The parameter is not hard-coded into the payout. Owner can change it.
         distributor.setWinnerShareBps(2000);
@@ -523,7 +639,68 @@ contract EchoesTest is Test {
         distributor.setWinnerShareBps(0);
 
         winners[2] = ada;
+        vm.warp(block.timestamp + 1 days);
         vm.expectRevert(bytes("duplicate"));
+        distributor.payWinners(winners);
+    }
+
+    function test_payWinnersPaysPersonalWalletsNotMimiqWallets() public {
+        _spawn(ada);
+        _spawn(bo);
+        distributor.deposit{value: 100 ether}();
+        uint256 each = ((50 ether * distributor.winnerShareBps()) / 10_000) / 2;
+
+        address[] memory winners = new address[](2);
+        winners[0] = ada;
+        winners[1] = bo;
+        distributor.payWinners(winners);
+
+        assertEq(ada.balance, each);
+        assertEq(bo.balance, each);
+        assertEq(bay.walletOf(ada).balance, 0);
+        assertEq(bay.walletOf(bo).balance, 0);
+    }
+
+    function test_revertingHolderFallsBackToPendingPrizeWithoutBlockingOthers() public {
+        RevertingHolder blocked = new RevertingHolder(bay, echoToken);
+        echoToken.mint(address(blocked), _bagForUsd(50e18));
+        bay.spawn(address(blocked));
+        _spawn(ada);
+        _spawn(bo);
+        distributor.deposit{value: 100 ether}();
+        uint256 each = ((50 ether * distributor.winnerShareBps()) / 10_000) / 3;
+
+        address[] memory winners = new address[](3);
+        winners[0] = address(blocked);
+        winners[1] = ada;
+        winners[2] = bo;
+        distributor.payWinners(winners);
+
+        assertEq(ada.balance, each);
+        assertEq(bo.balance, each);
+        assertEq(address(blocked).balance, 0);
+        assertEq(distributor.pendingPrizes(address(blocked)), each);
+        assertEq(bay.walletOf(ada).balance, 0);
+
+        blocked.claim(distributor);
+        assertEq(distributor.pendingPrizes(address(blocked)), 0);
+        assertEq(address(blocked).balance, each);
+    }
+
+    function test_deadMimiqCannotBePaidAPrize() public {
+        _spawn(ada);
+        _spawn(bo);
+        distributor.deposit{value: 100 ether}();
+        bay.kill(ada, "sold under $10");
+
+        address[] memory winners = new address[](1);
+        winners[0] = ada;
+        vm.expectRevert(bytes("not living"));
+        distributor.payWinners(winners);
+
+        winners[0] = address(0);
+        vm.warp(block.timestamp + 1 days);
+        vm.expectRevert(bytes("holder"));
         distributor.payWinners(winners);
     }
 
@@ -538,7 +715,7 @@ contract EchoesTest is Test {
         address sink = makeAddr("sink");
 
         vm.prank(stranger);
-        vm.expectRevert(bytes("auth"));
+        vm.expectRevert(bytes("owner"));
         distributor.emergencyWithdraw(sink, 1 ether);
 
         vm.expectEmit(true, true, false, true);
@@ -549,10 +726,9 @@ contract EchoesTest is Test {
 
         bay.setOperator(hot);
         vm.prank(hot);
-        vm.expectEmit(true, true, false, true);
-        emit Distributor.EmergencyWithdraw(hot, sink, 2 ether);
+        vm.expectRevert(bytes("owner"));
         distributor.emergencyWithdraw(sink, 2 ether);
-        assertEq(sink.balance, 3 ether);
+        assertEq(sink.balance, 1 ether);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -645,10 +821,12 @@ contract EchoesTest is Test {
         // 20 HYPE and 1,000 stable => 0.02 HYPE per stable => $50 per HYPE.
         venue.addLiquidity{value: 20 ether}(address(stable), 1_000 ether);
 
-        PoolPriceOracle poolOracle = new PoolPriceOracle(address(venue), address(stable));
+        PoolPriceOracle poolOracle = new PoolPriceOracle(address(venue), address(stable), 1 hours, 1e18, 1_000_000e18);
+        poolOracle.poke();
         assertEq(poolOracle.hypePriceUsd(), 50e18);
 
         bay.setOracle(address(poolOracle));
+        bay.checkpointPrice();
         // ECHO spot is 1 HYPE, and HYPE is $50, so 1 ECHO is $50. Exactly the mint line.
         echoToken.mint(ada, 1 ether);
         assertEq(bay.holderValueUsd(ada), 50e18);
@@ -670,5 +848,29 @@ contract EchoesTest is Test {
             if (matchAll) return true;
         }
         return false;
+    }
+}
+
+contract RevertingHolder {
+    Bay internal immutable bay;
+    MockERC20 internal immutable token;
+    bool public reject = true;
+
+    constructor(Bay bay_, MockERC20 token_) {
+        bay = bay_;
+        token = token_;
+    }
+
+    receive() external payable {
+        if (reject) revert("nope");
+    }
+
+    function activate() external {
+        bay.activate();
+    }
+
+    function claim(Distributor distributor) external {
+        reject = false;
+        distributor.claimPendingPrize();
     }
 }

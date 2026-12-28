@@ -24,6 +24,7 @@ export function detectHolderTrades(input: {
   txFrom: string;
   router: string;
   venue: string;
+  venues?: string[];
   transfers: TokenTransfer[];
   swapTokens: string[];
   tracked: string[];
@@ -31,7 +32,7 @@ export function detectHolderTrades(input: {
   const tracked = new Set(input.tracked.map((a) => a.toLowerCase()));
   const swapped = new Set(input.swapTokens.map((a) => a.toLowerCase()));
   const router = input.router.toLowerCase();
-  const venue = input.venue.toLowerCase();
+  const venues = new Set([input.venue, ...(input.venues ?? [])].map((a) => a.toLowerCase()).filter(Boolean));
   const totals = new Map<string, DetectedTrade>();
 
   for (const transfer of input.transfers) {
@@ -39,7 +40,7 @@ export function detectHolderTrades(input: {
     const from = transfer.from.toLowerCase();
     const to = transfer.to.toLowerCase();
     const touchesVenue =
-      swapped.has(token) || from === router || to === router || from === venue || to === venue;
+      swapped.has(token) || from === router || to === router || venues.has(from) || venues.has(to);
     if (!touchesVenue || transfer.amount <= 0n) continue;
 
     const fromTracked = tracked.has(from);

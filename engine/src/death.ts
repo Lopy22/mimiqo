@@ -1,7 +1,7 @@
 import type { DeathContext, Decision } from "./types.js";
 
 /**
- * A Mimiq dies only when the holder sells or transfers $MIMQ and what remains is worth under $10.
+ * A Mimiq dies only when the holder sells or transfers $MIMIQ and what remains is worth under $10.
  * A price move with no balance change never kills. Exactly $10 stays alive.
  */
 export function decideDeath(ctx: DeathContext): Decision {
@@ -13,7 +13,7 @@ export function decideDeath(ctx: DeathContext): Decision {
       kind: "hold",
       code: "balance_up",
       reason:
-        "Left it alive. The holder gained $MIMQ. Only a sale or transfer that drops them under $10 can kill a Mimiq.",
+        "Left it alive. The holder gained $MIMIQ. Only a sale or transfer that drops them under $10 can kill a Mimiq.",
     };
   }
 
@@ -30,7 +30,7 @@ export function decideDeath(ctx: DeathContext): Decision {
     return {
       kind: "hold",
       code: "unchanged",
-      reason: "Left it alive. The holder did not sell or transfer $MIMQ.",
+      reason: "Left it alive. The holder did not sell or transfer $MIMIQ.",
     };
   }
 
@@ -38,13 +38,13 @@ export function decideDeath(ctx: DeathContext): Decision {
     return {
       kind: "hold",
       code: "still_above",
-      reason: "Left it alive. The holder moved $MIMQ, and what they have left is still worth at least $10.",
+      reason: "Left it alive. The holder moved $MIMIQ, and what they have left is still worth at least $10.",
     };
   }
 
   return {
     kind: "death",
     code: "death",
-    reason: "This Mimiq dies. The holder sold or transferred $MIMQ and now holds less than $10.",
+    reason: "This Mimiq dies. The holder sold or transferred $MIMIQ and now holds less than $10.",
   };
 }

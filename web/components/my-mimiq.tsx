@@ -1,15 +1,19 @@
 "use client";
 
+import Link from "next/link";
+import { ActivatePanel } from "@/components/activate-panel";
 import { EchoSearch } from "@/components/echo-search";
 import { MembershipCard } from "@/components/membership-card";
 import { useLive } from "@/components/live-provider";
 import type { EchoProfile } from "@/lib/present";
 
-const RULES = [
-  ["Activate", "$50 of $MIMQ. One living broker. After it dies, $50 mints a new one."],
-  ["On duty", "20% of the broker’s HYPE, at least $1, capped at 2% of the pool."],
-  ["Retire", "Only after a sale or transfer leaves under $10. The dead one never comes back."],
-];
+function rules(symbol: string, minBuy: string) {
+  return [
+    ["Activate", "Hold $50 of $MIMIQ, paste that wallet address, then click Activate Mimiq. No wallet connection is needed. Buying the coin does not mint a Mimiq."],
+    ["Alive", `20% of the Mimiq’s ${symbol}, at least ${minBuy}, capped at 2% of the pool.`],
+    ["Dead", "Only after a sale or transfer leaves under $10. The dead one never comes back."],
+  ];
+}
 
 function currentEchoes(echoes: EchoProfile[]): EchoProfile[] {
   const chosen = new Map<string, EchoProfile>();
@@ -27,14 +31,18 @@ export function MyMimiq() {
     <div className="stack">
       <header className="page-head">
         <p className="eyebrow">Your wallet</p>
-        <h1>Activate your broker.</h1>
+        <h1>Activate your Mimiq.</h1>
         <p className="hero-copy">
-          Paste the wallet that holds $MIMQ. If it has never had a broker and holds at least $50, Mimiqo puts one on duty.
+          One living Mimiq per wallet. After it dies, hold $50 of $MIMIQ again and activate a new life. The dead one stays dead.
         </p>
       </header>
+      <ActivatePanel />
+      <p className="form-hint">
+        Daily prizes and pending prize claims are on <Link className="text-link" href="/winners">Winners</Link>.
+      </p>
       <EchoSearch />
       <section className="rule-row">
-        {RULES.map(([title, body]) => (
+        {rules(book.nativeSymbol ?? "ETH", book.chainId === 763373 ? "$0.05" : "$1").map(([title, body]) => (
           <article key={title}>
             <h2>{title}</h2>
             <p>{body}</p>
@@ -43,7 +51,7 @@ export function MyMimiq() {
       </section>
       <section className="stack">
         <header className="block-head">
-          <h2>Brokers in this book</h2>
+          <h2>Mimiqs in this book</h2>
           <span>{currentEchoes(book.echoes).length}</span>
         </header>
         <div className="card-grid">

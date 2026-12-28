@@ -15,6 +15,8 @@ contract MimiqWallet {
     event Executed(address indexed target, uint256 value, bytes data);
     event Approved(address indexed token, address indexed spender, uint256 amount);
     event Swept(address indexed to, uint256 amount);
+    event TokenSwept(address indexed token, address indexed to, uint256 amount);
+    event SweepTokenFailed(address indexed token);
 
     constructor() {
         // Lock the implementation so nobody can initialize the logic contract itself.
@@ -96,5 +98,39 @@ contract MimiqWallet {
             require(ok, "sweep");
         }
         emit Swept(to, amount);
+    }
+
+    /// @notice Send the whole balance of one ERC-20. Only Bay, and only as part of kill().
+    ///         A reverting token does not revert the kill. It emits SweepTokenFailed instead.
+    function sweepToken(address token, address to) external onlyBay returns (uint256 amount) {
+        return _sweepToken(token, to, false);
+    }
+
+    /// @notice Recover an ERC-20 left in a dead wallet. Only the Bay owner, and only to tokenTreasury.
+    function sweepERC20(address token) external returns (uint256 amount) {
+        address owner_ = IBay(bay).owner();
+        require(msg.sender == owner_ && IBay(bay).walletOf(holder) != address(this), "auth");
+        address to = IBay(bay).tokenTreasury();
+        if (to == address(0)) to = owner_;
+        return _sweepToken(token, to, true);
+    }
+
+    function _sweepToken(address token, address to, bool strict) internal returns (uint256 amount) {
+        require(token != address(0) && to != address(0), "args");
+        (bool okBal, bytes memory balRet) = token.staticcall(abi.encodeWithSignature("balanceOf(address)", address(this)));
+        if (!okBal || balRet.length < 32) {
+            if (strict) revert("balance");
+            emit SweepTokenFailed(token);
+            return 0;
+        }
+        amount = abi.decode(balRet, (uint256));
+        if (amount == 0) return 0;
+        (bool ok, bytes memory ret) = token.call(abi.encodeWithSignature("transfer(address,uint256)", to, amount));
+        if (!ok || (ret.length != 0 && !abi.decode(ret, (bool)))) {
+            if (strict) revert("sweep token");
+            emit SweepTokenFailed(token);
+            return 0;
+        }
+        emit TokenSwept(token, to, amount);
     }
 }

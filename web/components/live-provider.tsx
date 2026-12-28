@@ -45,13 +45,14 @@ export function useLive(): LiveValue {
   return value;
 }
 
-const EXTRA: Array<Pick<Entry, "kind" | "tokenSymbol" | "reason" | "amount" | "name">> = [
+function extraEvents(symbol: string): Array<Pick<Entry, "kind" | "tokenSymbol" | "reason" | "amount" | "name">> {
+  return [
   {
     kind: "copy_buy",
     name: "Ada",
     tokenSymbol: "KELP",
-    reason: "Copied the buy with 20% of this Mimiq's HYPE (0.6400 HYPE).",
-    amount: "0.64 HYPE",
+    reason: `Copied the buy with 20% of this Mimiq's ${symbol} (0.6400 ${symbol}).`,
+    amount: `0.64 ${symbol}`,
   },
   {
     kind: "skip",
@@ -69,27 +70,27 @@ const EXTRA: Array<Pick<Entry, "kind" | "tokenSymbol" | "reason" | "amount" | "n
   {
     kind: "claim",
     name: "All living",
-    tokenSymbol: "HYPE",
+    tokenSymbol: symbol,
     reason: "A fee drop just landed. Half stays with the treasury. Half is shared by every living Mimiq.",
-    amount: "0.50 HYPE",
+    amount: `0.50 ${symbol}`,
   },
   {
     kind: "spawn",
     name: "New wallet",
-    tokenSymbol: "MIMQ",
-    reason: "Minted a Mimiq. This wallet holds at least $50 of $MIMQ, and it has never had a Mimiq before.",
+    tokenSymbol: "MIMIQ",
+    reason: "Activated a Mimiq on mimiqo.xyz. This wallet holds at least $50 of $MIMIQ and chose to put a Mimiq to work.",
   },
   {
     kind: "hold",
     name: "Dee",
-    tokenSymbol: "MIMQ",
+    tokenSymbol: "MIMIQ",
     reason: "Left it alive. The price fell, but the holder did not sell or transfer. Price drops alone never kill a Mimiq.",
   },
   {
     kind: "death",
     name: "Dee",
-    tokenSymbol: "MIMQ",
-    reason: "This Mimiq dies. The holder sold or transferred $MIMQ and now holds less than $10.",
+    tokenSymbol: "MIMIQ",
+    reason: "This Mimiq dies. The holder sold or transferred $MIMIQ and now holds less than $10.",
     amount: "under $10",
   },
   {
@@ -98,7 +99,8 @@ const EXTRA: Array<Pick<Entry, "kind" | "tokenSymbol" | "reason" | "amount" | "n
     tokenSymbol: "NOVA",
     reason: "Skipped. The buy fee is 30.00% and the pool's normal fee is 1.00%. That is an anti-snipe window.",
   },
-];
+  ];
+}
 
 function holderFor(book: Book, name: string): string {
   const known = book.echoes.find((echo) => echo.name === name)?.holder;
@@ -110,13 +112,14 @@ function holderFor(book: Book, name: string): string {
 export function LiveProvider({ book, children }: { book: Book; children: ReactNode }) {
   const reduce = usePrefersReducedMotion();
   const [events, setEvents] = useState<Entry[]>(book.entries);
-  const [linkedBook, setLinkedBook] = useState<Book | null>(null);
+  const [linkedBook, setLinkedBook] = useState<Book | null>(book.mode === "live" ? book : null);
   const [pulse, setPulse] = useState<Pulse | null>(null);
-  const [hypeCopied, setHypeCopied] = useState(18.4);
-  const [fees, setFees] = useState(6.2);
-  const [block, setBlock] = useState<number | null>(null);
-  const [blockLive, setBlockLive] = useState(false);
-  const [latencyMs, setLatencyMs] = useState<number | null>(null);
+  const liveStart = book.mode === "live";
+  const [hypeCopied, setHypeCopied] = useState(book.stats?.hypeCopied ?? (liveStart ? 0 : 18.4));
+  const [fees, setFees] = useState(book.stats?.fees ?? (liveStart ? 0 : 6.2));
+  const [block, setBlock] = useState<number | null>(book.stats?.block ?? null);
+  const [blockLive, setBlockLive] = useState(typeof book.stats?.block === "number");
+  const [latencyMs, setLatencyMs] = useState<number | null>(book.stats?.latencyMs ?? null);
   const script = useRef(0);
   const seen = useRef(new Set(book.entries.map((entry) => entry.id)));
   const scrolling = useRef(false);
@@ -159,7 +162,7 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
       }
       if (!stop) {
         setBlockLive(false);
-        setBlock((current) => (current ?? 12_480_200) + 1);
+        if (book.mode !== "live") setBlock((current) => (current ?? 12_480_200) + 1);
         setLatencyMs(null);
       }
     };
@@ -171,7 +174,7 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
       stop = true;
       window.clearInterval(timer);
     };
-  }, [book.rpcUrl]);
+  }, [book.mode, book.rpcUrl]);
 
   useEffect(() => {
     let cancelled = false;
@@ -181,10 +184,30 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
 
     const apply = (next: Book & { stats?: { hypeCopied?: number; fees?: number; block?: number | null; latencyMs?: number | null } }) => {
       window.clearTimeout(timer);
-      setLinkedBook({ ...book, ...next, mode: "live" });
+      setLinkedBook({
+        ...book,
+        ...next,
+        nativeUsd: typeof (next as Book).ethUsd === "number"
+          ? (next as Book).ethUsd
+          : typeof (next as Book).nativeUsd === "number"
+            ? (next as Book).nativeUsd
+            : book.ethUsd ?? book.nativeUsd,
+        ethUsd: typeof (next as Book).ethUsd === "number"
+          ? (next as Book).ethUsd
+          : typeof (next as Book).nativeUsd === "number"
+            ? (next as Book).nativeUsd
+            : book.ethUsd ?? book.nativeUsd,
+        mode: "live",
+        echoes: Array.isArray(next.echoes) ? next.echoes : [],
+        entries: Array.isArray(next.entries) ? next.entries : [],
+        winners: Array.isArray(next.winners) ? next.winners : [],
+      });
       setEvents(next.entries ?? []);
       if (typeof next.stats?.hypeCopied === "number") setHypeCopied(next.stats.hypeCopied);
+      else setHypeCopied(0);
       if (typeof next.stats?.fees === "number") setFees(next.stats.fees);
+      else if (typeof next.stats?.totalFeesCollected === "number") setFees(next.stats.totalFeesCollected);
+      else setFees(0);
       if (typeof next.stats?.block === "number") {
         setBlock(next.stats.block);
         setBlockLive(true);
@@ -208,7 +231,8 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
         timer = window.setTimeout(push, 200);
         return;
       }
-      const template = EXTRA[script.current % EXTRA.length];
+      const extras = extraEvents(book.nativeSymbol ?? "ETH");
+      const template = extras[script.current % extras.length];
       script.current += 1;
       const holder = holderFor(book, template.name);
       const entry: Entry = {
@@ -254,14 +278,18 @@ export function LiveProvider({ book, children }: { book: Book; children: ReactNo
         source.onerror = () => {
           source?.close();
           if (cancelled) return;
-          setLinkedBook(null);
-          timer = window.setTimeout(push, 900);
+          if (book.mode !== "live") {
+            setLinkedBook(null);
+            timer = window.setTimeout(push, 900);
+          }
           retry = window.setTimeout(() => void connect(), 10000);
         };
       } catch {
         if (cancelled) return;
-        setLinkedBook(null);
-        timer = window.setTimeout(push, reduce ? 8000 : 7000);
+        if (book.mode !== "live") {
+          setLinkedBook(null);
+          timer = window.setTimeout(push, reduce ? 8000 : 7000);
+        }
         retry = window.setTimeout(() => void connect(), 10000);
       }
     };

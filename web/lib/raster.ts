@@ -11,6 +11,8 @@ function svgPng(svg: string, width: number, height: number) {
 
 /** Small WebP of a sigil. The hero keeps the live vector; this is for rows and the grid. */
 export async function rasterSigil(id: string, retired: boolean, width: number): Promise<Buffer> {
+  const hex = id.replace(/^0x/i, "");
+  id = `0x${hex.padStart(hex.length > 40 ? 64 : 40, "0")}`;
   const key = `${id.toLowerCase()}:${retired ? 1 : 0}:${width}`;
   const hit = cache.get(key);
   if (hit) return hit;

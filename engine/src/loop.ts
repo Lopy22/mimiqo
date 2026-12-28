@@ -1,14 +1,14 @@
-import { decideBuy, decideSell, decideSpawn } from "./decisions.js";
+import { decideBuy, decideSell } from "./decisions.js";
 import { decideDeath } from "./death.js";
 import { trySpendGas, type Ledger } from "./gas.js";
-import { DEFAULTS } from "./config.js";
+import { engineDefaults } from "./config.js";
+import { formatEventAmount, formatHype } from "./format.js";
 import type { Fill } from "./winners.js";
 import { dayTradingPnl, rankWinners, utcDayStart } from "./winners.js";
 
 export type Address = `0x${string}`;
 
 export type PlannedAction =
-  | { type: "spawn"; holder: Address }
   | { type: "copy_buy"; holder: Address; wallet: Address; token: Address; hypeIn: bigint; minOut: bigint }
   | { type: "approve"; holder: Address; wallet: Address; token: Address; amount: bigint }
   | { type: "copy_sell"; holder: Address; wallet: Address; token: Address; tokenIn: bigint; minOut: bigint }
@@ -24,10 +24,16 @@ export type EchoState = {
   spawnedAt: number;
   echoBalance: bigint;
   hypeBalance: bigint;
+  /** Holder $MIMIQ USD value, 18-decimal wad, stored as a decimal string. */
+  echoValueUsd: string;
   positions: Record<string, string>;
+  /** HYPE value of each position, in wei, stored as a decimal string. */
+  positionHype: Record<string, string>;
   copied: string[];
   symbolByToken: Record<string, string>;
   tokenId?: string;
+  /** Unclaimed fee/recycle share still sitting in the distributor, wei string. */
+  pendingFees?: string;
 };
 
 export type PublicEvent = {
@@ -53,7 +59,15 @@ export type EngineState = {
   gasSpent: string;
   hypeCopied: string;
   lastWinnerDay: number;
-  pendingSpawns: string[];
+  /** Native coin swept from dead Mimiqs, wei string. */
+  recycled?: string;
+  treasuryBalance?: string;
+  echoLiability?: string;
+  /** Unclaimed Hookit FeeEscrow ETH, wei string. Kept across a failed RPC read. */
+  unclaimedFees?: string;
+  feeEscrowAddress?: string | null;
+  /** Live ETH/USD from the price oracle, when the last read succeeded. */
+  ethUsd?: number;
 };
 
 export type MarketView = {
@@ -90,8 +104,6 @@ export type StepInput = {
   }[];
   /** Same balance, new dollar value. Must never kill. */
   priceChecks: { holder: Address; balance: bigint; valueUsd: bigint }[];
-  /** Holders who are not yet a Mimiq but whose bag may have crossed $50. */
-  mintChecks: { holder: Address; everSpawned: boolean; alive: boolean; valueUsd: bigint }[];
   markets: Record<string, MarketView>;
   hypeUsdWad: bigint;
   quoteBuy: (token: Address, hypeIn: bigint) => bigint;
@@ -110,6 +122,8 @@ export type StepInput = {
     mintUsdWad: bigint;
     deathUsdWad: bigint;
     slippageBps: bigint;
+    nativeSymbol: string;
+    claimDustWei: bigint;
   }>;
 };
 
@@ -125,7 +139,11 @@ export function emptyState(): EngineState {
   gasSpent: "0",
   hypeCopied: "0",
   lastWinnerDay: 0,
-  pendingSpawns: [] as string[],
+  recycled: "0",
+  treasuryBalance: "0",
+  echoLiability: "0",
+  unclaimedFees: "0",
+  feeEscrowAddress: null,
 };
 }
 
@@ -151,16 +169,19 @@ function pushEvent(state: EngineState, event: PublicEvent) {
 export function applyStep(raw: EngineState, input: StepInput): { state: EngineState; actions: PlannedAction[] } {
   const state: EngineState = structuredClone(raw);
   const actions: PlannedAction[] = [];
+  const defaults = engineDefaults();
   const cfg = {
-    copyBps: DEFAULTS.copyBps,
-    minBuyUsdWad: DEFAULTS.minBuyUsdWad,
-    minCoinAgeSec: DEFAULTS.minCoinAgeSec,
-    minLiquidityHype: DEFAULTS.minLiquidityHype,
-    maxLiquidityBps: DEFAULTS.maxLiquidityBps,
-    gasFeeBps: DEFAULTS.gasFeeBps,
-    mintUsdWad: DEFAULTS.mintUsdWad,
-    deathUsdWad: DEFAULTS.deathUsdWad,
+    copyBps: defaults.copyBps,
+    minBuyUsdWad: defaults.minBuyUsdWad,
+    minCoinAgeSec: defaults.minCoinAgeSec,
+    minLiquidityHype: defaults.minLiquidityHype,
+    maxLiquidityBps: defaults.maxLiquidityBps,
+    gasFeeBps: defaults.gasFeeBps,
+    mintUsdWad: defaults.mintUsdWad,
+    deathUsdWad: defaults.deathUsdWad,
     slippageBps: 100n,
+    nativeSymbol: defaults.nativeSymbol,
+    claimDustWei: 0n,
     ...input.config,
   };
   let ledger: Ledger = { fees: BigInt(state.fees) + input.feesDeposited, spent: BigInt(state.gasSpent) };
@@ -186,10 +207,14 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
     return true;
   };
 
+  for (const echo of state.echoes) {
+    echo.echoValueUsd = echo.echoValueUsd ?? "0";
+    echo.positionHype = echo.positionHype ?? {};
+  }
+
   for (const born of input.spawned) {
     const holder = addr(born.holder);
     const existing = findEcho(state, holder);
-    state.pendingSpawns = state.pendingSpawns.filter((holder) => holder !== addr(born.holder));
     if (existing) {
       const wallet = addr(born.wallet);
       const replay = state.echoes.some((echo) => echo.holder === holder && echo.wallet === wallet);
@@ -204,7 +229,9 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
           spawnedAt: born.at,
           echoBalance: 0n,
           hypeBalance: 0n,
+          echoValueUsd: "0",
           positions: {},
+          positionHype: {},
           copied: [],
           symbolByToken: {},
           tokenId: born.tokenId,
@@ -216,8 +243,8 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
           name: shortName(holder),
           echoWallet: wallet,
           kind: "spawn",
-          tokenSymbol: "MIMQ",
-          reason: "Minted a new Mimiq. The last one is dead, and this wallet holds at least $50 of $MIMQ again.",
+          tokenSymbol: "MIMIQ",
+          reason: "Activated a new Mimiq on mimiqo.xyz. The last one is dead, and this wallet holds at least $50 of $MIMIQ again.",
         });
         continue;
       }
@@ -234,7 +261,9 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
       spawnedAt: born.at,
       echoBalance: 0n,
       hypeBalance: 0n,
+      echoValueUsd: "0",
       positions: {},
+      positionHype: {},
       copied: [],
       symbolByToken: {},
       tokenId: born.tokenId,
@@ -246,8 +275,8 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
       name: shortName(holder),
       echoWallet: addr(born.wallet),
       kind: "spawn",
-      tokenSymbol: "MIMQ",
-      reason: "Minted a Mimiq. This wallet holds at least $50 of $MIMQ, and it has never had a Mimiq before.",
+      tokenSymbol: "MIMIQ",
+      reason: "Activated a Mimiq on mimiqo.xyz. This wallet holds at least $50 of $MIMIQ and chose to put a Mimiq to work.",
     });
   }
 
@@ -256,21 +285,6 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
     if (!echo) continue;
     echo.alive = false;
     echo.hypeBalance = 0n;
-  }
-
-  for (const check of input.mintChecks) {
-    const holder = addr(check.holder);
-    if (state.pendingSpawns.includes(holder)) continue;
-    const decision = decideSpawn({
-      everSpawned: check.everSpawned || Boolean(findEcho(state, holder)?.everSpawned),
-      alive: check.alive || Boolean(findEcho(state, holder)?.alive),
-      valueUsdWad: check.valueUsd,
-      mintUsdWad: cfg.mintUsdWad,
-    });
-    if (decision.kind !== "spawn") continue;
-    if (!spend(holder, "spawn", "MIMQ")) continue;
-    actions.push({ type: "spawn", holder });
-    state.pendingSpawns.push(holder);
   }
 
   for (const trade of input.trades) {
@@ -298,6 +312,7 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
         hypeUsdWad: input.hypeUsdWad,
         minBuyUsdWad: cfg.minBuyUsdWad,
         maxLiquidityBps: cfg.maxLiquidityBps,
+        nativeSymbol: cfg.nativeSymbol,
       });
       if (decision.kind !== "copy_buy" || decision.amountHype === undefined) {
         record(state, echo, decision.kind, symbol, decision.reason, trade.id);
@@ -348,7 +363,7 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
     const quoted = input.quoteSell(addr(trade.token), decision.amountTokens);
     const floor = minOut(quoted, cfg.slippageBps);
     if (floor === 0n && !input.deferQuotes) {
-      record(state, echo, "skip", symbol, "Skipped. The pool quoted zero HYPE back.", `${trade.id}-quote`);
+      record(state, echo, "skip", symbol, `Skipped. The pool quoted zero ${cfg.nativeSymbol} back.`, `${trade.id}-quote`);
       continue;
     }
     if (!spend(echo.holder, "copy_sell", symbol)) continue;
@@ -390,13 +405,13 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
     if (echo) echo.echoBalance = move.balanceAfter;
     if (!echo || !echo.alive) {
       if (decision.kind === "death") {
-        record(state, { holder: addr(move.holder), wallet: ZERO }, "skip", "MIMQ", "Skipped. This Mimiq is dead.", move.id);
+        record(state, { holder: addr(move.holder), wallet: ZERO }, "skip", "MIMIQ", "Skipped. This Mimiq is dead.", move.id);
       }
       continue;
     }
-    record(state, echo, decision.kind === "death" ? "death" : "hold", "MIMQ", decision.reason, move.id);
+    record(state, echo, decision.kind === "death" ? "death" : "hold", "MIMIQ", decision.reason, move.id);
     if (decision.kind !== "death") continue;
-    if (!unwind(state, echo, actions, input, cfg.slippageBps, spend)) continue;
+    if (!unwind(state, echo, actions, input, cfg.slippageBps, spend, cfg.nativeSymbol)) continue;
     echo.alive = false;
     echo.hypeBalance = 0n;
     echo.positions = {};
@@ -416,7 +431,24 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
     // otherwise identical "left it alive" rows push real copies out of the 200-event feed.
     const last = state.events.find((event) => event.holder === echo.holder);
     if (last && last.kind === "hold" && last.reason === decision.reason) continue;
-    record(state, echo, "hold", "MIMQ", decision.reason, `price-${check.holder}-${input.block}`);
+    record(state, echo, "hold", "MIMIQ", decision.reason, `price-${check.holder}-${input.block}`);
+  }
+
+  for (const echo of state.echoes) {
+    if (!echo.alive) continue;
+    const pending = BigInt(echo.pendingFees ?? "0");
+    if (pending <= cfg.claimDustWei) continue;
+    if (actions.some((action) => action.type === "claim" && action.holder === echo.holder)) continue;
+    if (!spend(echo.holder, "claim", cfg.nativeSymbol)) continue;
+    actions.push({ type: "claim", holder: echo.holder });
+    record(
+      state,
+      echo,
+      "claim",
+      cfg.nativeSymbol,
+      `Claimed ${formatHype(pending)} ${cfg.nativeSymbol} of fee share into this Mimiq's wallet, ready for the next copy.`,
+      `claim-${echo.holder}-${input.block}`,
+    );
   }
 
   const day = utcDayStart(input.now);
@@ -446,7 +478,7 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
       }),
     );
     state.lastWinnerDay = day;
-    if (ranked.length > 0 && spend(addr(ranked[0].holder), "pay", "HYPE")) {
+    if (ranked.length > 0 && spend(addr(ranked[0].holder), "pay", cfg.nativeSymbol)) {
       actions.push({ type: "pay_winners", holders: ranked.map((row) => addr(row.holder)) });
       pushEvent(state, {
         id: `winners-${closedStart}`,
@@ -455,7 +487,7 @@ export function applyStep(raw: EngineState, input: StepInput): { state: EngineSt
         name: "Winners",
         echoWallet: ranked[0].echoWallet,
         kind: "claim",
-        tokenSymbol: "HYPE",
+        tokenSymbol: cfg.nativeSymbol,
         reason: `Paid the daily three. ${ranked.map((row, index) => `${index + 1}. ${shortName(row.holder)}`).join(" ")}`,
       });
     }
@@ -471,6 +503,7 @@ function unwind(
   input: StepInput,
   slippageBps: bigint,
   spend: (holder: Address, kind: string, token: string) => boolean,
+  nativeSymbol: string,
 ): boolean {
   for (const [token, raw] of Object.entries(echo.positions)) {
     const amount = BigInt(raw);
@@ -478,7 +511,8 @@ function unwind(
     const quoted = input.quoteSell(addr(token), amount);
     const floor = minOut(quoted, slippageBps);
     // With deferred quotes the runner fills minOut from the router, so a zero local quote is expected.
-    if ((floor === 0n && !input.deferQuotes) || !spend(echo.holder, "sell", echo.symbolByToken[token] ?? "TOKEN")) return false;
+    if (floor === 0n && !input.deferQuotes) continue;
+    if (!spend(echo.holder, "sell", echo.symbolByToken[token] ?? "TOKEN")) continue;
     actions.push({ type: "approve", holder: echo.holder, wallet: echo.wallet, token: addr(token), amount });
     actions.push({
       type: "copy_sell",
@@ -489,13 +523,15 @@ function unwind(
       minOut: floor,
     });
   }
-  if (!spend(echo.holder, "claim", "HYPE")) return false;
-  actions.push({ type: "claim", holder: echo.holder });
-  if (!spend(echo.holder, "kill", "MIMQ")) return false;
+  const pending = BigInt(echo.pendingFees ?? "0");
+  if (pending > 0n && spend(echo.holder, "claim", nativeSymbol)) {
+    actions.push({ type: "claim", holder: echo.holder });
+  }
+  // Death is mandatory. Ink kill gas is dust and must not wait on the 5% fee cap.
   actions.push({
     type: "kill",
     holder: echo.holder,
-    reason: "Holder sold or transferred $MIMQ and now holds less than $10.",
+    reason: "Holder sold or transferred $MIMIQ and now holds less than $10.",
   });
   void state;
   return true;
@@ -517,10 +553,15 @@ function record(
     holder: echo.holder,
     name: shortName(echo.holder),
     echoWallet: echo.wallet,
-    kind: kind === "copy_buy" || kind === "copy_sell" || kind === "skip" || kind === "death" || kind === "hold" || kind === "spawn" ? kind : "skip",
+    kind: kind === "copy_buy" || kind === "copy_sell" || kind === "skip" || kind === "death" || kind === "hold" || kind === "spawn" || kind === "claim" ? kind : "skip",
     tokenSymbol,
     reason,
-    amount: hype !== undefined ? `${hype}` : tokens !== undefined ? `${tokens}` : undefined,
+    amount: formatEventAmount(
+      hype !== undefined ? `${hype}` : tokens !== undefined ? `${tokens}` : undefined,
+      kind,
+      tokenSymbol,
+      engineDefaults().nativeSymbol,
+    ),
   });
 }
 

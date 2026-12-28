@@ -1,9 +1,12 @@
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
-import type { Book } from "./present";
+import { formatBagAmount, formatTradeAmount } from "./amounts";
+import { bookEthUsd, resolveEthUsd } from "./eth-usd";
+import { normalizeMimiqId, type Book, type Scorecard } from "./present";
+import { publicChain, resolveWebProfile } from "./profile";
 
 export type { Book, EchoProfile, Entry, Kind, Position, Winner } from "./present";
-export { entriesFor, echoesFor, findEcho, isAddress, kindLabel, shortAddress } from "./present";
+export { entriesFor, echoesFor, findEcho, isAddress, kindLabel, markUrl, normalizeMimiqId, shortAddress } from "./present";
 
 const ADA = "0x1111111111111111111111111111111111111111";
 const BO = "0x2222222222222222222222222222222222222222";
@@ -16,12 +19,14 @@ const WDEE = "0xdddddddddddddddddddddddddddddddddddddddd";
 
 export const sampleBook: Book = {
   mode: "sample",
-  chainId: 99801,
-  chainName: "Elysium testnet",
-  rpcUrl: "https://testnet-rpc.elysium.kinetiq.xyz",
-  explorerUrl: "https://testnet.elysium.kinetiq.xyz",
+  chainId: 763373,
+  chainName: "Ink Sepolia",
+  nativeSymbol: "ETH",
+  rpcUrl: "https://rpc-gel-sepolia.inkonchain.com",
+  explorerUrl: "https://explorer-sepolia.inkonchain.com",
   dayLabel: "30 November 2026, UTC",
-  winnerShareLabel: "10% of treasury fees (a setting, default 10%)",
+  winnerShareLabel: "20% of treasury fees",
+  stats: { hypeCopied: 18.4, living: 8, fees: 6.2, block: null, latencyMs: null },
   echoes: [
     {
       holder: ADA,
@@ -36,7 +41,7 @@ export const sampleBook: Book = {
       dayPnlHype: "0 HYPE",
       tradeCount: 0,
       percentLabel: "0%",
-      summary: "Retired. This mask stays dead. The wallet minted a new Mimiq after it held $50 again.",
+      summary: "Dead. This mask stays dead. The wallet activated a new Mimiq after it held $50 again.",
     },
     {
       holder: ADA,
@@ -48,7 +53,7 @@ export const sampleBook: Book = {
       echoValueUsd: "$128.00",
       positions: [
         { symbol: "KELP", amount: "1,240,000", valueHype: "3.10 HYPE" },
-        { symbol: "MIMQ", amount: "1.5", valueHype: "1.50 HYPE" },
+        { symbol: "MIMIQ", amount: "1.5", valueHype: "1.50 HYPE" },
       ],
       dayPnlHype: "4.20 HYPE",
       tradeCount: 3,
@@ -96,7 +101,8 @@ export const sampleBook: Book = {
       dayPnlHype: "9.00 HYPE",
       tradeCount: 4,
       percentLabel: "120%",
-      summary: "Retired. Dee sold $MIMQ down under $10. The bag was sold, the HYPE was shared with the brokers still on duty, and a retired broker cannot win the day.",
+      pendingFees: "0 HYPE",
+      summary: "Dead. Dee sold $MIMIQ down under $10. The bag was sold, the HYPE was shared with the Mimiqs still alive, and a dead Mimiq cannot win the day.",
     },
     {
       holder: "0xa1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
@@ -110,7 +116,7 @@ export const sampleBook: Book = {
       dayPnlHype: "8.40 HYPE",
       tradeCount: 6,
       percentLabel: "44%",
-      summary: "On duty. The largest profit in the book today.",
+      summary: "Alive. The largest profit in the book today.",
     },
     {
       holder: "0xb2c3d4e5f60718293a4b5c6d7e8f901234567801",
@@ -124,7 +130,7 @@ export const sampleBook: Book = {
       dayPnlHype: "2.60 HYPE",
       tradeCount: 2,
       percentLabel: "28%",
-      summary: "On duty. Two careful copies, both still open.",
+      summary: "Alive. Two careful copies, both still open.",
     },
     {
       holder: "0xc3d4e5f60718293a4b5c6d7e8f90123456780102",
@@ -138,7 +144,7 @@ export const sampleBook: Book = {
       dayPnlHype: "0.50 HYPE",
       tradeCount: 1,
       percentLabel: "12%",
-      summary: "On duty. One small copy, still above the floor.",
+      summary: "Alive. One small copy, still above the floor.",
     },
     {
       holder: "0xd4e5f60718293a4b5c6d7e8f9012345678010203",
@@ -152,7 +158,7 @@ export const sampleBook: Book = {
       dayPnlHype: "0.15 HYPE",
       tradeCount: 1,
       percentLabel: "4%",
-      summary: "On duty. Passed more tapes than they copied.",
+      summary: "Alive. Passed more tapes than they copied.",
     },
     {
       holder: "0xe5f60718293a4b5c6d7e8f901234567801020304",
@@ -166,7 +172,7 @@ export const sampleBook: Book = {
       dayPnlHype: "3.10 HYPE",
       tradeCount: 4,
       percentLabel: "36%",
-      summary: "On duty. Four copies, the oldest desk still working.",
+      summary: "Alive. Four copies, the oldest desk still working.",
     },
   ],
   winners: [
@@ -298,8 +304,8 @@ export const sampleBook: Book = {
       name: "Ada",
       echoWallet: WADA,
       kind: "copy_buy",
-      tokenSymbol: "MIMQ",
-      reason: "Copied the buy with 20% of this Mimiq's HYPE (0.9000 HYPE). Mimiqs copy $MIMQ itself, the same as any other coin.",
+      tokenSymbol: "MIMIQ",
+      reason: "Copied the buy with 20% of this Mimiq's HYPE (0.9000 HYPE). Mimiqs copy $MIMIQ itself, the same as any other coin.",
       amount: "0.90 HYPE",
     },
     {
@@ -331,7 +337,7 @@ export const sampleBook: Book = {
       name: "Dee",
       echoWallet: WDEE,
       kind: "hold",
-      tokenSymbol: "MIMQ",
+      tokenSymbol: "MIMIQ",
       reason: "Left it alive. The price fell, but the holder did not sell or transfer. Price drops alone never kill a Mimiq.",
     },
     {
@@ -341,9 +347,9 @@ export const sampleBook: Book = {
       name: "Dee",
       echoWallet: WDEE,
       kind: "death",
-      tokenSymbol: "MIMQ",
-      reason: "This Mimiq dies. The holder sold or transferred $MIMQ and now holds less than $10. Positions were sold, then the HYPE was recycled to the Mimiqs still alive.",
-      amount: "under $10",
+      tokenSymbol: "MIMIQ",
+      reason: "This Mimiq dies. The holder sold or transferred $MIMIQ and now holds less than $10. Positions were sold, then the HYPE was recycled to the Mimiqs still alive.",
+      amount: "1.05 HYPE",
     },
     {
       id: "e14",
@@ -362,8 +368,8 @@ export const sampleBook: Book = {
       name: "New wallet",
       echoWallet: "—",
       kind: "spawn",
-      tokenSymbol: "MIMQ",
-      reason: "Minted a Mimiq. This wallet holds at least $50 of $MIMQ, and it has never had a Mimiq before.",
+      tokenSymbol: "MIMIQ",
+      reason: "Activated a Mimiq on mimiqo.xyz. This wallet holds at least $50 of $MIMIQ and chose to put a Mimiq to work.",
     },
   ],
 };
@@ -376,19 +382,186 @@ export function winnersToCsv(book: Book): string {
   return [header, ...lines].join("\n") + "\n";
 }
 
-export function getBook(): Book {
+function zeroScorecard(symbol: string): Scorecard {
+  const zero = `0.0000 ${symbol}`;
+  return {
+    livingCount: 0,
+    deadCount: 0,
+    totalRecycledNative: 0,
+    totalRecycledEth: 0,
+    totalFeesCollected: 0,
+    treasuryBalance: 0,
+    livingFeePool: 0,
+    totalLivingBalance: 0,
+    avgLivingBalance: 0,
+    recycledLabel: zero,
+    feesLabel: zero,
+    treasuryLabel: zero,
+    livingPoolLabel: zero,
+    avgLivingLabel: zero,
+    totalLivingLabel: zero,
+  };
+}
+
+function scorecardFromBook(book: Book, symbol: string): Scorecard {
+  if (book.scorecard) return book.scorecard;
+  const living = book.echoes.filter((echo) => echo.alive);
+  const dead = book.echoes.filter((echo) => !echo.alive);
+  const parseNative = (label: string | undefined) => {
+    if (!label || /under|\$/i.test(label)) return 0;
+    return Number(String(label).replace(/[^0-9.-]/g, "")) || 0;
+  };
+  const totalLiving = living.reduce((sum, echo) => sum + parseNative(echo.hypeBalance), 0);
+  const recycled = book.entries
+    .filter((entry) => entry.kind === "death")
+    .reduce((sum, entry) => sum + parseNative(entry.amount), 0);
+  const fees = book.stats?.fees ?? book.stats?.totalFeesCollected ?? 0;
+  const treasury = book.stats?.treasuryBalance ?? fees / 2;
+  const avg = living.length === 0 ? 0 : totalLiving / living.length;
+  const fmt = (value: number) => {
+    if (value > 0 && value < 0.01) return `${value.toFixed(6).replace(/0+$/, "").replace(/\.$/, "")} ${symbol}`;
+    return `${value.toFixed(4)} ${symbol}`;
+  };
+  return {
+    livingCount: living.length,
+    deadCount: dead.length,
+    totalRecycledNative: recycled,
+    totalRecycledEth: recycled,
+    totalFeesCollected: fees,
+    treasuryBalance: treasury,
+    livingFeePool: Math.max(0, fees - treasury),
+    totalLivingBalance: totalLiving,
+    avgLivingBalance: avg,
+    recycledLabel: fmt(recycled),
+    feesLabel: fmt(fees),
+    treasuryLabel: fmt(treasury),
+    livingPoolLabel: fmt(Math.max(0, fees - treasury)),
+    avgLivingLabel: fmt(avg),
+    totalLivingLabel: fmt(totalLiving),
+  };
+}
+
+function withChain(book: Book): Book {
+  const chain = publicChain(resolveWebProfile());
+  const symbol = chain.nativeSymbol;
+  const localized = JSON.parse(JSON.stringify(book).replaceAll("HYPE", symbol)) as Book;
+  const next = {
+    ...localized,
+    chainId: chain.chainId,
+    chainName: chain.chainName,
+    nativeSymbol: symbol,
+    nativeUsd: bookEthUsd(localized),
+    ethUsd: bookEthUsd(localized),
+    rpcUrl: chain.rpcUrl,
+    explorerUrl: chain.explorerUrl,
+  };
+  const scorecard = next.mode === "live" && !next.scorecard && next.echoes.length === 0
+    ? zeroScorecard(symbol)
+    : scorecardFromBook(next, symbol);
+  return {
+    ...next,
+    echoes: next.echoes.map((echo) => ({
+      ...echo,
+      holder: echo.holder.startsWith("0x") ? normalizeMimiqId(echo.holder) : echo.holder,
+      tokenId: echo.tokenId ? normalizeMimiqId(echo.tokenId) : echo.tokenId,
+      positions: echo.positions.map((position) => ({
+        ...position,
+        amount: formatBagAmount(position).replace(` ${position.symbol}`, ""),
+      })),
+    })),
+    entries: next.entries.map((entry) => ({
+      ...entry,
+      amount: entry.amount ? formatTradeAmount(entry, symbol) : entry.amount,
+    })),
+    scorecard,
+    stats: {
+      ...next.stats,
+      hypeCopied: next.stats?.hypeCopied ?? 0,
+      living: scorecard.livingCount,
+      fees: scorecard.totalFeesCollected,
+      block: next.stats?.block ?? null,
+      latencyMs: next.stats?.latencyMs ?? null,
+      ...scorecard,
+    },
+  };
+}
+
+async function withEthUsd(book: Book): Promise<Book> {
+  if ((book.nativeSymbol ?? "ETH") !== "ETH") return book;
+  const ethUsd = await resolveEthUsd(book.ethUsd ?? book.nativeUsd);
+  if (!ethUsd) return { ...book, ethUsd: undefined, nativeUsd: undefined };
+  return { ...book, ethUsd, nativeUsd: ethUsd };
+}
+
+export async function attachEthUsd<T extends Record<string, unknown>>(payload: T): Promise<T & { ethUsd?: number; nativeUsd?: number }> {
+  const symbol = typeof payload.nativeSymbol === "string" ? payload.nativeSymbol : "ETH";
+  if (symbol !== "ETH") return payload;
+  const existing = bookEthUsd(payload as { ethUsd?: number; nativeUsd?: number });
+  const ethUsd = await resolveEthUsd(existing);
+  if (!ethUsd) return payload;
+  return { ...payload, ethUsd, nativeUsd: ethUsd };
+}
+
+async function fetchEngineBook(): Promise<Book | null> {
+  const engine = process.env.ENGINE_URL ?? "http://127.0.0.1:8787";
+  try {
+    const response = await fetch(`${engine}/api/state`, { cache: "no-store" });
+    if (!response.ok) return null;
+    const parsed = (await response.json()) as Book & { connected?: boolean };
+    if (parsed.connected === false) return null;
+    if (!parsed || !Array.isArray(parsed.entries) || !Array.isArray(parsed.echoes)) return null;
+    return withEthUsd(withChain({ ...parsed, mode: "live" }));
+  } catch {
+    return null;
+  }
+}
+
+function isMainnetBook(): boolean {
+  const chain = publicChain(resolveWebProfile());
+  return !chain.isTestnet || chain.chainId === 57073 || chain.profile === "ink";
+}
+
+function unavailableBook(): Book {
+  const chain = publicChain(resolveWebProfile());
+  return {
+    mode: "live",
+    chainId: chain.chainId,
+    chainName: chain.chainName,
+    nativeSymbol: chain.nativeSymbol,
+    rpcUrl: chain.rpcUrl,
+    explorerUrl: chain.explorerUrl,
+    dayLabel: "Book unavailable",
+    winnerShareLabel: "20% of treasury fees",
+    stats: { hypeCopied: 0, living: 0, fees: 0, block: null, latencyMs: null },
+    echoes: [],
+    entries: [],
+    winners: [],
+  };
+}
+
+function fallbackBook(): Book {
+  return isMainnetBook() ? unavailableBook() : sampleBook;
+}
+
+export async function getBook(): Promise<Book> {
+  const live = await fetchEngineBook();
+  if (live) return live;
   const livePath = path.join(process.cwd(), "data", "live.json");
   if (existsSync(livePath)) {
     try {
       const parsed = JSON.parse(readFileSync(livePath, "utf8")) as Book;
       if (parsed && Array.isArray(parsed.entries) && Array.isArray(parsed.echoes)) {
-        return { ...parsed, mode: "live" };
+        const chain = publicChain(resolveWebProfile());
+        if (isMainnetBook() && parsed.chainId !== chain.chainId) {
+          return withEthUsd(withChain(unavailableBook()));
+        }
+        return withEthUsd(withChain({ ...parsed, mode: "live" }));
       }
     } catch {
-      return sampleBook;
+      return withEthUsd(withChain(fallbackBook()));
     }
   }
-  return sampleBook;
+  return withEthUsd(withChain(fallbackBook()));
 }
 
 

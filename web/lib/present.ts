@@ -10,6 +10,7 @@ export type Entry = {
   tokenSymbol: string;
   reason: string;
   amount?: string;
+  tx?: string;
 };
 
 export type Position = {
@@ -25,14 +26,60 @@ export type EchoProfile = {
   alive: boolean;
   spawnedAt: string;
   hypeBalance: string;
+  nativeBalance?: string;
+  heldBalance?: string;
   echoValueUsd: string;
   positions: Position[];
+  portfolioValue?: string;
+  pendingFees?: string;
   dayPnlHype: string;
   tradeCount: number;
   percentLabel: string;
   summary: string;
   /** On-chain id. The first life is the holder address. A later life is a different id, so the mask changes. */
   tokenId?: string;
+};
+
+export type Scorecard = {
+  livingCount: number;
+  deadCount: number;
+  totalRecycledNative: number;
+  totalRecycledEth: number;
+  totalFeesCollected: number;
+  treasuryBalance: number;
+  livingFeePool: number;
+  totalLivingBalance: number;
+  avgLivingBalance: number;
+  recycledLabel: string;
+  feesLabel: string;
+  treasuryLabel: string;
+  livingPoolLabel: string;
+  avgLivingLabel: string;
+  totalLivingLabel: string;
+};
+
+export type BookStats = {
+  hypeCopied?: number;
+  living?: number;
+  fees?: number;
+  block?: number | null;
+  latencyMs?: number | null;
+  livingCount?: number;
+  deadCount?: number;
+  totalRecycledNative?: number;
+  totalFeesCollected?: number;
+  treasuryBalance?: number;
+  avgLivingBalance?: number;
+  unclaimedFeesEth?: number;
+  unclaimedFeesLabel?: string;
+  claimedFeesEth?: number;
+  claimedFeesLabel?: string;
+  totalTokenFeesEth?: number;
+  totalTokenFeesLabel?: string;
+  unclaimedFeesUsd?: number | null;
+  claimedFeesUsd?: number | null;
+  totalTokenFeesUsd?: number | null;
+  feeEscrowAddress?: string | null;
 };
 
 export type Winner = {
@@ -52,6 +99,9 @@ export type Book = {
   mode: "sample" | "live";
   chainId: number;
   chainName: string;
+  nativeSymbol?: string;
+  nativeUsd?: number;
+  ethUsd?: number;
   rpcUrl: string;
   explorerUrl: string;
   dayLabel: string;
@@ -59,10 +109,24 @@ export type Book = {
   entries: Entry[];
   echoes: EchoProfile[];
   winners: Winner[];
+  scorecard?: Scorecard;
+  stats?: BookStats;
 };
 
 export function isAddress(value: string): boolean {
   return /^0x[a-fA-F0-9]{40}$/.test(value);
+}
+
+/** Pad a Mimiq id so `/api/mimiq/...` never drops a leading zero after 0x. */
+export function normalizeMimiqId(value: string): string {
+  const hex = value.replace(/^0x/i, "").replace(/[^a-fA-F0-9]/g, "").toLowerCase();
+  if (!hex) return value;
+  if (hex.length <= 40) return `0x${hex.padStart(40, "0")}`;
+  return `0x${hex.padStart(64, "0")}`;
+}
+
+export function markUrl(id: string, retired: boolean, width: number): string {
+  return `/api/mimiq/${normalizeMimiqId(id)}/mark.webp?retired=${retired ? 1 : 0}&w=${width}`;
 }
 
 export function shortAddress(value: string): string {

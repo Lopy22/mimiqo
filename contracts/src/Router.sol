@@ -38,7 +38,7 @@ contract Router is Ownable {
         require(msg.value == amountIn && amountIn > 0, "amount");
         require(minOut > 0, "minOut");
         require(venue.quoteBuy(token, amountIn) >= minOut, "minOut");
-        amountOut = venue.swapHypeForTokens{value: amountIn}(token, minOut, msg.sender);
+        amountOut = venue.swapHypeForTokens{value: amountIn}(token, minOut, msg.sender, block.timestamp + 3 minutes);
         require(amountOut >= minOut, "minOut");
         emit Bought(msg.sender, token, amountIn, amountOut, minOut);
     }
@@ -49,7 +49,7 @@ contract Router is Ownable {
         require(venue.quoteSell(token, amountIn) >= minOut, "minOut");
         _pull(token, msg.sender, amountIn);
         _approve(token, address(venue), amountIn);
-        amountOut = venue.swapTokensForHype(token, amountIn, minOut, msg.sender);
+        amountOut = venue.swapTokensForHype(token, amountIn, minOut, msg.sender, block.timestamp + 3 minutes);
         require(amountOut >= minOut, "minOut");
         emit Sold(msg.sender, token, amountIn, amountOut, minOut);
     }
@@ -61,8 +61,11 @@ contract Router is Ownable {
     }
 
     function _approve(address token, address spender, uint256 amount) internal {
-        (bool ok, bytes memory ret) =
-            token.call(abi.encodeWithSignature("approve(address,uint256)", spender, amount));
+        (bool ok, bytes memory ret) = token.call(abi.encodeWithSignature("approve(address,uint256)", spender, amount));
+        if (ok && (ret.length == 0 || abi.decode(ret, (bool)))) return;
+        (bool reset,) = token.call(abi.encodeWithSignature("approve(address,uint256)", spender, uint256(0)));
+        require(reset, "approve");
+        (ok, ret) = token.call(abi.encodeWithSignature("approve(address,uint256)", spender, amount));
         require(ok && (ret.length == 0 || abi.decode(ret, (bool))), "approve");
     }
 }

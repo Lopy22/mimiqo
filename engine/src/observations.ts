@@ -11,6 +11,7 @@ export function tradesInRange(input: {
   holders: string[];
   router: string;
   venue: string;
+  venues?: string[];
   balanceOf: (holder: string, token: string) => bigint;
 }): { holder: Address; token: Address; side: "buy" | "sell"; tokenAmount: bigint; ownerBalanceBefore: bigint; id: string }[] {
   const byTx = new Map<string, { transfers: TokenTransfer[]; swapTokens: string[] }>();
@@ -31,6 +32,7 @@ export function tradesInRange(input: {
       txFrom: input.router,
       router: input.router,
       venue: input.venue,
+      venues: input.venues,
       transfers: row.transfers,
       swapTokens: row.swapTokens,
       tracked: input.holders,

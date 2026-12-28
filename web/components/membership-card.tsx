@@ -1,7 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import { BrokerPortrait } from "@/components/broker-portrait";
+import { MimiqBalance } from "@/components/mimiq-balance";
+import { useLive } from "@/components/live-provider";
 import { brokerOf, callSign, type Broker } from "@/lib/broker";
-import { shortAddress, type EchoProfile } from "@/lib/present";
+import { markUrl, shortAddress, type EchoProfile } from "@/lib/present";
 
 function Emblem({ kind }: { kind: Broker["emblem"] }) {
   return (
@@ -16,6 +20,9 @@ function Emblem({ kind }: { kind: Broker["emblem"] }) {
 }
 
 export function MembershipCard({ echo, featured = false }: { echo: EchoProfile; featured?: boolean }) {
+  const live = useLive();
+  const symbol = live.book.nativeSymbol ?? "ETH";
+  const ethUsd = live.book.ethUsd ?? live.book.nativeUsd;
   const broker = brokerOf(echo.tokenId ?? echo.holder);
   const tone = echo.alive ? broker.materialColor : "#ff5d73";
   return (
@@ -39,19 +46,20 @@ export function MembershipCard({ echo, featured = false }: { echo: EchoProfile; 
             height={202}
             decoding="async"
             loading="lazy"
-            src={`/api/mimiq/${echo.tokenId ?? echo.holder}/mark.webp?retired=${echo.alive ? 0 : 1}&w=352`}
+            src={markUrl(echo.tokenId ?? echo.holder, !echo.alive, 352)}
           />
         )}
       </div>
       <div className="member-name">
         <strong><Emblem kind={broker.emblem} />{broker.archetype}</strong>
-        <span>{echo.name} · {shortAddress(echo.holder)}</span>
+        <span>Owner {shortAddress(echo.holder)}</span>
+        <span>Mimiq wallet {shortAddress(echo.echoWallet)}</span>
       </div>
       <p className="persona">{broker.persona}</p>
       <div className="traits" aria-hidden>
-        <span>Speed</span><i style={{ width: `${broker.speed}%` }} />
-        <span>Nerve</span><i style={{ width: `${broker.nerve}%` }} />
-        <span>Discipline</span><i style={{ width: `${broker.discipline}%` }} />
+        <span>Speed</span><i style={{ width: `${broker.speed}%` }} /><b>{broker.speed} / 100</b>
+        <span>Nerve</span><i style={{ width: `${broker.nerve}%` }} /><b>{broker.nerve} / 100</b>
+        <span>Discipline</span><i style={{ width: `${broker.discipline}%` }} /><b>{broker.discipline} / 100</b>
       </div>
       <dl className="member-stats">
         <div>
@@ -60,7 +68,7 @@ export function MembershipCard({ echo, featured = false }: { echo: EchoProfile; 
         </div>
         <div>
           <dt>Balance</dt>
-          <dd>{echo.hypeBalance}</dd>
+          <dd><MimiqBalance echo={echo} symbol={symbol} ethUsd={ethUsd} /></dd>
         </div>
         <div>
           <dt>Trades</dt>
@@ -71,7 +79,7 @@ export function MembershipCard({ echo, featured = false }: { echo: EchoProfile; 
           <dd>{echo.percentLabel}</dd>
         </div>
       </dl>
-      <p className={echo.alive ? "status-live" : "status-dead"}>{echo.alive ? "On duty" : "Retired"}</p>
+      <p className={echo.alive ? "status-live" : "status-dead"}>{echo.alive ? "Alive" : "Dead"}</p>
     </Link>
   );
 }

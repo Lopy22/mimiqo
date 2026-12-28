@@ -7,8 +7,9 @@ import {ReentrancyGuard} from "./lib/ReentrancyGuard.sol";
 
 /// @title Distributor
 /// @notice Fees split 50/50. Half stays in the treasury. Half is shared equally by living Mimiqs.
-///         When a Mimiq dies, its HYPE is recycled to the Mimiqs still alive.
-///         Owner or operator can emergency-withdraw. That power is deliberate and evented.
+///         When a Mimiq dies, its native coin is recycled to the Mimiqs still alive.
+///         Daily top-3 prizes pay the winning holders' personal wallets.
+///         Only the owner can emergency-withdraw, and only treasury plus unallocated surplus.
 contract Distributor is Ownable, ReentrancyGuard {
     /// @notice Half of every deposit. 5000 / 10000.
     uint256 public constant TREASURY_BPS = 5000;
@@ -28,6 +29,14 @@ contract Distributor is Ownable, ReentrancyGuard {
 
     mapping(address holder => bool) public living;
     mapping(address holder => uint256) public rewardDebt;
+    /// @notice Daily prize ETH that could not be pushed to a holder wallet. The holder claims it.
+    mapping(address holder => uint256) public pendingPrizes;
+    uint256 public pendingPrizeTotal;
+    /// @notice UTC day of the last successful payWinners. Zero means none yet.
+    uint256 public lastWinnerDay;
+
+    /// @notice Gas stipend for a direct prize push. A reverting wallet falls back to pendingPrizes.
+    uint256 public constant PRIZE_PUSH_GAS = 100_000;
 
     event BaySet(address indexed bay);
     event FeesDeposited(uint256 total, uint256 toEchoes, uint256 toTreasury, uint256 liveCount);
@@ -36,7 +45,9 @@ contract Distributor is Ownable, ReentrancyGuard {
     event Recycled(address indexed holder, uint256 swept, uint256 pendingRewards, uint256 creditedToEchoes, uint256 liveCount);
     event EmergencyWithdraw(address indexed caller, address indexed to, uint256 amount);
     event WinnerShareUpdated(uint256 bps);
-    event WinnerPaid(address indexed holder, address indexed wallet, uint256 amount);
+    event WinnerPaid(address indexed holder, address indexed recipient, uint256 amount);
+    event PrizePending(address indexed holder, uint256 amount);
+    event PrizeClaimed(address indexed holder, uint256 amount);
     event HypeReceived(address indexed from, uint256 amount);
 
     constructor() {}
@@ -132,29 +143,44 @@ contract Distributor is Ownable, ReentrancyGuard {
         emit Recycled(holder, swept, owed, credited, liveCount);
     }
 
-    /// @notice Deliberate emergency hatch, kept from the original protocol.
-    ///         Owner or the Bay operator can pull HYPE out. Every call emits EmergencyWithdraw.
-    function emergencyWithdraw(address to, uint256 amount) external nonReentrant {
-        require(_isAuthorized(msg.sender), "auth");
+    /// @notice Owner rescue for any ERC-20 that landed here. ETH accounting is untouched.
+    function rescueERC20(address token, address to, uint256 amount) external onlyOwner nonReentrant {
+        require(token != address(0) && to != address(0), "args");
+        require(amount > 0, "amount");
+        (bool ok, bytes memory ret) = token.call(abi.encodeWithSignature("transfer(address,uint256)", to, amount));
+        require(ok && (ret.length == 0 || abi.decode(ret, (bool))), "rescue");
+    }
+
+    /// @notice Owner-only hatch. It can take treasury ETH and unallocated surplus only.
+    ///         It cannot touch echoLiability or pendingPrizeTotal.
+    function emergencyWithdraw(address to, uint256 amount) external onlyOwner nonReentrant {
         require(to != address(0), "to");
         require(amount > 0, "amount");
-        require(amount <= address(this).balance, "balance");
-        if (amount <= treasuryBalance) {
-            treasuryBalance -= amount;
-        } else {
-            uint256 rest = amount - treasuryBalance;
-            treasuryBalance = 0;
-            if (rest >= echoLiability) echoLiability = 0;
-            else echoLiability -= rest;
-        }
+        uint256 available = treasuryBalance + unallocatedSurplus();
+        require(amount <= available, "reserved");
+        if (amount <= treasuryBalance) treasuryBalance -= amount;
+        else treasuryBalance = 0;
         (bool ok,) = to.call{value: amount}("");
         require(ok, "send");
         emit EmergencyWithdraw(msg.sender, to, amount);
     }
 
-    /// @notice Pay up to three living Mimiqs an equal slice of `winnerShareBps` of the treasury.
+    /// @notice ETH that is not treasury, echo liability, pending prizes, or carried echo fees.
+    function unallocatedSurplus() public view returns (uint256) {
+        uint256 reserved = treasuryBalance + echoLiability + pendingPrizeTotal + carriedEchoFees;
+        uint256 balance = address(this).balance;
+        if (balance <= reserved) return 0;
+        return balance - reserved;
+    }
+
+    /// @notice Pay up to three living holders an equal slice of `winnerShareBps` of the treasury.
+    ///         ETH goes to the holder's personal wallet, not the locked Mimiq wallet.
+    ///         A wallet that rejects ETH is credited in pendingPrizes so the other winners still get paid.
     function payWinners(address[] calldata holders) external nonReentrant {
         require(_isAuthorized(msg.sender), "auth");
+        uint256 day = block.timestamp / 1 days;
+        require(day > lastWinnerDay, "paid");
+        lastWinnerDay = day;
         require(holders.length > 0 && holders.length <= 3, "winners");
         uint256 pot = (treasuryBalance * winnerShareBps) / BPS;
         require(pot > 0, "empty");
@@ -165,15 +191,44 @@ contract Distributor is Ownable, ReentrancyGuard {
 
         for (uint256 i = 0; i < holders.length; i++) {
             address holder = holders[i];
+            require(holder != address(0), "holder");
             for (uint256 j = 0; j < i; j++) {
                 require(holders[j] != holder, "duplicate");
             }
-            address wallet = IBay(bay).walletOf(holder);
-            require(wallet != address(0), "not living");
-            (bool ok,) = wallet.call{value: each}("");
-            require(ok, "pay");
-            emit WinnerPaid(holder, wallet, each);
+            _requireLiveHolder(holder);
+            (bool ok,) = holder.call{value: each, gas: PRIZE_PUSH_GAS}("");
+            if (ok) {
+                emit WinnerPaid(holder, holder, each);
+            } else {
+                pendingPrizes[holder] += each;
+                pendingPrizeTotal += each;
+                emit PrizePending(holder, each);
+            }
         }
+    }
+
+    /// @notice Pull a prize that a reverting wallet could not receive during payWinners.
+    function claimPendingPrize() external nonReentrant returns (uint256 amount) {
+        amount = pendingPrizes[msg.sender];
+        require(amount > 0, "empty");
+        pendingPrizes[msg.sender] = 0;
+        pendingPrizeTotal -= amount;
+        (bool ok,) = msg.sender.call{value: amount}("");
+        require(ok, "claim");
+        emit PrizeClaimed(msg.sender, amount);
+    }
+
+    function _requireLiveHolder(address holder) internal view {
+        require(living[holder], "not living");
+        IBay bay_ = IBay(bay);
+        require(bay_.walletOf(holder) != address(0), "not living");
+        uint256 tokenId = bay_.echoOf(holder);
+        require(tokenId != 0, "dead");
+        address nft = bay_.echoNft();
+        require(nft != address(0), "nft");
+        (bool ok, bytes memory ret) = nft.staticcall(abi.encodeWithSignature("ownerOf(uint256)", tokenId));
+        require(ok && ret.length >= 32, "dead");
+        require(abi.decode(ret, (address)) == holder, "holder");
     }
 
     function _isAuthorized(address account) internal view returns (bool) {
