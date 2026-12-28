@@ -475,6 +475,7 @@ function withChain(book: Book): Book {
     })),
     scorecard,
     stats: {
+      ...next.stats,
       hypeCopied: next.stats?.hypeCopied ?? 0,
       living: scorecard.livingCount,
       fees: scorecard.totalFeesCollected,

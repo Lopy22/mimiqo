@@ -18,6 +18,8 @@ export async function loadState(file: string): Promise<EngineState> {
     state.recycled = state.recycled ?? "0";
     state.treasuryBalance = state.treasuryBalance ?? "0";
     state.echoLiability = state.echoLiability ?? "0";
+    state.unclaimedFees = state.unclaimedFees ?? "0";
+    state.feeEscrowAddress = state.feeEscrowAddress ?? null;
     return state;
   } catch {
     return emptyState();

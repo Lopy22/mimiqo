@@ -20,6 +20,17 @@ function winnerShareLabel(): string {
   return `${label}% of treasury fees (a setting, default ${DEFAULTS.winnerShareBps / 100}%)`;
 }
 
+export function claimedFeesWei(state: EngineState): bigint {
+  const fees = BigInt(state.fees || "0");
+  const held = BigInt(state.treasuryBalance || "0") + BigInt(state.echoLiability || "0");
+  return fees > held ? fees : held;
+}
+
+function usdOrNull(eth: number, ethUsd: number | null): number | null {
+  if (ethUsd === null || !Number.isFinite(ethUsd) || ethUsd <= 0 || !Number.isFinite(eth)) return null;
+  return eth * ethUsd;
+}
+
 export function snapshotOf(state: EngineState, now: number, block: number | null, latencyMs: number | null) {
   const profile = resolveProfile();
   const symbol = profile.nativeSymbol;
@@ -105,6 +116,13 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
   const fees = BigInt(state.fees || "0");
   const treasury = BigInt(state.treasuryBalance ?? "0");
   const livingPool = BigInt(state.echoLiability ?? "0");
+  const claimed = claimedFeesWei(state);
+  const unclaimed = BigInt(state.unclaimedFees || "0");
+  const totalTokenFees = claimed + unclaimed;
+  const ethUsd = typeof state.ethUsd === "number" && Number.isFinite(state.ethUsd) && state.ethUsd > 0 ? state.ethUsd : null;
+  const claimedFeesEth = Number(claimed) / 1e18;
+  const unclaimedFeesEth = Number(unclaimed) / 1e18;
+  const totalTokenFeesEth = Number(totalTokenFees) / 1e18;
   const recycled = BigInt(state.recycled ?? "0");
   const dayLabel = new Date(now * 1000).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }) + ", UTC";
   const scorecard = {
@@ -150,6 +168,16 @@ export function snapshotOf(state: EngineState, now: number, block: number | null
       block,
       latencyMs,
       ...scorecard,
+      unclaimedFeesEth,
+      unclaimedFeesLabel: nativeLabel(unclaimed, symbol),
+      claimedFeesEth,
+      claimedFeesLabel: nativeLabel(claimed, symbol),
+      totalTokenFeesEth,
+      totalTokenFeesLabel: nativeLabel(totalTokenFees, symbol),
+      unclaimedFeesUsd: usdOrNull(unclaimedFeesEth, ethUsd),
+      claimedFeesUsd: usdOrNull(claimedFeesEth, ethUsd),
+      totalTokenFeesUsd: usdOrNull(totalTokenFeesEth, ethUsd),
+      feeEscrowAddress: state.feeEscrowAddress ?? null,
     },
   };
 }

@@ -635,6 +635,48 @@ tr.is-new td { animation: row-in 520ms ease; }
 }
 
 .home-stack { display: grid; gap: 28px; }
+.fee-treasury-body { display: grid; gap: 16px; padding: 16px; }
+.fee-treasury-total { display: grid; gap: 4px; }
+.fee-treasury-total strong {
+  font-size: clamp(28px, 4vw, 40px);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.fee-treasury-total em, .fee-treasury-split em { color: var(--muted-foreground); font-style: normal; font-size: 13px; }
+.fee-treasury-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.fee-treasury-split > div {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #0c1117;
+  border: 1px solid var(--line);
+}
+.fee-treasury-split span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.fee-treasury .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  background: #8b98a5;
+  flex: 0 0 auto;
+}
+.fee-treasury .dot.live { background: var(--primary); box-shadow: 0 0 0 4px rgba(46, 230, 199, 0.16); }
+.fee-treasury .dot.sample { background: #e6b450; }
+.fee-treasury-split strong { font-variant-numeric: tabular-nums; font-size: 18px; }
+@media (max-width: 720px) {
+  .fee-treasury-split { grid-template-columns: 1fr; }
+}
 .home-hero {
   display: grid;
   gap: 22px;

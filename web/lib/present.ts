@@ -69,6 +69,16 @@ export type BookStats = {
   totalFeesCollected?: number;
   treasuryBalance?: number;
   avgLivingBalance?: number;
+  unclaimedFeesEth?: number;
+  unclaimedFeesLabel?: string;
+  claimedFeesEth?: number;
+  claimedFeesLabel?: string;
+  totalTokenFeesEth?: number;
+  totalTokenFeesLabel?: string;
+  unclaimedFeesUsd?: number | null;
+  claimedFeesUsd?: number | null;
+  totalTokenFeesUsd?: number | null;
+  feeEscrowAddress?: string | null;
 };
 
 export type Winner = {

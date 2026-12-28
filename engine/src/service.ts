@@ -15,6 +15,7 @@ import { engineDefaults } from "./config.js";
 import type { Addresses } from "./addresses.js";
 import { applyStep, type Address, type EngineState, type PlannedAction } from "./loop.js";
 import { tradesInRange } from "./observations.js";
+import { refreshHookitFees } from "./hookit-fees.js";
 import { saveState } from "./store.js";
 import { lookupHookitLaunch, minOutForTrade, quoteHookitExactIn } from "./quote.js";
 import { shouldRefreshCheckpoint } from "./price-refresh.js";
@@ -508,6 +509,7 @@ export async function runTick(input: {
     }
     (stepped.state as EngineState & { retry?: unknown[] }).retry = retry.map((item) => ({ action: encodeAction(item.action), attempts: item.attempts }));
   }
+  await refreshHookitFees({ client: input.client, state: stepped.state, oracle: input.addresses.oracle });
   await saveState(input.file, stepped.state);
   return { state: stepped.state, actions: stepped.actions, sent };
 }

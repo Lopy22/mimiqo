@@ -63,6 +63,11 @@ export type EngineState = {
   recycled?: string;
   treasuryBalance?: string;
   echoLiability?: string;
+  /** Unclaimed Hookit FeeEscrow ETH, wei string. Kept across a failed RPC read. */
+  unclaimedFees?: string;
+  feeEscrowAddress?: string | null;
+  /** Live ETH/USD from the price oracle, when the last read succeeded. */
+  ethUsd?: number;
 };
 
 export type MarketView = {
@@ -137,6 +142,8 @@ export function emptyState(): EngineState {
   recycled: "0",
   treasuryBalance: "0",
   echoLiability: "0",
+  unclaimedFees: "0",
+  feeEscrowAddress: null,
 };
 }
 

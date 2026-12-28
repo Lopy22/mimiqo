@@ -40,3 +40,7 @@ export const TESTNET_CHAIN_ID = 99801;
 export const MAINNET_CHAIN_ID = 99901;
 export const INK_SEPOLIA_CHAIN_ID = 763373;
 export const INK_CHAIN_ID = 57073;
+/** Ink Mainnet MasterLaunchHook. FeeEscrow is read from feeEscrow(), never hardcoded. */
+export const INK_MASTER_HOOK = "0xCc3481b6Dbae518fb710447F8b0c6E67302F3ffF";
+/** Ink Mainnet $MIMIQ creator whose Hookit escrow balance is the unclaimed fee stream. */
+export const INK_HOOKIT_CREATOR = "0x3cb4D61a13bEF17A90EA1C611BfcEeA47A51DE5F";
