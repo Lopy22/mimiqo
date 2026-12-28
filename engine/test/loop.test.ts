@@ -110,7 +110,7 @@ describe("engine loop", () => {
       trades: [],
       echoMoves: [{ id: "m1", holder: HOLDER, balanceBefore: 10n * WAD, balanceAfter: WAD, valueUsdAfter: 9n * WAD }],
     });
-    expect(died.actions.map((action) => action.type)).toEqual(["approve", "copy_sell", "claim", "kill"]);
+    expect(died.actions.map((action) => action.type)).toEqual(["approve", "copy_sell", "kill"]);
     expect(died.state.echoes[0]?.alive).toBe(false);
 
     const price = applyStep(base(), {
@@ -121,6 +121,22 @@ describe("engine loop", () => {
     expect(price.actions).toHaveLength(0);
     expect(price.state.echoes[0]?.alive).toBe(true);
     expect(price.state.events[0]?.reason).toContain("Price drops alone never kill");
+  });
+
+  it("still kills when fees are zero and the 5% gas cap would block a copy", () => {
+    const state = emptyState();
+    state.echoes = [echo({ pendingFees: "0" })];
+    state.fees = "0";
+    const died = applyStep(state, {
+      ...input(),
+      trades: [],
+      gasPerAction: 1n,
+      echoMoves: [{ id: "m-zero-fees", holder: HOLDER, balanceBefore: 10n * WAD, balanceAfter: 0n, valueUsdAfter: 0n }],
+    });
+    expect(died.actions).toEqual([{ type: "kill", holder: HOLDER, reason: "Holder sold or transferred $MIMIQ and now holds less than $10." }]);
+    expect(died.actions.some((action) => action.type === "claim")).toBe(false);
+    expect(died.state.echoes[0]?.alive).toBe(false);
+    expect(died.state.events.some((event) => event.reason.includes("5% of fees"))).toBe(false);
   });
 
   it("kills on a real drop even when the runner already refreshed echoBalance", () => {

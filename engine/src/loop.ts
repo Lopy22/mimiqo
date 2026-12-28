@@ -511,7 +511,8 @@ function unwind(
     const quoted = input.quoteSell(addr(token), amount);
     const floor = minOut(quoted, slippageBps);
     // With deferred quotes the runner fills minOut from the router, so a zero local quote is expected.
-    if ((floor === 0n && !input.deferQuotes) || !spend(echo.holder, "sell", echo.symbolByToken[token] ?? "TOKEN")) return false;
+    if (floor === 0n && !input.deferQuotes) continue;
+    if (!spend(echo.holder, "sell", echo.symbolByToken[token] ?? "TOKEN")) continue;
     actions.push({ type: "approve", holder: echo.holder, wallet: echo.wallet, token: addr(token), amount });
     actions.push({
       type: "copy_sell",
@@ -522,9 +523,11 @@ function unwind(
       minOut: floor,
     });
   }
-  if (!spend(echo.holder, "claim", nativeSymbol)) return false;
-  actions.push({ type: "claim", holder: echo.holder });
-  if (!spend(echo.holder, "kill", "MIMIQ")) return false;
+  const pending = BigInt(echo.pendingFees ?? "0");
+  if (pending > 0n && spend(echo.holder, "claim", nativeSymbol)) {
+    actions.push({ type: "claim", holder: echo.holder });
+  }
+  // Death is mandatory. Ink kill gas is dust and must not wait on the 5% fee cap.
   actions.push({
     type: "kill",
     holder: echo.holder,
