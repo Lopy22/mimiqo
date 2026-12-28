@@ -12,6 +12,8 @@ export const IN_FLIGHT_MESSAGE = "This wallet is already being activated. Wait f
 export const GLOBAL_IN_FLIGHT_MESSAGE = "Too many activations are already in progress. Wait a moment and try again.";
 export const COOLDOWN_MESSAGE = "This wallet was just activated. Wait a few seconds before trying again.";
 export const GENERIC_ACTIVATE_MESSAGE = "The activation did not go through. Check that this wallet holds at least $50 of $MIMIQ, then try again.";
+export const MISSING_WALLET_MESSAGE =
+  "The activation transaction confirmed on-chain, but the RPC was slow to return your new Mimiq address. Refresh in a few seconds to view it.";
 
 const RATE_LIMIT_MAX = 5;
 const GLOBAL_RATE_LIMIT_MAX = 20;
@@ -92,6 +94,7 @@ export function plainActivateError(error: unknown): string {
   if (/\bholder\b/i.test(raw)) return "This address cannot activate a Mimiq. Use the wallet that holds the $MIMIQ.";
   if (/operator/i.test(raw)) return "The engine operator cannot activate a Mimiq right now. Try again later.";
   if (/insufficient funds|gas required exceeds/i.test(raw)) return "The engine operator does not have enough ETH to pay the activation gas.";
+  if (/activate missing wallet/i.test(raw)) return MISSING_WALLET_MESSAGE;
   if (/timeout|timed out|network|rpc|fetch failed/i.test(raw)) return "The chain RPC did not answer. Wait a moment and try again.";
   return GENERIC_ACTIVATE_MESSAGE;
 }
